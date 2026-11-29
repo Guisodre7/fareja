@@ -1,5 +1,5 @@
 'use strict';
-/* Fareja — painel (JS puro, sem build). Nenhum segredo é usado aqui: a sessão é um cookie HttpOnly. */
+/* Raero — painel (JS puro, sem build). Nenhum segredo é usado aqui: a sessão é um cookie HttpOnly. */
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -269,7 +269,7 @@ async function loadPhase0() {
     ? `${pct(t.closed)} <span class="small muted">(${t.closed.activations} simulações com a partida já passada)</span>`
     : `${pct(t.open)} <span class="small muted">parcial: ${t.open.activations} simulações com partida ainda por vir</span>`;
   card.innerHTML = `<h2>Medição da Fase 0</h2>
-    <p class="small muted">Em quantas vezes o menor preço caiu depois que alguém começaria a acompanhar a rota. É o número que decide se o Fareja vale como negócio. Dados desde ${dt(m.since)}, ${m.series} combinações de rota e data, ${m.observations} mudanças de preço registradas.</p>
+    <p class="small muted">Em quantas vezes o menor preço caiu depois que alguém começaria a acompanhar a rota. É o número que decide se o Raero vale como negócio. Dados desde ${dt(m.since)}, ${m.series} combinações de rota e data, ${m.observations} mudanças de preço registradas.</p>
     <div class="grid-cards">
       <div class="stat"><div class="label">Taxa de resultado (queda de 5% ou mais)</div><div class="value">${rateLine(t5)}</div></div>
       <div class="stat"><div class="label">Taxa de resultado (queda de 10% ou mais)</div><div class="value">${rateLine(t10)}</div></div>
@@ -730,8 +730,8 @@ function pushCardHtml() {
     checking: 'Verificando…',
     subscribed: '✅ Notificações ATIVAS neste aparelho.',
     off: 'Notificações desativadas neste aparelho.',
-    denied: 'Notificações bloqueadas neste aparelho. No iPhone: Ajustes → Notificações → Fareja → Permitir notificações. No computador: libere nas permissões do site. Depois toque em Ativar.',
-    'ios-install': 'No iPhone: abra este painel no Safari → botão Compartilhar → "Adicionar à Tela de Início". Depois abra pelo ícone do Fareja e volte aqui para ativar.',
+    denied: 'Notificações bloqueadas neste aparelho. No iPhone: Ajustes → Notificações → Raero → Permitir notificações. No computador: libere nas permissões do site. Depois toque em Ativar.',
+    'ios-install': 'No iPhone: abra este painel no Safari → botão Compartilhar → "Adicionar à Tela de Início". Depois abra pelo ícone do Raero e volte aqui para ativar.',
     unsupported: 'Este navegador não suporta notificações push.',
   }[st];
   return `<div class="card">

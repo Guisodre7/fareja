@@ -1,15 +1,20 @@
-# DESIGN.md — Fareja
+# DESIGN.md — Raero
 
-Decisões de marca e interface. Toda tela nova segue este arquivo; as skills de design em `.claude/skills` leem este arquivo antes de propor qualquer coisa. Fonte das decisões: "Radar Aéreo — Tese de marca, público e preço" e "Fareja — Plano de construção e lançamento" (documentos do projeto, 29/11/2026).
+Decisões de marca e interface. Toda tela nova segue este arquivo; as skills de design em `.claude/skills` leem este arquivo antes de propor qualquer coisa. Fonte das decisões: "Radar Aéreo — Tese de marca, público e preço" e "Fareja — Plano de construção e lançamento" (documentos do projeto, 29/11/2026). O nome mudou de Fareja para Raero em 29/11/2026 (ver Nome).
 
 ## Nome
 
-- **Fareja** (provisório até o teste de lembrança e a busca no INPI). Finalistas: Fareja, Faro, Pista.
-- O mesmo nome em todos os idiomas; muda só o subtítulo:
-  - pt-BR: "o farejador de passagens"
-  - es: "el sabueso de tarifas"
-  - en: "the fare hound"
-- Nome técnico da infraestrutura continua `radar-aereo` (Worker, banco D1, endereço workers.dev) até a troca de domínio.
+- **Raero** (junção de radar + aéreo). Domínio: raero.com.br (registrado em 29/11/2026, no CNPJ). Busca no INPI (classes 35, 39 e 42) pendente.
+- Pronúncia: "ra-É-ro". Fixar em todo anúncio e vídeo desde o primeiro.
+- Por que trocou de Fareja: "farejar" é verbo de animal, já existe um Fareja ativo no segmento pet (fareja.app.br) e nenhum domínio curto estava livre.
+- Por que Raero: palavra própria (mais fácil de registrar e defender no INPI e de achar no Google), se fala quase igual em português, espanhol e inglês, todos reconhecem "aero" e o trocadilho com "raro" funciona nas três línguas.
+- O mesmo nome em todos os idiomas; muda só o subtítulo e o slogan:
+  - pt-BR: "o radar das passagens" — "Preço bom é raro. O Raero acha."
+  - es: "el radar de pasajes" — "Un buen precio es raro. Raero lo encuentra."
+  - en: "your fare radar" — "Good fares are rare. Raero finds them."
+- O nome sozinho não diz o que é: no começo, sempre com subtítulo ou slogan ao lado.
+- Domínio internacional livre em 29/11/2026: getraero.com (raero.com é de terceiros desde 2010).
+- Nome técnico da infraestrutura continua `radar-aereo` (Worker, banco D1, endereço workers.dev).
 
 ## Público
 
@@ -55,7 +60,7 @@ Notificação:
 
 ## Movimento
 
-Um único momento de movimento: a busca ("farejando") quando a pessoa pede uma consulta. O resto é estático. Respeitar `prefers-reduced-motion`.
+Um único momento de movimento: a busca (o radar varrendo) quando a pessoa pede uma consulta. O resto é estático. Respeitar `prefers-reduced-motion`.
 
 ## Preço da Missão
 

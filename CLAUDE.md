@@ -1,4 +1,4 @@
-# Fareja (ex-Radar Aéreo)
+# Raero (ex-Radar Aéreo, ex-Fareja)
 
 Monitor de passagens aéreas para famílias: Cloudflare Worker (TypeScript) + banco D1 + interface web instalável (JS puro em `public/`), com notificações Web Push.
 

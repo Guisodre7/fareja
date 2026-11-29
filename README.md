@@ -1,6 +1,6 @@
-# Fareja
+# Raero
 
-O farejador de passagens (nome provisório; antes "Radar Aéreo"). Monitor de passagens aéreas para famílias: busca configurável pelo painel, consultas automáticas, alertas no celular, histórico de preços e links para conferir e comprar nos sites oficiais.
+O radar das passagens (antes "Radar Aéreo" e, por pouco tempo, "Fareja"). Domínio: raero.com.br. Monitor de passagens aéreas para famílias: busca configurável pelo painel, consultas automáticas, alertas no celular, histórico de preços e links para conferir e comprar nos sites oficiais.
 
 - **Stack:** um único Cloudflare Worker (TypeScript), banco Cloudflare D1, interface web instalável servida pelo próprio Worker e um Cron Trigger. Sem framework de frontend e sem etapa de build.
 - **Decisões de marca e interface:** `DESIGN.md`. **Regras para quem programa:** `CLAUDE.md`.
@@ -10,7 +10,7 @@ O farejador de passagens (nome provisório; antes "Radar Aéreo"). Monitor de pa
 
 ## Fase 0 (dezembro de 2026)
 
-- **Marca Fareja e paleta decidida** (verde-azulado; vermelho só para preço que subiu).
+- **Marca Raero e paleta decidida** (verde-azulado; vermelho só para preço que subiu).
 - **Rotas de medição:** 24 rotas Sudeste/Centro-Oeste ↔ Nordeste (configuráveis em Configurações → Rotas de medição), coletadas pela Travelpayouts a cada 6 horas, com prioridade menor que as viagens do usuário. Grava só as mudanças de preço.
 - **Taxa de resultado:** no Painel, o cartão "Medição da Fase 0" mostra em quantas vezes o menor preço caiu 5% e 10% depois que alguém começaria a acompanhar, e quanto tempo dura um preço que caiu. Rota da API: `GET /api/metrics`.
 - **Identificador de afiliado:** "Abrir oferta" passa por `/api/go/<id>`, que registra o clique e acrescenta o SubID (`marker=SEU_ID.o<id da oferta>`) aos links da Aviasales. Nas estatísticas da Travelpayouts, cada venda aparece com o número da oferta.

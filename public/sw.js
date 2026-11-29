@@ -1,4 +1,4 @@
-/* Fareja — service worker: recebe notificações push e abre o painel ao tocar. Não guarda dados. */
+/* Raero — service worker: recebe notificações push e abre o painel ao tocar. Não guarda dados. */
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
@@ -10,7 +10,7 @@ self.addEventListener('push', (event) => {
     data = { body: event.data ? event.data.text() : '' };
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || 'Fareja', {
+    self.registration.showNotification(data.title || 'Raero', {
       body: data.body || 'Novo alerta de preço.',
       icon: '/icon-192.png',
       badge: '/icon-192.png',

@@ -179,7 +179,7 @@ export async function deliverTelegram(
   );
   const shown = sorted.slice(0, 5);
   const extra = sorted.length - shown.length;
-  const text = ['Fareja', ...shown.map((a) => `\n• ${a.title}\n${a.message}`), extra > 0 ? `\n+${extra} alerta(s) no painel.` : ''].join('\n');
+  const text = ['Raero', ...shown.map((a) => `\n• ${a.title}\n${a.message}`), extra > 0 ? `\n+${extra} alerta(s) no painel.` : ''].join('\n');
   const error = await sendTelegram(env, text, doFetch);
   if (error) return { sent: 0, error };
   const ids = shown.map((a) => a.id);

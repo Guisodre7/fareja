@@ -255,7 +255,7 @@ export async function handleApi(req: Request, env: Env, deps: ApiDeps = {}): Pro
     }
 
     if (path === '/api/push/test' && method === 'POST') {
-      const r = await broadcastPush(env, db, { title: 'Fareja', body: 'Teste: as notificações estão funcionando neste aparelho.', url: '/#alertas', tag: 'radar-teste' }, deps.fetch ?? fetch, now);
+      const r = await broadcastPush(env, db, { title: 'Raero', body: 'Teste: as notificações estão funcionando neste aparelho.', url: '/#alertas', tag: 'radar-teste' }, deps.fetch ?? fetch, now);
       if (!r.sent && !r.failed) {
         return err(400, r.removed ? 'A inscrição deste aparelho expirou. Toque em "Ativar notificações" novamente.' : 'Nenhum aparelho com notificações ativadas.');
       }
@@ -264,7 +264,7 @@ export async function handleApi(req: Request, env: Env, deps: ApiDeps = {}): Pro
 
     if (path === '/api/alerts/test-telegram' && method === 'POST') {
       if (!telegramConfigured(env)) return err(400, 'Telegram não configurado: cadastre os secrets TELEGRAM_BOT_TOKEN e TELEGRAM_CHAT_ID (veja o README).');
-      const e = await sendTelegram(env, 'Fareja\nTeste de notificação: o Telegram está funcionando.', deps.fetch ?? fetch);
+      const e = await sendTelegram(env, 'Raero\nTeste de notificação: o Telegram está funcionando.', deps.fetch ?? fetch);
       return e ? err(502, e) : json({ ok: true });
     }
 

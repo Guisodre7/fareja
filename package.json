@@ -1,7 +1,7 @@
 {
-  "name": "fareja",
+  "name": "raero",
   "version": "1.0.0",
-  "description": "Fareja — o farejador de passagens (Cloudflare Workers + D1)",
+  "description": "Raero — o radar das passagens (Cloudflare Workers + D1)",
   "scripts": {
     "dev": "wrangler dev --test-scheduled",
     "test": "vitest run",

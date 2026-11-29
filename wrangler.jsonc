@@ -4,6 +4,12 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-10-01",
   "workers_dev": true,
+  // Domínio próprio. A zona raero.com.br precisa estar ATIVA na mesma conta Cloudflare antes do deploy;
+  // o wrangler cria os registros DNS e o certificado sozinho. O endereço workers.dev continua funcionando.
+  "routes": [
+    { "pattern": "raero.com.br", "custom_domain": true },
+    { "pattern": "www.raero.com.br", "custom_domain": true }
+  ],
   // Interface estática servida pelo próprio Worker (Workers Static Assets — sem custo por requisição de arquivo estático)
   "assets": { "directory": "./public", "binding": "ASSETS" },
   // Banco D1 (para uma conta nova: `wrangler d1 create radar-aereo` e troque o database_id abaixo).

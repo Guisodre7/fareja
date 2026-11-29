@@ -1,7 +1,7 @@
 {
-  "name": "Fareja",
-  "short_name": "Fareja",
-  "description": "O farejador de passagens",
+  "name": "Raero",
+  "short_name": "Raero",
+  "description": "O radar das passagens",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

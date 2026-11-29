@@ -129,7 +129,7 @@ export async function sendPush(sub: PushSubscriptionRow, msg: PushMessage, vapid
 }
 
 export async function pushSubject(db: D1Database): Promise<string> {
-  return (await getState(db, 'push_subject')) ?? 'mailto:radar-aereo@example.invalid';
+  return (await getState(db, 'push_subject')) ?? 'https://raero.com.br';
 }
 
 /** Envia uma mensagem a todos os aparelhos inscritos. Remove assinaturas expiradas. */
