@@ -8,10 +8,13 @@
   // o wrangler cria os registros DNS e o certificado sozinho. O endereço workers.dev continua funcionando.
   "routes": [
     { "pattern": "raero.com.br", "custom_domain": true },
-    { "pattern": "www.raero.com.br", "custom_domain": true }
+    { "pattern": "www.raero.com.br", "custom_domain": true },
+    // painel do dono (o site público manda /painel para cá). Proteja com Cloudflare Access.
+    { "pattern": "admin.raero.com.br", "custom_domain": true }
   ],
   // Interface estática servida pelo próprio Worker (Workers Static Assets — sem custo por requisição de arquivo estático)
-  "assets": { "directory": "./public", "binding": "ASSETS" },
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
+  // run_worker_first: o Worker decide o endereço (site x painel) e põe os cabeçalhos de segurança em todo arquivo.
   // Banco D1 (para uma conta nova: `wrangler d1 create radar-aereo` e troque o database_id abaixo).
   "d1_databases": [
     {

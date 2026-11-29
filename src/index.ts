@@ -16,9 +16,24 @@ function withHeaders(res: Response): Response {
   return out;
 }
 
+/** Site público em raero.com.br; painel do dono só em admin.raero.com.br (o workers.dev continua servindo tudo, como reserva). */
+export const PUBLIC_HOSTS = ['raero.com.br', 'www.raero.com.br'];
+export const ADMIN_HOST = 'admin.raero.com.br';
+
+function hostRedirect(url: URL): Response | null {
+  if (url.hostname === 'www.raero.com.br') return Response.redirect(`https://raero.com.br${url.pathname}${url.search}`, 301);
+  if (PUBLIC_HOSTS.includes(url.hostname) && url.pathname.startsWith('/painel')) return Response.redirect(`https://${ADMIN_HOST}/painel/`, 302);
+  if (url.hostname === ADMIN_HOST && !url.pathname.startsWith('/painel') && !url.pathname.startsWith('/api/') && !/\.(js|css|png|webmanifest)$/.test(url.pathname)) {
+    return Response.redirect(`https://${ADMIN_HOST}/painel/`, 302);
+  }
+  return null;
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
+    const moved = hostRedirect(url);
+    if (moved) return withHeaders(moved);
     if (url.pathname.startsWith('/api/')) return withHeaders(await handleApi(req, env));
     if (env.ASSETS) return withHeaders(await env.ASSETS.fetch(req));
     return new Response('Not found', { status: 404 });

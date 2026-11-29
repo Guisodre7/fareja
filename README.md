@@ -11,7 +11,9 @@ O radar das passagens (antes "Radar Aéreo" e, por pouco tempo, "Fareja"). Domí
 ## Endereços
 
 - `https://raero.com.br/` — página pública (promessa, como funciona, preço, lista de espera, privacidade em `/privacidade`).
-- `https://raero.com.br/painel/` — o painel com senha (antes ficava na raiz). Notificações e app instalado apontam para cá.
+- `https://admin.raero.com.br/` — o painel do dono, com senha (abre em `/painel/`). `raero.com.br/painel` redireciona para cá, e não há link público para ele. Recomendado: Cloudflare Access na frente (só o e-mail do dono entra).
+- `app.raero.com.br` — reservado para o app do público na Fase Alfa.
+- O endereço `radar-aereo.radar-aereo.workers.dev` continua servindo tudo, como reserva.
 - `POST /api/lista` — lista de espera, sem sessão, limitada por IP; a contagem aparece no cartão "Medição da Fase 0".
 
 ## Fase 0 (dezembro de 2026)

@@ -150,3 +150,21 @@ describe('proteção das credenciais no repositório', () => {
     }
   });
 });
+
+describe('endereços (site público x painel)', () => {
+  const env = () => ({ ...testEnv(), ASSETS: { fetch: async () => new Response('asset') } }) as any;
+  const go = (u: string) => worker.fetch(new Request(u), env(), {} as any);
+  it('site público manda /painel para o admin; www vai para o domínio principal', async () => {
+    expect((await go('https://raero.com.br/painel/')).headers.get('location')).toBe('https://admin.raero.com.br/painel/');
+    const www = await go('https://www.raero.com.br/privacidade');
+    expect(www.status).toBe(301);
+    expect(www.headers.get('location')).toBe('https://raero.com.br/privacidade');
+    expect(await (await go('https://raero.com.br/')).text()).toBe('asset');
+  });
+  it('admin abre direto no painel e serve os arquivos dele; workers.dev continua igual', async () => {
+    expect((await go('https://admin.raero.com.br/')).headers.get('location')).toBe('https://admin.raero.com.br/painel/');
+    expect(await (await go('https://admin.raero.com.br/app.js')).text()).toBe('asset');
+    expect(await (await go('https://admin.raero.com.br/painel/')).text()).toBe('asset');
+    expect(await (await go('https://radar-aereo.radar-aereo.workers.dev/painel/')).text()).toBe('asset');
+  });
+});
