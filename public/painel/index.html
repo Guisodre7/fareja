@@ -7,19 +7,22 @@
   <title>Raero — painel</title>
   <meta name="robots" content="noindex">
   <link rel="stylesheet" href="/styles.css">
-  <link rel="icon" href="/icon-192.png">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/fonts.css">
+  <link rel="preload" href="/fonts/nunito-sans-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="/icon-192.png" type="image/png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Raero">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="theme-color" content="#0B7A61">
+  <meta name="theme-color" content="#176B57">
 </head>
 <body>
   <section id="login-view" class="login hidden">
     <div class="card">
-      <h1>Raero</h1>
+      <h1><picture><source srcset="/brand/raero-logo-dark.svg" media="(prefers-color-scheme: dark)"><img src="/brand/raero-logo.svg" alt="Raero" height="40" class="logo-img"></picture></h1>
       <div class="muted">O radar das passagens. Acesso protegido.</div>
       <form id="login-form">
         <input type="password" id="login-password" placeholder="Senha do painel" autocomplete="current-password" required>

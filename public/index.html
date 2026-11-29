@@ -5,9 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Raero — o radar das passagens</title>
   <meta name="description" content="O Raero acompanha o preço da sua passagem todos os dias e avisa no celular quando ele cai. Grátis. Você compra no site oficial.">
-  <meta name="theme-color" content="#0B7A61">
+  <meta name="theme-color" content="#176B57">
   <link rel="canonical" href="https://raero.com.br/">
-  <link rel="icon" href="/icon-192.png">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/fonts.css">
+  <link rel="preload" href="/fonts/nunito-sans-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="pt_BR">
@@ -15,7 +18,11 @@
   <meta property="og:title" content="Raero — preço bom é raro. O Raero acha.">
   <meta property="og:description" content="Diga para onde e quando. O Raero vigia o preço da passagem e avisa no seu celular quando ele cai. Grátis.">
   <meta property="og:url" content="https://raero.com.br/">
-  <meta property="og:image" content="https://raero.com.br/icon-512.png">
+  <meta property="og:image" content="https://raero.com.br/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Raero: preço bom é raro. O Raero acha.">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="/site.css">
 </head>
 <body>
@@ -24,8 +31,7 @@
   <header class="top">
     <div class="wrap top-in">
       <a class="logo" href="/" aria-label="Raero, página inicial">
-        <img src="/icon-192.png" alt="" width="32" height="32">
-        <span>Raero</span>
+        <picture><source srcset="/brand/raero-logo-dark.svg" media="(prefers-color-scheme: dark)"><img src="/brand/raero-logo.svg" alt="Raero" height="30" class="logo-img"></picture>
       </a>
       <nav aria-label="Seções">
         <a href="#como-funciona">Como funciona</a>

@@ -1,31 +1,33 @@
 /* Raero — página pública. Paleta do DESIGN.md; fonte do sistema até a direção visual definir a tipografia. */
 :root {
-  --bg: #f6f8f7;
+  --bg: #f7f8f6;
   --panel: #ffffff;
-  --text: #10232b;
-  --muted: #4f6168;
-  --line: #d9e2df;
-  --accent: #0b7a61;
+  --text: #172722;
+  --muted: #52635c;
+  --line: #dce4df;
+  --accent: #176b57;
   --accent-ink: #ffffff;
-  --accent-soft: #e2f2ec;
-  --warn: #9a6700;
-  --bad: #b42318;
+  --accent-soft: #e3f3ea;
+  --warn: #805400;
+  --bad: #a52828;
   --shadow: 0 1px 2px rgba(16, 35, 43, .06), 0 8px 24px rgba(16, 35, 43, .08);
+  --field: #7a8981;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0e1a1f;
-    --panel: #142328;
-    --text: #e7eef0;
-    --muted: #9db0b6;
-    --line: #24373d;
-    --accent: #3ccb9f;
-    --accent-ink: #062018;
-    --accent-soft: #0f2e26;
-    --warn: #f2c14e;
-    --bad: #ff8a7a;
+    --bg: #101a17;
+    --panel: #182520;
+    --text: #f1f5f2;
+    --muted: #b2c1b9;
+    --line: #34463e;
+    --accent: #48b99a;
+    --accent-ink: #101a17;
+    --accent-soft: #193b2d;
+    --warn: #ffd27a;
+    --bad: #ffaaa3;
     --shadow: none;
+    --field: #71857a;
     color-scheme: dark;
   }
 }
@@ -33,7 +35,7 @@
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.55 "Nunito Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
 a { color: var(--accent); }
 img { max-width: 100%; }
 h1, h2, h3 { line-height: 1.15; margin: 0 0 .5em; letter-spacing: -.01em; }
@@ -58,7 +60,7 @@ section { padding: 56px 0; }
 .top { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
 .top-in { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; }
 .logo { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 700; font-size: 1.2rem; }
-.logo img { border-radius: 8px; }
+.logo picture, .logo-img { display: block; height: 30px; width: auto; }
 .top nav { display: flex; gap: 18px; }
 .top nav a { color: var(--muted); text-decoration: none; font-size: .95rem; }
 .top nav a:hover { color: var(--text); }
@@ -117,7 +119,7 @@ section:not(.band) .cards li { background: var(--panel); }
 /* formulário */
 .form { display: grid; gap: 8px; margin-top: 20px; }
 .form label { font-weight: 600; font-size: .95rem; margin-top: 8px; }
-.form input[type=email], .form input[type=text] { min-height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); font: inherit; }
+.form input[type=email], .form input[type=text] { min-height: 48px; padding: 0 14px; border: 1px solid var(--field); border-radius: 12px; background: var(--panel); color: var(--text); font: inherit; }
 .form input:focus-visible { border-color: var(--accent); }
 .form .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; font-size: .9rem; margin: 12px 0 8px; }
 .form .check input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: var(--accent); }

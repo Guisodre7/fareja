@@ -22,25 +22,47 @@ Decisões de marca e interface. Toda tela nova segue este arquivo; as skills de 
 - Secundários: organizadores de grupos e eventos, caçadores de promoção, lazer de alta renda (promessa: tempo), pequenas empresas.
 - Depois: grandes empresas (B2B, gestor de viagens).
 
-## Cores
+## Personalidade
+
+- Arquétipo: **Guardião** (principal) + **Sábio** (secundário), com linguagem de **Cara Comum**: simples, de família, sem pose de especialista nem cara de "tecnologia/IA". O Sábio aparece nos números honestos e no histórico, nunca no tom.
+- Direção visual: "Tecnologia Humana" — acolhedora, contemporânea e discreta; sem cara de fintech, de companhia aérea ou de startup de IA.
+
+## Cores (29/11/2026)
+
+Tokens em `public/styles.css` (painel) e `public/site.css` (site). Contraste conferido por cálculo (WCAG).
 
 | Papel | Claro | Escuro | Uso |
 | --- | --- | --- | --- |
-| Marca e "achado" | `#0B7A61` | `#3CCB9F` | logo, botão principal, selo de preço bom |
-| Texto e preços | `#10232B` | `#E7EEF0` | todo texto; preços sempre nesta cor |
-| Fundo | `#F6F8F7` | `#0E1A1F` | superfícies |
-| Preço subiu | `#B42318` | `#FF8A7A` | só alertas de alta, sempre com seta ou palavra |
-| Atenção | `#9A6700` | `#F2C14E` | dado antigo, confirmar antes de comprar |
+| Marca (`--accent`) | `#176B57` | `#48B99A` | logo, botão principal, links. Texto do botão: branco no claro (6,4:1), `#101A17` no escuro (7,3:1) |
+| Texto e preços (`--text`) | `#172722` | `#F1F5F2` | todo texto; preço sempre nesta cor |
+| Texto secundário (`--muted`) | `#52635C` | `#B2C1B9` | datas e apoio |
+| Fundo / superfície | `#F7F8F6` / `#FFFFFF` | `#101A17` / `#182520` | |
+| Superfície 2 | `#E8EEEA` | `#22332B` | campos e áreas destacadas |
+| Linha (`--line`) | `#DCE4DF` | `#34463E` | só divisores (não serve para borda de campo) |
+| Borda de campo (`--field`) | `#7A8981` | `#71857A` | formulários (≥ 3:1 em todos os fundos) |
+| Achado (`--ok`) | `#145C3D` sobre `#E3F3EA` | `#9BE3B6` sobre `#193B2D` | preço caiu / oportunidade real |
+| Atenção (`--warn`) | `#805400` sobre `#FFF1CC` | `#FFD27A` sobre `#3B2D12` | dado antigo, confirmar antes de comprar |
+| Preço subiu (`--bad`) | `#A52828` sobre `#FCE8E6` | `#FFAAA3` sobre `#44201F` | só alta de preço, sempre com seta ou palavra |
 
 Regras:
 - Vermelho nunca é cor de marca nem de preço comum.
 - Bom e ruim nunca só pela cor: sempre com ícone, seta ou palavra (daltonismo atinge 6% a 10% dos homens).
-- Contraste mínimo 4,5:1 em texto, nos dois temas.
+- Contraste mínimo 4,5:1 em texto e 3:1 em bordas de campo, nos dois temas.
 - Evitar azul de companhia aérea, laranja da GOL, índigo e coral da LATAM e o verde exato do WhatsApp.
 
 ## Tipografia
 
-A definir na direção visual (três propostas lado a lado antes da Fase Alfa). Até lá, fonte do sistema.
+- **Nunito Sans**, família única, pesos 400 (texto), 600 (rótulos e títulos de cartão), 700 (botões e destaques), 800 (logotipo e preços grandes).
+- Servida pelo próprio site (`public/fonts/`, licença SIL OFL 1.1): nada de Google Fonts por link, para não vazar o IP de quem visita e para caber na política de segurança (CSP).
+- Escolhida porque os algarismos já têm a mesma largura (preços alinham em lista). A DM Sans foi descartada por não ter algarismos tabulares.
+
+## Logo
+
+- Símbolo **"R."**: haste e bojo do R, um arco de radar em volta do bojo e o **ponto raro** depois da perna (o radar varre; o ponto é a passagem com preço bom que ele encontrou). Lê como "Raero." até em 16 px.
+- Logotipo: "Raero" em Nunito Sans ExtraBold, convertido em curvas.
+- Arquivos: `docs/marca/` (fonte, com `sym.py`/`build.py` para regenerar) e `public/brand/`. Ícones do app (`icon-192.png`, `icon-512.png`, `apple-touch-icon.png`), `favicon.svg` (muda com o tema) e `og.png` (prévia no WhatsApp) vêm do mesmo desenho.
+- Cores: R `#176B57` e ponto `#145C3D` no claro; `#48B99A` e `#9BE3B6` no escuro; versão de uma cor em `#172722`; no ícone, tudo branco sobre `#176B57`.
+- Não: girar, contornar, pôr sombra ou gradiente, trocar o ponto de lugar ou de cor fora da paleta.
 
 ## Voz
 

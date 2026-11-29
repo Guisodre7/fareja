@@ -1,45 +1,47 @@
 :root {
-  --bg: #f6f8f7;
+  --bg: #f7f8f6;
   --panel: #ffffff;
-  --text: #10232b;
-  --muted: #4f6168;
-  --line: #d9e2df;
-  --accent: #0b7a61;
+  --text: #172722;
+  --muted: #52635c;
+  --line: #dce4df;
+  --accent: #176b57;
   --accent-ink: #ffffff;
-  --ok: #0b7a61;
-  --ok-bg: #e2f2ec;
-  --warn: #9a6700;
-  --warn-bg: #fbf1d9;
-  --bad: #b42318;
-  --bad-bg: #fbe6e3;
-  --info: #3e5560;
-  --info-bg: #e6eef0;
+  --ok: #145c3d;
+  --ok-bg: #e3f3ea;
+  --warn: #805400;
+  --warn-bg: #fff1cc;
+  --bad: #a52828;
+  --bad-bg: #fce8e6;
+  --info: #52635c;
+  --info-bg: #e8eeea;
   --shadow: 0 1px 2px rgba(16, 35, 43, .06), 0 1px 3px rgba(16, 35, 43, .08);
+  --field: #7a8981;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0e1a1f;
-    --panel: #142328;
-    --text: #e7eef0;
-    --muted: #9db0b6;
-    --line: #24373d;
-    --accent: #3ccb9f;
-    --accent-ink: #062018;
-    --ok: #3ccb9f;
-    --ok-bg: #0f2e26;
-    --warn: #f2c14e;
-    --warn-bg: #33290e;
-    --bad: #ff8a7a;
-    --bad-bg: #3a1714;
-    --info: #a9bec6;
-    --info-bg: #1b2e35;
+    --bg: #101a17;
+    --panel: #182520;
+    --text: #f1f5f2;
+    --muted: #b2c1b9;
+    --line: #34463e;
+    --accent: #48b99a;
+    --accent-ink: #101a17;
+    --ok: #9be3b6;
+    --ok-bg: #193b2d;
+    --warn: #ffd27a;
+    --warn-bg: #3b2d12;
+    --bad: #ffaaa3;
+    --bad-bg: #44201f;
+    --info: #b2c1b9;
+    --info-bg: #22332b;
     --shadow: none;
+    --field: #71857a;
     color-scheme: dark;
   }
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 "Nunito Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 a { color: var(--accent); }
 button, input, select { font: inherit; color: inherit; }
 .hidden { display: none !important; }
@@ -99,7 +101,7 @@ main { max-width: 1280px; margin: 0 auto; padding: 16px; }
 .chip .x { margin-left: 6px; cursor: pointer; opacity: .7; border: 0; background: none; padding: 0; }
 select { max-width: 100%; }
 select, input[type=text], input[type=number], input[type=date], input[type=time], input[type=password] {
-  border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 6px 8px; min-width: 0;
+  border: 1px solid var(--field); background: var(--panel); border-radius: 8px; padding: 6px 8px; min-width: 0;
 }
 
 .table-wrap { overflow-x: auto; }
@@ -143,3 +145,5 @@ td.price { font-weight: 700; font-variant-numeric: tabular-nums; white-space: no
 dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); max-width: 420px; width: calc(100% - 32px); }
 dialog::backdrop { background: rgba(0, 0, 0, .4); }
 .toolbar > .field { min-width: 0; max-width: 100%; }
+
+.login h1 picture, .login h1 img { display: block; height: 40px; width: auto; margin-bottom: 6px; }
