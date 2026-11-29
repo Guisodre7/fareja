@@ -9,9 +9,9 @@ Decisões de marca e interface. Toda tela nova segue este arquivo; as skills de 
 - Por que trocou de Fareja: "farejar" é verbo de animal, já existe um Fareja ativo no segmento pet (fareja.app.br) e nenhum domínio curto estava livre.
 - Por que Raero: palavra própria (mais fácil de registrar e defender no INPI e de achar no Google), se fala quase igual em português, espanhol e inglês, todos reconhecem "aero" e o trocadilho com "raro" funciona nas três línguas.
 - O mesmo nome em todos os idiomas; muda só o subtítulo e o slogan:
-  - pt-BR: "o radar das passagens" — "Preço bom é raro. O Raero acha."
-  - es: "el radar de pasajes" — "Un buen precio es raro. Raero lo encuentra."
-  - en: "your fare radar" — "Good fares are rare. Raero finds them."
+  - pt-BR: "o radar das passagens" — "Preço bom é raro. O Raero fica de olho."
+  - es: "el radar de pasajes" — "Un buen precio es raro. Raero está atento."
+  - en: "your fare radar" — "Good fares are rare. Raero keeps watch."
 - O nome sozinho não diz o que é: no começo, sempre com subtítulo ou slogan ao lado.
 - Domínio internacional livre em 29/11/2026: getraero.com (raero.com é de terceiros desde 2010).
 - Nome técnico da infraestrutura continua `radar-aereo` (Worker, banco D1, endereço workers.dev).
@@ -63,6 +63,15 @@ Regras:
 - Arquivos: `docs/marca/` (fonte, com `sym.py`/`build.py` para regenerar) e `public/brand/`. Ícones do app (`icon-192.png`, `icon-512.png`, `apple-touch-icon.png`), `favicon.svg` (muda com o tema) e `og.png` (prévia no WhatsApp) vêm do mesmo desenho.
 - Cores: R `#176B57` e ponto `#145C3D` no claro; `#48B99A` e `#9BE3B6` no escuro; versão de uma cor em `#172722`; no ícone, tudo branco sobre `#176B57`.
 - Não: girar, contornar, pôr sombra ou gradiente, trocar o ponto de lugar ou de cor fora da paleta.
+
+## Slogan e assinaturas (29/11/2026)
+
+- Slogan: **"Preço bom é raro. O Raero fica de olho."** (antes "O Raero acha": prometia achar sempre).
+- Assinatura institucional: "O radar das passagens."
+- Frase de apoio: "A gente acompanha os preços das passagens e avisa quando aparece uma oportunidade."
+- Alternativas explicativas: "Passagem muda de preço. O Raero acompanha." / "Você escolhe o destino. O Raero acompanha o preço."
+- Por público: família — "Mais economia para viajar todo mundo junto."; grupo — "Organize a viagem. O Raero acompanha os preços."; alta renda sem tempo — "Menos tempo procurando passagem. Mais tempo para viajar."; empresa — "Acompanhe as passagens antes de fechar a viagem."
+- Nunca: "o menor preço", "garantimos economia", prever se vai subir ou cair, escassez ou contagem regressiva. Número sempre dizendo se é por pessoa ou do grupo.
 
 ## Voz
 

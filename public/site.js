@@ -34,7 +34,7 @@
   }
 
   const url = 'https://raero.com.br';
-  const text = 'Preço bom é raro. O Raero acha: ele vigia o preço da passagem e avisa no celular quando cai. Grátis.';
+  const text = 'Preço bom é raro. O Raero fica de olho: ele vigia o preço da passagem e avisa no celular quando cai. Grátis.';
   const shareMsg = $('#share-msg');
   const native = $('#share-native');
   if (native && navigator.share) {
