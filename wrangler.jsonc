@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "radar-aereo",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  // Interface estática servida pelo próprio Worker (Workers Static Assets — sem custo por requisição de arquivo estático)
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  // Banco D1 (para uma conta nova: `wrangler d1 create radar-aereo` e troque o database_id abaixo).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "radar-aereo",
+      "database_id": "8acb30b8-2986-409a-899f-051f9fc068a1",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Uma batida a cada 5 minutos (usa 1 dos 5 Cron Triggers do plano gratuito).
+  // O intervalo REAL de cada fonte é decidido pelo agendador (cache, cotas e intervalo mínimo).
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "observability": { "enabled": true },
+  "vars": {}
+}
