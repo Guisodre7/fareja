@@ -3,68 +3,177 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex, nofollow">
-  <title>Raero</title>
-  <link rel="stylesheet" href="/styles.css">
-  <link rel="icon" href="/icon-192.png">
-  <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Raero">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>Raero — o radar das passagens</title>
+  <meta name="description" content="O Raero acompanha o preço da sua passagem todos os dias e avisa no celular quando ele cai. Grátis. Você compra no site oficial.">
   <meta name="theme-color" content="#0B7A61">
+  <link rel="canonical" href="https://raero.com.br/">
+  <link rel="icon" href="/icon-192.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="Raero">
+  <meta property="og:title" content="Raero — preço bom é raro. O Raero acha.">
+  <meta property="og:description" content="Diga para onde e quando. O Raero vigia o preço da passagem e avisa no seu celular quando ele cai. Grátis.">
+  <meta property="og:url" content="https://raero.com.br/">
+  <meta property="og:image" content="https://raero.com.br/icon-512.png">
+  <link rel="stylesheet" href="/site.css">
 </head>
 <body>
-  <section id="login-view" class="login hidden">
-    <div class="card">
-      <h1>Raero</h1>
-      <div class="muted">O radar das passagens. Acesso protegido.</div>
-      <form id="login-form">
-        <input type="password" id="login-password" placeholder="Senha do painel" autocomplete="current-password" required>
-        <button class="btn primary" type="submit">Entrar</button>
-        <div id="login-error" class="errors small"></div>
-      </form>
-    </div>
-  </section>
+  <a class="skip" href="#conteudo">Pular para o conteúdo</a>
 
-  <div id="app-view" class="hidden">
-    <header class="top">
-      <div class="top-inner">
-        <div class="brand"><span id="mon-dot" class="dot"></span>Raero</div>
-        <button class="btn primary" id="btn-search">Pesquisar agora</button>
-        <button class="btn" id="btn-toggle">Pausar monitoramento</button>
-        <button class="btn" id="btn-logout" title="Sair">Sair</button>
-      </div>
-      <nav class="tabs" id="tabs">
-        <a href="#painel" data-tab="painel">Painel</a>
-        <a href="#ofertas" data-tab="ofertas">Ofertas</a>
-        <a href="#historico" data-tab="historico">Histórico</a>
-        <a href="#alertas" data-tab="alertas">Alertas<span id="alert-count" class="badge-count hidden"></span></a>
-        <a href="#config" data-tab="config">Configurações</a>
-        <a href="#fontes" data-tab="fontes">Fontes e links</a>
+  <header class="top">
+    <div class="wrap top-in">
+      <a class="logo" href="/" aria-label="Raero, página inicial">
+        <img src="/icon-192.png" alt="" width="32" height="32">
+        <span>Raero</span>
+      </a>
+      <nav aria-label="Seções">
+        <a href="#como-funciona">Como funciona</a>
+        <a href="#quanto-custa">Quanto custa</a>
+        <a href="#duvidas">Dúvidas</a>
       </nav>
-    </header>
-    <main>
-      <section id="tab-painel"></section>
-      <section id="tab-ofertas" class="hidden"></section>
-      <section id="tab-historico" class="hidden"></section>
-      <section id="tab-alertas" class="hidden"></section>
-      <section id="tab-config" class="hidden"></section>
-      <section id="tab-fontes" class="hidden"></section>
-    </main>
-  </div>
+    </div>
+  </header>
 
-  <dialog id="confirm-dialog">
-    <form method="dialog" id="confirm-form">
-      <h3>Confirmar oferta manualmente</h3>
-      <p class="small muted">Use somente depois de conferir no site da companhia ou agência que o preço vale para todo o grupo. A confirmação expira junto com a validade da fonte.</p>
-      <div class="field"><span>Valor TOTAL confirmado para o grupo (R$)</span><input type="number" step="0.01" min="1" id="confirm-total" required></div>
-      <div class="field"><span>Observação (onde conferiu, bagagem etc.)</span><input type="text" id="confirm-note" maxlength="300"></div>
-      <div class="toolbar"><button class="btn primary" value="ok">Confirmar</button><button class="btn" value="cancel" formnovalidate>Cancelar</button></div>
-    </form>
-  </dialog>
-  <div id="toast" class="hidden"></div>
-  <script src="/app.js"></script>
+  <main id="conteudo">
+    <section class="hero">
+      <div class="wrap hero-in">
+        <div class="hero-text">
+          <p class="eyebrow">O radar das passagens</p>
+          <h1>Preço bom é raro.<br><span>O Raero acha.</span></h1>
+          <p class="lead">Diga para onde você quer ir e quando. O Raero acompanha o preço da passagem todos os dias e avisa no seu celular quando ele cai. Você compra no site oficial. <strong>De graça.</strong></p>
+          <a class="btn primary" href="#lista">Quero ser avisado</a>
+          <p class="small muted">Estamos abrindo aos poucos. Entre na lista e a gente avisa quando chegar a sua vez.</p>
+        </div>
+        <figure class="phone" aria-label="Exemplo de como chega o aviso no celular">
+          <div class="notif">
+            <div class="notif-head"><img src="/icon-192.png" alt="" width="20" height="20"> Raero <span>agora</span></div>
+            <div class="notif-title">Salvador → São Paulo: o preço caiu</div>
+            <div class="notif-body">Ficou abaixo da meta que você definiu. Valor por pessoa e total para a família no aviso. Toque para ver.</div>
+          </div>
+          <figcaption class="small muted">Ilustração de como o aviso aparece. Os valores de verdade vêm das fontes de preço, na hora.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <h2>O que cansa na hora de comprar passagem</h2>
+        <ul class="cards four">
+          <li><h3>O preço não para quieto</h3><p>Muda várias vezes na mesma semana. Ninguém tem tempo de abrir os sites todo dia para ver se baixou.</p></li>
+          <li><h3>Para a família, pesa em dobro</h3><p>Viajando em 4, cada R$&nbsp;100 a mais por pessoa vira R$&nbsp;400 na conta. A diferença entre comprar cedo ou tarde é real.</p></li>
+          <li><h3>Decidir no susto</h3><p>"Últimos lugares", "corra", contagem regressiva. A pressão faz a gente pagar antes de saber se o preço está bom.</p></li>
+          <li><h3>A mala aparece no fim</h3><p>A tarifa mais barata às vezes não inclui bagagem, e você só descobre na última tela.</p></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="como-funciona">
+      <div class="wrap">
+        <h2>Como funciona</h2>
+        <ol class="steps">
+          <li><span class="num" aria-hidden="true">1</span><div><h3>Você conta a viagem</h3><p>De onde, para onde, as datas que servem e quantas pessoas vão. Se quiser, diga quanto acha justo pagar.</p></div></li>
+          <li><span class="num" aria-hidden="true">2</span><div><h3>O Raero vigia</h3><p>Consulta fontes de preço várias vezes por dia e guarda o histórico da rota, para saber se o preço de hoje está bom ou não.</p></div></li>
+          <li><span class="num" aria-hidden="true">3</span><div><h3>Você recebe o aviso</h3><p>Quando o preço cai, chega uma notificação com o valor por pessoa e o total. Um toque abre a oferta no site oficial, e você decide com calma.</p></div></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <h2>O que a gente promete</h2>
+        <ul class="cards">
+          <li><h3>Número de verdade</h3><p>Nunca inventamos preço. Se o dado está velho, a gente diz que está velho. Preço de passagem muda: sempre confira antes de pagar.</p></li>
+          <li><h3>Sem pressão</h3><p>Nada de "corra" ou "últimos lugares". Se um dia falarmos de pressa, vai ser com dado medido da rota.</p></li>
+          <li><h3>Você compra onde quiser</h3><p>No site da companhia aérea ou da agência. O Raero não vende passagem e não pede o seu cartão.</p></li>
+          <li><h3>Mala às claras</h3><p>Quando a fonte não confirma se a bagagem está incluída, o aviso diz isso, para você conferir antes.</p></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="para-quem">
+      <div class="wrap">
+        <h2>Feito para quem</h2>
+        <ul class="cards three">
+          <li><h3>Visita a família</h3><p>Vai ver os pais, os avós, os primos. Viaja pouco, com mais gente, e cada real conta.</p></li>
+          <li><h3>Organiza o grupo</h3><p>Casamento, formatura, encontro da família. Precisa saber quando é a hora de todo mundo comprar.</p></li>
+          <li><h3>Não tem tempo de ficar olhando</h3><p>Sabe para onde vai, só não quer passar a semana abrindo sites. Deixa que o Raero olha.</p></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="quanto-custa" class="band">
+      <div class="wrap price">
+        <div>
+          <h2>Quanto custa</h2>
+          <p class="big">Grátis.</p>
+          <p>Sem assinatura e sem taxa escondida.</p>
+        </div>
+        <div class="box">
+          <h3>E como o Raero ganha dinheiro?</h3>
+          <p>Quando você compra pelo link do Raero, a companhia aérea ou a agência pode pagar uma comissão para a gente. O preço para você é o mesmo. É isso que mantém o Raero gratuito, e é por isso que a gente só ganha quando você encontra um preço que vale a pena.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="lista">
+      <div class="wrap narrow">
+        <h2>Entre na lista</h2>
+        <p>O Raero está em testes com poucas pessoas. Deixe seu e-mail e avisamos quando abrir a sua vaga. Só isso: sem spam e sem repassar seu contato.</p>
+        <form id="form-lista" class="form" novalidate>
+          <label for="email">Seu e-mail</label>
+          <input id="email" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="voce@exemplo.com">
+          <label for="route">Para onde você costuma voar? <span class="muted">(opcional)</span></label>
+          <input id="route" name="route" type="text" maxlength="80" autocomplete="off" placeholder="Ex.: São Paulo → Recife">
+          <div class="hp" aria-hidden="true"><label for="site">Não preencha</label><input id="site" name="site" type="text" tabindex="-1" autocomplete="off"></div>
+          <label class="check"><input id="consent" name="consent" type="checkbox" required> <span>Aceito receber por e-mail o aviso de quando abrir a minha vaga. Li a <a href="/privacidade">política de privacidade</a>.</span></label>
+          <button class="btn primary" type="submit">Quero ser avisado</button>
+          <p id="lista-msg" class="msg" role="status" aria-live="polite"></p>
+        </form>
+        <div id="lista-ok" class="ok-box hidden" tabindex="-1">
+          <h3>Pronto, você está na lista.</h3>
+          <p>A gente avisa por e-mail quando abrir a sua vaga. Enquanto isso: conhece alguém que vive caçando passagem para visitar a família? Mande o Raero.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="band share">
+      <div class="wrap narrow center">
+        <h2>Conhece alguém que precisa disso?</h2>
+        <p>Quanto mais gente usa, mais rotas o Raero aprende a vigiar.</p>
+        <div class="share-btns">
+          <a class="btn" id="share-wa" href="https://wa.me/?text=Preço%20bom%20é%20raro.%20O%20Raero%20acha%3A%20ele%20vigia%20o%20preço%20da%20passagem%20e%20avisa%20no%20celular%20quando%20cai.%20Grátis.%20https%3A%2F%2Fraero.com.br" target="_blank" rel="noopener">Mandar no WhatsApp</a>
+          <button class="btn hidden" id="share-native" type="button">Compartilhar</button>
+          <button class="btn" id="share-copy" type="button">Copiar link</button>
+        </div>
+        <p id="share-msg" class="msg" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section id="duvidas">
+      <div class="wrap narrow">
+        <h2>Dúvidas</h2>
+        <details><summary>O Raero vende passagem?</summary><p>Não. O Raero vigia o preço e avisa. A compra é sempre no site da companhia aérea ou da agência, com as regras deles.</p></details>
+        <details><summary>Preciso pagar alguma coisa?</summary><p>Não. O Raero é gratuito. Ele se mantém com comissões que as companhias e agências pagam quando alguém compra pelo nosso link, sem mudar o preço para você.</p></details>
+        <details><summary>O preço do aviso é garantido?</summary><p>Não. Preço de passagem muda a qualquer momento, e nenhum site de busca consegue segurar um valor. Por isso o aviso chega rápido e sempre pede para você conferir antes de pagar.</p></details>
+        <details><summary>Funciona no iPhone?</summary><p>Sim. No iPhone, as notificações funcionam a partir do iOS 16.4: é só abrir o Raero no Safari e usar "Adicionar à Tela de Início". No Android, funciona direto pelo navegador.</p></details>
+        <details><summary>Quais viagens o Raero acompanha?</summary><p>Começamos pelos voos dentro do Brasil, em especial entre o Sudeste, o Centro-Oeste e o Nordeste.</p></details>
+        <details><summary>O que vocês fazem com o meu e-mail?</summary><p>Usamos só para avisar quando abrir a sua vaga. Não vendemos nem repassamos. Para sair da lista, escreva para contato@raero.com.br. Detalhes na <a href="/privacidade">política de privacidade</a>.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-in">
+      <div><strong>Raero</strong> — o radar das passagens</div>
+      <div class="foot-links">
+        <a href="mailto:contato@raero.com.br">contato@raero.com.br</a>
+        <a href="/privacidade">Privacidade</a>
+        <a href="/painel/">Entrar</a>
+      </div>
+      <p class="small muted">Preços de passagem podem mudar a qualquer momento antes da compra. O Raero não reserva assentos e não vende passagens.</p>
+    </div>
+  </footer>
+  <script src="/site.js"></script>
 </body>
 </html>

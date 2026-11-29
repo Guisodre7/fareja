@@ -89,7 +89,7 @@ describe('Web Push', () => {
     expect(pushes[0].headers['content-encoding']).toBe('aes128gcm');
     expect(pushes[0].headers['authorization']).toMatch(/^vapid t=.+, k=/);
     const msg = JSON.parse(decrypt(pushes[0].body, d.ua, d.auth));
-    expect(msg.url).toBe('/#alertas');
+    expect(msg.url).toBe('/painel/#alertas');
     expect(msg.title).toMatch(/R\$/);
     expect(msg.body).not.toMatch(/Abrir:/);
 

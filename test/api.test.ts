@@ -143,7 +143,8 @@ describe('proteção das credenciais no repositório', () => {
     for (const line of ex.split('\n').filter((l) => /^[A-Z_]+=/.test(l))) expect(line.split('=')[1]).toBe('');
   });
   it('frontend não referencia secrets nem chaves', () => {
-    for (const f of readdirSync(join(ROOT, 'public'))) {
+    for (const f of readdirSync(join(ROOT, 'public'), { recursive: true }) as string[]) {
+      if (!/\.(html|js|css|webmanifest|txt)$/.test(f)) continue;
       const txt = readFileSync(join(ROOT, 'public', f), 'utf8');
       expect(txt).not.toMatch(/api_key=|X-Access-Token|ADMIN_PASSWORD=|bot\d{6,}:/);
     }

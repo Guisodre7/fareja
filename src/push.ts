@@ -181,7 +181,7 @@ export async function deliverPush(
   const top = sorted[0];
   const extra = sorted.length > 1 ? ` (+${sorted.length - 1} alerta${sorted.length > 2 ? 's' : ''})` : '';
   const body = top.message.replace(/\s*Abrir: \S+/g, '').slice(0, 170) + extra;
-  const r = await broadcastPush(env, db, { title: top.title, body, url: '/#alertas', tag: 'radar-aereo' }, doFetch, now);
+  const r = await broadcastPush(env, db, { title: top.title, body, url: '/painel/#alertas', tag: 'radar-aereo' }, doFetch, now);
   if (r.sent) {
     const ids = sorted.map((a) => a.id);
     await db

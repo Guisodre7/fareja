@@ -109,6 +109,7 @@ export interface Phase0Metrics {
   observations: number;
   since: string | null;
   clicks: { total: number; last30d: number };
+  waitlist: number;
 }
 
 export async function phase0Metrics(db: D1Database, now: Date): Promise<Phase0Metrics> {
@@ -126,5 +127,6 @@ export async function phase0Metrics(db: D1Database, now: Date): Promise<Phase0Me
     observations,
     since,
     clicks: { total: c?.total ?? 0, last30d: c?.recent ?? 0 },
+    waitlist: (await db.prepare('SELECT COUNT(*) AS n FROM waitlist').first<{ n: number }>())?.n ?? 0,
   };
 }

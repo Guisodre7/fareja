@@ -16,14 +16,14 @@ self.addEventListener('push', (event) => {
       badge: '/icon-192.png',
       tag: data.tag || 'radar-aereo',
       renotify: true,
-      data: { url: data.url || '/#alertas' },
+      data: { url: data.url || '/painel/#alertas' },
     }),
   );
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const target = new URL((event.notification.data && event.notification.data.url) || '/#alertas', self.location.origin);
+  const target = new URL((event.notification.data && event.notification.data.url) || '/painel/#alertas', self.location.origin);
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
       for (const client of list) {

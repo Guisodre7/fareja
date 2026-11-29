@@ -121,9 +121,40 @@ describe('identificador de afiliado e cliques', () => {
     expect(click).toMatchObject({ offer_id: offer.id, sub_id: `o${offer.id}`, from_page: 'alertas' });
     const anon = await handleApi(new Request(`https://radar.test/api/go/${offer.id}`), env, { now: () => NOW });
     expect(anon.status).toBe(302);
-    expect(anon.headers.get('location')).toBe('https://radar.test/');
+    expect(anon.headers.get('location')).toBe('https://radar.test/painel/');
     const metrics: any = await (await handleApi(new Request('https://radar.test/api/metrics', { headers: { cookie } }), env, { now: () => NOW })).json();
     expect(metrics.clicks.total).toBe(1);
     expect(metrics.observations).toBe(0);
+  });
+});
+
+describe('lista de espera (página pública)', () => {
+  const post = (env: any, body: unknown, ip = '203.0.113.9') =>
+    handleApi(new Request('https://radar.test/api/lista', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip }, body: JSON.stringify(body) }), env, { now: () => NOW });
+
+  it('grava e-mail válido com consentimento, sem sessão, e não duplica', async () => {
+    const env = testEnv();
+    expect((await post(env, { email: 'Pessoa@Exemplo.com', route: 'São Paulo → Recife', consent: true })).status).toBe(200);
+    expect((await post(env, { email: 'pessoa@exemplo.com', consent: true })).status).toBe(200);
+    const rows = await env.DB.prepare('SELECT email, route FROM waitlist').all<any>();
+    expect(rows.results).toEqual([{ email: 'pessoa@exemplo.com', route: 'São Paulo → Recife' }]);
+  });
+
+  it('recusa e-mail inválido, falta de consentimento e corpo que não é JSON', async () => {
+    const env = testEnv();
+    expect((await post(env, { email: 'sem-arroba', consent: true })).status).toBe(400);
+    expect((await post(env, { email: 'a@b.com' })).status).toBe(400);
+    const r = await handleApi(new Request('https://radar.test/api/lista', { method: 'POST', body: 'email=a@b.com' }), env, { now: () => NOW });
+    expect(r.status).toBe(415);
+    expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM waitlist').first<any>()).n).toBe(0);
+  });
+
+  it('campo escondido preenchido finge sucesso e não grava; limita tentativas por IP', async () => {
+    const env = testEnv();
+    expect((await post(env, { email: 'robo@exemplo.com', consent: true, site: 'x' })).status).toBe(200);
+    expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM waitlist').first<any>()).n).toBe(0);
+    let last = 200;
+    for (let i = 0; i < 12; i++) last = (await post(env, { email: `p${i}@exemplo.com`, consent: true }, '198.51.100.7')).status;
+    expect(last).toBe(429);
   });
 });

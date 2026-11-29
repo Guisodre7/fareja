@@ -67,6 +67,9 @@ export async function loginRateLimited(env: Env, ip: string, now: Date, register
   const ipHash = (await hmac(sessionKey(env), `ip:${ip}`)).slice(0, 22);
   const windowKey = String(Math.floor(now.getTime() / (LOGIN_WINDOW_MIN * 60_000)));
   if (register) {
+    // apaga janelas com mais de 1 dia: o hash do IP não fica guardado além disso
+    const oldest = String(Number(windowKey) - Math.ceil((24 * 60) / LOGIN_WINDOW_MIN));
+    await env.DB.prepare('DELETE FROM login_attempts WHERE CAST(window_key AS INTEGER) < ?').bind(Number(oldest)).run();
     await env.DB.prepare(
       'INSERT INTO login_attempts (ip_hash, window_key, count) VALUES (?, ?, 1) ON CONFLICT(ip_hash, window_key) DO UPDATE SET count = count + 1',
     )

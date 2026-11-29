@@ -47,6 +47,7 @@ export async function handleApi(req: Request, env: Env, deps: ApiDeps = {}): Pro
 
   try {
     if (path === '/api/health') return json({ ok: true, time: now.toISOString() });
+    if (path === '/api/lista' && method === 'POST') return joinWaitlist(req, env, now);
 
     if (!authConfigured(env)) {
       return err(503, 'Painel bloqueado: defina o secret ADMIN_PASSWORD (mínimo 8 caracteres). Veja o README.');
@@ -66,7 +67,7 @@ export async function handleApi(req: Request, env: Env, deps: ApiDeps = {}): Pro
 
     if (!(await verifySession(env, req.headers.get('cookie'), now))) {
       // link aberto em nova aba sem sessão: manda para o login em vez de mostrar JSON
-      if (path.startsWith('/api/go/')) return Response.redirect(`${url.origin}/`, 302);
+      if (path.startsWith('/api/go/')) return Response.redirect(`${url.origin}/painel/`, 302);
       return err(401, 'Não autenticado.');
     }
     // proteção extra contra CSRF (além de SameSite=Strict)
@@ -255,7 +256,7 @@ export async function handleApi(req: Request, env: Env, deps: ApiDeps = {}): Pro
     }
 
     if (path === '/api/push/test' && method === 'POST') {
-      const r = await broadcastPush(env, db, { title: 'Raero', body: 'Teste: as notificações estão funcionando neste aparelho.', url: '/#alertas', tag: 'radar-teste' }, deps.fetch ?? fetch, now);
+      const r = await broadcastPush(env, db, { title: 'Raero', body: 'Teste: as notificações estão funcionando neste aparelho.', url: '/painel/#alertas', tag: 'radar-teste' }, deps.fetch ?? fetch, now);
       if (!r.sent && !r.failed) {
         return err(400, r.removed ? 'A inscrição deste aparelho expirou. Toque em "Ativar notificações" novamente.' : 'Nenhum aparelho com notificações ativadas.');
       }
@@ -270,7 +271,7 @@ export async function handleApi(req: Request, env: Env, deps: ApiDeps = {}): Pro
 
     if ((m = /^\/api\/go\/(\d+)$/.exec(path)) && method === 'GET') {
       const offer = await db.prepare('SELECT id, offer_key, source, deep_link FROM offers WHERE id = ?').bind(Number(m[1])).first<{ id: number; offer_key: string; source: string; deep_link: string | null }>();
-      if (!offer?.deep_link || !/^https:\/\//.test(offer.deep_link)) return Response.redirect(`${url.origin}/#ofertas`, 302);
+      if (!offer?.deep_link || !/^https:\/\//.test(offer.deep_link)) return Response.redirect(`${url.origin}/painel/#ofertas`, 302);
       const subId = `o${offer.id}`;
       const target = withSubId(offer.deep_link, env.TRAVELPAYOUTS_MARKER, subId);
       const from = ['ofertas', 'alertas', 'painel'].includes(url.searchParams.get('from') ?? '') ? url.searchParams.get('from')! : 'outro';
@@ -430,4 +431,24 @@ export async function dashboard(env: Env, now: Date) {
     runs: runsRes.results,
     manualLinks: links,
   };
+}
+
+const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i;
+
+/** Lista de espera da página pública. Sem sessão; limitada por IP; nunca diz se o e-mail já estava na lista. */
+async function joinWaitlist(req: Request, env: Env, now: Date): Promise<Response> {
+  if (!(req.headers.get('content-type') ?? '').includes('application/json')) return err(415, 'Envie os dados como JSON.');
+  const ip = req.headers.get('cf-connecting-ip') ?? 'local';
+  if (await loginRateLimited(env, `lista:${ip}`, now, false)) return err(429, 'Muitas tentativas seguidas. Tente de novo daqui a 15 minutos.');
+  await loginRateLimited(env, `lista:${ip}`, now, true);
+  const body = await readJson(req);
+  // campo escondido que só robô preenche: finge sucesso e não grava
+  if (String(body?.site ?? '').trim()) return json({ ok: true });
+  const email = String(body?.email ?? '').trim().toLowerCase();
+  if (email.length > 254 || !EMAIL_RE.test(email)) return err(400, 'Confira o e-mail: ele parece incompleto.');
+  if (body?.consent !== true) return err(400, 'Para entrar na lista, marque que concorda em receber o aviso por e-mail.');
+  const route = String(body?.route ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 80) || null;
+  await ensureSeed(env.DB, now);
+  await env.DB.prepare('INSERT OR IGNORE INTO waitlist (email, route, created_at) VALUES (?, ?, ?)').bind(email, route, now.toISOString()).run();
+  return json({ ok: true });
 }

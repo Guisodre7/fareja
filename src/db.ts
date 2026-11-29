@@ -47,6 +47,8 @@ export async function ensureSeed(db: D1Database, now: Date): Promise<void> {
        source TEXT NOT NULL, sub_id TEXT, from_page TEXT NOT NULL, created_at TEXT NOT NULL)`,
     ),
     db.prepare('CREATE INDEX IF NOT EXISTS idx_offer_clicks_created ON offer_clicks(created_at)'),
+    // mesma definição de migrations/0004_waitlist.sql
+    db.prepare('CREATE TABLE IF NOT EXISTS waitlist (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL UNIQUE, route TEXT, created_at TEXT NOT NULL)'),
   );
   await db.batch(stmts);
   const existing = await db.prepare('SELECT id FROM configs LIMIT 1').first();

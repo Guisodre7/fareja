@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Raero — painel</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="icon" href="/icon-192.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Raero">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#0B7A61">
+</head>
+<body>
+  <section id="login-view" class="login hidden">
+    <div class="card">
+      <h1>Raero</h1>
+      <div class="muted">O radar das passagens. Acesso protegido.</div>
+      <form id="login-form">
+        <input type="password" id="login-password" placeholder="Senha do painel" autocomplete="current-password" required>
+        <button class="btn primary" type="submit">Entrar</button>
+        <div id="login-error" class="errors small"></div>
+      </form>
+    </div>
+  </section>
+
+  <div id="app-view" class="hidden">
+    <header class="top">
+      <div class="top-inner">
+        <div class="brand"><span id="mon-dot" class="dot"></span>Raero</div>
+        <button class="btn primary" id="btn-search">Pesquisar agora</button>
+        <button class="btn" id="btn-toggle">Pausar monitoramento</button>
+        <button class="btn" id="btn-logout" title="Sair">Sair</button>
+      </div>
+      <nav class="tabs" id="tabs">
+        <a href="#painel" data-tab="painel">Painel</a>
+        <a href="#ofertas" data-tab="ofertas">Ofertas</a>
+        <a href="#historico" data-tab="historico">Histórico</a>
+        <a href="#alertas" data-tab="alertas">Alertas<span id="alert-count" class="badge-count hidden"></span></a>
+        <a href="#config" data-tab="config">Configurações</a>
+        <a href="#fontes" data-tab="fontes">Fontes e links</a>
+      </nav>
+    </header>
+    <main>
+      <section id="tab-painel"></section>
+      <section id="tab-ofertas" class="hidden"></section>
+      <section id="tab-historico" class="hidden"></section>
+      <section id="tab-alertas" class="hidden"></section>
+      <section id="tab-config" class="hidden"></section>
+      <section id="tab-fontes" class="hidden"></section>
+    </main>
+  </div>
+
+  <dialog id="confirm-dialog">
+    <form method="dialog" id="confirm-form">
+      <h3>Confirmar oferta manualmente</h3>
+      <p class="small muted">Use somente depois de conferir no site da companhia ou agência que o preço vale para todo o grupo. A confirmação expira junto com a validade da fonte.</p>
+      <div class="field"><span>Valor TOTAL confirmado para o grupo (R$)</span><input type="number" step="0.01" min="1" id="confirm-total" required></div>
+      <div class="field"><span>Observação (onde conferiu, bagagem etc.)</span><input type="text" id="confirm-note" maxlength="300"></div>
+      <div class="toolbar"><button class="btn primary" value="ok">Confirmar</button><button class="btn" value="cancel" formnovalidate>Cancelar</button></div>
+    </form>
+  </dialog>
+  <div id="toast" class="hidden"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

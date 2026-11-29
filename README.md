@@ -8,6 +8,12 @@ O radar das passagens (antes "Radar Aéreo" e, por pouco tempo, "Fareja"). Domí
 
 > **Preços podem mudar a qualquer momento antes da compra.** O sistema não reserva assentos e nunca inventa preços, disponibilidade, bagagem ou horários.
 
+## Endereços
+
+- `https://raero.com.br/` — página pública (promessa, como funciona, preço, lista de espera, privacidade em `/privacidade`).
+- `https://raero.com.br/painel/` — o painel com senha (antes ficava na raiz). Notificações e app instalado apontam para cá.
+- `POST /api/lista` — lista de espera, sem sessão, limitada por IP; a contagem aparece no cartão "Medição da Fase 0".
+
 ## Fase 0 (dezembro de 2026)
 
 - **Marca Raero e paleta decidida** (verde-azulado; vermelho só para preço que subiu).

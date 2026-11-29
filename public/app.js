@@ -261,7 +261,7 @@ async function loadPhase0() {
   try { m = await api('/api/metrics'); } catch { card.querySelector('div').textContent = 'Não foi possível carregar a medição agora.'; return; }
   if (!$('#phase0-card')) return;
   if (!m.observations) {
-    card.innerHTML = `<h2>Medição da Fase 0</h2><p class="small muted">Ainda sem dados. A medição começa na próxima execução do agendador, desde que a chave da Travelpayouts esteja configurada. Ela acompanha ${esc(String((state.data.config.cfg.research || {}).routes?.length || 0))} rotas entre Sudeste/Centro-Oeste e Nordeste.</p>`;
+    card.innerHTML = `<h2>Medição da Fase 0</h2><p class="small muted">Ainda sem dados. A medição começa na próxima execução do agendador, desde que a chave da Travelpayouts esteja configurada. Ela acompanha ${esc(String((state.data.config.cfg.research || {}).routes?.length || 0))} rotas entre Sudeste/Centro-Oeste e Nordeste.</p><p class="small">Lista de espera: <strong>${m.waitlist}</strong> e-mail(s).</p>`;
     return;
   }
   const t5 = m.thresholds.find((t) => t.pct === 5), t10 = m.thresholds.find((t) => t.pct === 10);
@@ -275,6 +275,7 @@ async function loadPhase0() {
       <div class="stat"><div class="label">Taxa de resultado (queda de 10% ou mais)</div><div class="value">${rateLine(t10)}</div></div>
       <div class="stat"><div class="label">Quanto dura um preço que caiu</div><div class="value">${m.drops.medianHours == null ? '—' : `${Math.round(m.drops.medianHours)} h`}</div><div class="sub">mediana de ${m.drops.count} queda(s); ${m.drops.ongoing} ainda valendo; precisão de cerca de 6 h</div></div>
       <div class="stat"><div class="label">Toques em "Abrir oferta"</div><div class="value">${m.clicks.total}</div><div class="sub">${m.clicks.last30d} nos últimos 30 dias</div></div>
+      <div class="stat"><div class="label">Lista de espera</div><div class="value">${m.waitlist}</div><div class="sub">e-mails deixados em raero.com.br</div></div>
     </div>`;
 }
 
