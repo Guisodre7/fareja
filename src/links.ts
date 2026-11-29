@@ -53,3 +53,21 @@ export function manualLinks(cfg: SearchConfig, origin: string, destination: stri
     { provider: 'Azul', url: 'https://www.voeazul.com.br', kind: 'home' },
   ];
 }
+
+/**
+ * Acrescenta o SubID ao marcador de afiliado num link da Aviasales (formato da Travelpayouts: marker=ID.SUBID).
+ * Outros links voltam sem alteração. Sem marcador configurado, não há o que identificar.
+ */
+export function withSubId(url: string, marker: string | undefined, subId: string): string {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return url;
+  }
+  if (!/(^|\.)aviasales\.com$/.test(u.hostname)) return url;
+  const base = (u.searchParams.get('marker') ?? marker ?? '').split('.')[0];
+  if (!base) return url;
+  u.searchParams.set('marker', `${base}.${subId.replace(/[^A-Za-z0-9_]/g, '')}`);
+  return u.toString();
+}

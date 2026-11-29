@@ -49,6 +49,8 @@ export interface SourceTask {
   /** Data mais próxima coberta pela consulta — usada para priorizar. */
   departDate: string;
   params: Record<string, string | number | boolean>;
+  /** 0 = viagem do usuário (primeiro); 1 = medição em segundo plano. */
+  priority?: number;
 }
 
 export interface FetchContext {
@@ -83,6 +85,8 @@ export interface SourceAdapter {
   name: string;
   /** Descrição curta para o painel, incluindo limitações. */
   description: string;
+  /** Fonte de segundo plano (medição): fica fora de "Pesquisar agora", da cobertura e dos alertas. */
+  background?: boolean;
   /** Intervalo mínimo imposto pelo próprio adaptador (independente da configuração). */
   hardMinIntervalMinutes: number;
   /** Verdadeiro se as credenciais necessárias estão presentes. */

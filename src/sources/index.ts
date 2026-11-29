@@ -1,3 +1,4 @@
+import { research } from './research';
 import { serpapi } from './serpapi';
 import { travelpayouts } from './travelpayouts';
 import type { SourceAdapter } from './types';
@@ -7,7 +8,7 @@ import type { SourceAdapter } from './types';
  * Fontes NÃO automatizadas (GOL, LATAM, Azul, Skyscanner, Kayak, Decolar, Google Flights direto)
  * aparecem apenas como links de pesquisa manual — ver src/links.ts e o README.
  */
-export const ADAPTERS: SourceAdapter[] = [travelpayouts, serpapi];
+export const ADAPTERS: SourceAdapter[] = [travelpayouts, serpapi, research];
 
 export function getAdapter(id: string): SourceAdapter | undefined {
   return ADAPTERS.find((a) => a.id === id);

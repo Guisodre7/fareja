@@ -1,39 +1,39 @@
 :root {
-  --bg: #f4f6fa;
+  --bg: #f6f8f7;
   --panel: #ffffff;
-  --text: #16202f;
-  --muted: #5d6b82;
-  --line: #dfe4ec;
-  --accent: #0b63ce;
+  --text: #10232b;
+  --muted: #4f6168;
+  --line: #d9e2df;
+  --accent: #0b7a61;
   --accent-ink: #ffffff;
-  --ok: #137a43;
-  --ok-bg: #e3f5ea;
-  --warn: #8a5a00;
-  --warn-bg: #fff3d6;
+  --ok: #0b7a61;
+  --ok-bg: #e2f2ec;
+  --warn: #9a6700;
+  --warn-bg: #fbf1d9;
   --bad: #b42318;
-  --bad-bg: #fde8e6;
-  --info: #2a4fa0;
-  --info-bg: #e6edfb;
-  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .08);
+  --bad-bg: #fbe6e3;
+  --info: #3e5560;
+  --info-bg: #e6eef0;
+  --shadow: 0 1px 2px rgba(16, 35, 43, .06), 0 1px 3px rgba(16, 35, 43, .08);
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0f141c;
-    --panel: #171e29;
-    --text: #e6ebf3;
-    --muted: #94a1b6;
-    --line: #2a3443;
-    --accent: #4c95f0;
-    --accent-ink: #08111e;
-    --ok: #6fd39b;
-    --ok-bg: #12301f;
-    --warn: #f3c25b;
-    --warn-bg: #352a10;
-    --bad: #ff8a80;
+    --bg: #0e1a1f;
+    --panel: #142328;
+    --text: #e7eef0;
+    --muted: #9db0b6;
+    --line: #24373d;
+    --accent: #3ccb9f;
+    --accent-ink: #062018;
+    --ok: #3ccb9f;
+    --ok-bg: #0f2e26;
+    --warn: #f2c14e;
+    --warn-bg: #33290e;
+    --bad: #ff8a7a;
     --bad-bg: #3a1714;
-    --info: #9bb8f5;
-    --info-bg: #182640;
+    --info: #a9bec6;
+    --info-bg: #1b2e35;
     --shadow: none;
     color-scheme: dark;
   }
@@ -90,8 +90,8 @@ main { max-width: 1280px; margin: 0 auto; padding: 16px; }
 .pill.neutral { background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
 .tier-ideal { color: var(--ok); font-weight: 700; }
 .tier-desejado { color: var(--ok); }
-.tier-maximo { color: var(--warn); }
-.tier-acima { color: var(--bad); }
+.tier-maximo { color: var(--text); }
+.tier-acima { color: var(--text); }
 
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
 .chip { border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; background: var(--panel); cursor: pointer; font-size: 13px; }
@@ -132,7 +132,7 @@ td.price { font-weight: 700; font-variant-numeric: tabular-nums; white-space: no
 .chart .pt { fill: var(--accent); }
 .chart .grid { stroke: var(--line); }
 .chart .ref { stroke: var(--ok); stroke-dasharray: 4 4; }
-.chart .ref.max { stroke: var(--bad); }
+.chart .ref.max { stroke: var(--warn); }
 
 .login { max-width: 360px; margin: 12vh auto; }
 .login .card { padding: 22px; }

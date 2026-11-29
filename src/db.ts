@@ -35,6 +35,19 @@ export async function ensureSeed(db: D1Database, now: Date): Promise<void> {
        auth TEXT NOT NULL, user_agent TEXT, created_at TEXT NOT NULL, last_success_at TEXT, last_error TEXT)`,
     ),
   );
+  // mesmas definições de migrations/0003_research_clicks.sql
+  stmts.push(
+    db.prepare(
+      `CREATE TABLE IF NOT EXISTS research_observations (id INTEGER PRIMARY KEY AUTOINCREMENT, route_key TEXT NOT NULL, origin TEXT NOT NULL,
+       destination TEXT NOT NULL, depart_date TEXT NOT NULL, observed_at TEXT NOT NULL, price_per_pax REAL NOT NULL, currency TEXT NOT NULL)`,
+    ),
+    db.prepare('CREATE INDEX IF NOT EXISTS idx_research_series ON research_observations(route_key, depart_date, observed_at)'),
+    db.prepare(
+      `CREATE TABLE IF NOT EXISTS offer_clicks (id INTEGER PRIMARY KEY AUTOINCREMENT, offer_id INTEGER NOT NULL, offer_key TEXT NOT NULL,
+       source TEXT NOT NULL, sub_id TEXT, from_page TEXT NOT NULL, created_at TEXT NOT NULL)`,
+    ),
+    db.prepare('CREATE INDEX IF NOT EXISTS idx_offer_clicks_created ON offer_clicks(created_at)'),
+  );
   await db.batch(stmts);
   const existing = await db.prepare('SELECT id FROM configs LIMIT 1').first();
   if (existing) return;

@@ -16,7 +16,8 @@ import {
   saveConfig,
 } from './db';
 import type { Env } from './env';
-import { manualLinks } from './links';
+import { manualLinks, withSubId } from './links';
+import { phase0Metrics } from './metrics';
 import { redact } from './log';
 import { broadcastPush, getVapid } from './push';
 import { classifyOffer, evaluateCriteria, loadOffersForConfig, type OfferRow } from './offers';
@@ -63,7 +64,11 @@ export async function handleApi(req: Request, env: Env, deps: ApiDeps = {}): Pro
     }
     if (path === '/api/logout' && method === 'POST') return json({ ok: true }, 200, { 'set-cookie': clearSessionCookie(secure) });
 
-    if (!(await verifySession(env, req.headers.get('cookie'), now))) return err(401, 'Não autenticado.');
+    if (!(await verifySession(env, req.headers.get('cookie'), now))) {
+      // link aberto em nova aba sem sessão: manda para o login em vez de mostrar JSON
+      if (path.startsWith('/api/go/')) return Response.redirect(`${url.origin}/`, 302);
+      return err(401, 'Não autenticado.');
+    }
     // proteção extra contra CSRF (além de SameSite=Strict)
     if (method !== 'GET' && req.headers.get('x-radar') !== '1') return err(403, 'Requisição recusada.');
 
@@ -250,7 +255,7 @@ export async function handleApi(req: Request, env: Env, deps: ApiDeps = {}): Pro
     }
 
     if (path === '/api/push/test' && method === 'POST') {
-      const r = await broadcastPush(env, db, { title: 'RADAR AÉREO', body: 'Teste: as notificações estão funcionando neste aparelho.', url: '/#alertas', tag: 'radar-teste' }, deps.fetch ?? fetch, now);
+      const r = await broadcastPush(env, db, { title: 'Fareja', body: 'Teste: as notificações estão funcionando neste aparelho.', url: '/#alertas', tag: 'radar-teste' }, deps.fetch ?? fetch, now);
       if (!r.sent && !r.failed) {
         return err(400, r.removed ? 'A inscrição deste aparelho expirou. Toque em "Ativar notificações" novamente.' : 'Nenhum aparelho com notificações ativadas.');
       }
@@ -259,9 +264,24 @@ export async function handleApi(req: Request, env: Env, deps: ApiDeps = {}): Pro
 
     if (path === '/api/alerts/test-telegram' && method === 'POST') {
       if (!telegramConfigured(env)) return err(400, 'Telegram não configurado: cadastre os secrets TELEGRAM_BOT_TOKEN e TELEGRAM_CHAT_ID (veja o README).');
-      const e = await sendTelegram(env, '✈️ RADAR AÉREO\nTeste de notificação: o Telegram está funcionando.', deps.fetch ?? fetch);
+      const e = await sendTelegram(env, 'Fareja\nTeste de notificação: o Telegram está funcionando.', deps.fetch ?? fetch);
       return e ? err(502, e) : json({ ok: true });
     }
+
+    if ((m = /^\/api\/go\/(\d+)$/.exec(path)) && method === 'GET') {
+      const offer = await db.prepare('SELECT id, offer_key, source, deep_link FROM offers WHERE id = ?').bind(Number(m[1])).first<{ id: number; offer_key: string; source: string; deep_link: string | null }>();
+      if (!offer?.deep_link || !/^https:\/\//.test(offer.deep_link)) return Response.redirect(`${url.origin}/#ofertas`, 302);
+      const subId = `o${offer.id}`;
+      const target = withSubId(offer.deep_link, env.TRAVELPAYOUTS_MARKER, subId);
+      const from = ['ofertas', 'alertas', 'painel'].includes(url.searchParams.get('from') ?? '') ? url.searchParams.get('from')! : 'outro';
+      await db
+        .prepare('INSERT INTO offer_clicks (offer_id, offer_key, source, sub_id, from_page, created_at) VALUES (?,?,?,?,?,?)')
+        .bind(offer.id, offer.offer_key, offer.source, target === offer.deep_link ? null : subId, from, now.toISOString())
+        .run();
+      return new Response(null, { status: 302, headers: { location: target, 'cache-control': 'no-store' } });
+    }
+
+    if (path === '/api/metrics' && method === 'GET') return json(await phase0Metrics(db, now));
 
     if (path === '/api/runs' && method === 'GET') {
       const { results } = await db.prepare('SELECT * FROM run_log ORDER BY id DESC LIMIT 50').all();
@@ -298,7 +318,7 @@ export async function dashboard(env: Env, now: Date) {
     loadOffersForConfig(db, cfg),
     getQueryStates(db, active.id),
     sourceStatuses(env, cfg, now),
-    db.prepare('SELECT a.*, o.deep_link AS offer_link FROM alerts a LEFT JOIN offers o ON o.offer_key = a.offer_key ORDER BY a.id DESC LIMIT 60').all(),
+    db.prepare('SELECT a.*, o.id AS offer_id, o.deep_link AS offer_link FROM alerts a LEFT JOIN offers o ON o.offer_key = a.offer_key ORDER BY a.id DESC LIMIT 60').all(),
     db.prepare('SELECT * FROM run_log ORDER BY id DESC LIMIT 12').all(),
     getState(db, 'last_cron_at'),
     getState(db, 'last_run_at'),
@@ -319,7 +339,7 @@ export async function dashboard(env: Env, now: Date) {
 
   // cobertura: cada consulta planejada e seu estado (INDISPONÍVEL quando falhou ou não trouxe resultado)
   const coverage = [];
-  for (const a of ADAPTERS) {
+  for (const a of ADAPTERS.filter((x) => !x.background)) {
     for (const t of a.planTasks(cfg, now)) {
       const q = queryStates.get(`${a.id}::${t.key}`);
       coverage.push({
@@ -338,11 +358,11 @@ export async function dashboard(env: Env, now: Date) {
   }
 
   const usage = await Promise.all(ADAPTERS.map(async (a) => ({ id: a.id, ...(await getUsage(db, a.id, now)) })));
-  const lastSuccess = [...queryStates.values()].map((q) => q.last_success_at).filter(Boolean).sort().pop() ?? null;
+  const lastSuccess = [...queryStates.values()].filter((q) => !ADAPTERS.find((a) => a.id === q.source)?.background).map((q) => q.last_success_at).filter(Boolean).sort().pop() ?? null;
 
   // próxima consulta: próxima batida do cron (a cada 5 min) em que alguma consulta estará vencida
   let nextRunAt: string | null = null;
-  const working = sources.filter((s) => ['ok', 'nunca_consultada', 'erro'].includes(s.state));
+  const working = sources.filter((s) => ['ok', 'nunca_consultada', 'erro'].includes(s.state) && !ADAPTERS.find((a) => a.id === s.id)?.background);
   if (cfg.monitoring.enabled && working.length) {
     let earliest = Infinity;
     for (const s of working) {

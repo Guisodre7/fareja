@@ -1,7 +1,7 @@
 {
-  "name": "radar-aereo",
+  "name": "fareja",
   "version": "1.0.0",
-  "description": "RADAR AÉREO — monitor pessoal de passagens aéreas (Cloudflare Workers + D1)",
+  "description": "Fareja — o farejador de passagens (Cloudflare Workers + D1)",
   "scripts": {
     "dev": "wrangler dev --test-scheduled",
     "test": "vitest run",

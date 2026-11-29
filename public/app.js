@@ -1,5 +1,5 @@
 'use strict';
-/* RADAR AÉREO — painel (JS puro, sem build). Nenhum segredo é usado aqui: a sessão é um cookie HttpOnly. */
+/* Fareja — painel (JS puro, sem build). Nenhum segredo é usado aqui: a sessão é um cookie HttpOnly. */
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -211,6 +211,7 @@ function renderPainel() {
       <div class="stat"><div class="label">Próxima consulta programada</div><div class="value small">${s.nextRunAt ? dt(s.nextRunAt) : '—'}</div><div class="sub">${esc(s.scheduler.message)}</div></div>
       <div class="stat"><div class="label">Fontes</div><div class="value">${s.sourcesOk} ok · ${s.sourcesError} erro</div><div class="sub">${s.sourcesAutomated} automática(s) ativa(s) · <a href="#fontes">detalhes</a></div></div>
     </div>
+    <div class="card" id="phase0-card"><h2>Medição da Fase 0</h2><div class="small muted">Carregando a medição…</div></div>
     <div class="card">
       <h2>Cobertura das consultas</h2>
       <div class="table-wrap"><table class="responsive">
@@ -238,6 +239,7 @@ function renderPainel() {
       refresh();
     } catch (e) { toast((e.details || [e.message]).join('; ')); }
   }));
+  loadPhase0();
   $('#add-date-btn').addEventListener('click', async () => {
     const date = $('#add-date-input').value;
     if (!date) { $('#add-date-input').focus(); return; }
@@ -247,6 +249,33 @@ function renderPainel() {
       refresh();
     } catch (e) { toast((e.details || [e.message]).join('; ')); }
   });
+}
+
+// ------------------------------------------------------------------ Medição da Fase 0
+const pct = (r) => (r && r.rate != null ? `${Math.round(r.rate * 100)}%` : '—');
+
+async function loadPhase0() {
+  const card = $('#phase0-card');
+  if (!card) return;
+  let m;
+  try { m = await api('/api/metrics'); } catch { card.querySelector('div').textContent = 'Não foi possível carregar a medição agora.'; return; }
+  if (!$('#phase0-card')) return;
+  if (!m.observations) {
+    card.innerHTML = `<h2>Medição da Fase 0</h2><p class="small muted">Ainda sem dados. A medição começa na próxima execução do agendador, desde que a chave da Travelpayouts esteja configurada. Ela acompanha ${esc(String((state.data.config.cfg.research || {}).routes?.length || 0))} rotas entre Sudeste/Centro-Oeste e Nordeste.</p>`;
+    return;
+  }
+  const t5 = m.thresholds.find((t) => t.pct === 5), t10 = m.thresholds.find((t) => t.pct === 10);
+  const rateLine = (t) => t.closed.activations >= 30
+    ? `${pct(t.closed)} <span class="small muted">(${t.closed.activations} simulações com a partida já passada)</span>`
+    : `${pct(t.open)} <span class="small muted">parcial: ${t.open.activations} simulações com partida ainda por vir</span>`;
+  card.innerHTML = `<h2>Medição da Fase 0</h2>
+    <p class="small muted">Em quantas vezes o menor preço caiu depois que alguém começaria a acompanhar a rota. É o número que decide se o Fareja vale como negócio. Dados desde ${dt(m.since)}, ${m.series} combinações de rota e data, ${m.observations} mudanças de preço registradas.</p>
+    <div class="grid-cards">
+      <div class="stat"><div class="label">Taxa de resultado (queda de 5% ou mais)</div><div class="value">${rateLine(t5)}</div></div>
+      <div class="stat"><div class="label">Taxa de resultado (queda de 10% ou mais)</div><div class="value">${rateLine(t10)}</div></div>
+      <div class="stat"><div class="label">Quanto dura um preço que caiu</div><div class="value">${m.drops.medianHours == null ? '—' : `${Math.round(m.drops.medianHours)} h`}</div><div class="sub">mediana de ${m.drops.count} queda(s); ${m.drops.ongoing} ainda valendo; precisão de cerca de 6 h</div></div>
+      <div class="stat"><div class="label">Toques em "Abrir oferta"</div><div class="value">${m.clicks.total}</div><div class="sub">${m.clicks.last30d} nos últimos 30 dias</div></div>
+    </div>`;
 }
 
 // ------------------------------------------------------------------ Ofertas
@@ -318,7 +347,7 @@ function renderOfertas() {
             <td data-label="Fonte" class="small">${esc(o.source)}</td>
             <td data-label="Verificado" class="small nowrap">${dt(o.last_seen_at)}</td>
             <td data-label="Ações" class="full"><div class="actions">
-              ${o.deep_link ? `<a class="btn sm" href="${esc(o.deep_link)}" target="_blank" rel="noopener noreferrer">Abrir oferta</a>` : ''}
+              ${o.deep_link ? `<a class="btn sm" href="/api/go/${o.id}?from=ofertas" target="_blank" rel="noopener">Abrir oferta</a>` : ''}
               <button class="btn sm" data-history="${esc(o.fare_key)}">Histórico</button>
               ${o.manual_confirmed_at ? `<button class="btn sm" data-unconfirm="${o.id}">Desfazer confirmação</button>` : `<button class="btn sm" data-confirm="${o.id}">Confirmei</button>`}
             </div></td>
@@ -433,7 +462,7 @@ function renderAlertas() {
       ${d.alerts.map((a) => `<div class="card ${a.acknowledged_at ? 'muted' : ''}">
         <div class="toolbar"><span class="pill ${sev[a.severity] || 'neutral'}">${esc(a.severity)}</span><b>${esc(a.title)}</b>
           <span class="small muted">${dt(a.created_at)} · ${esc(a.delivered_channels)}</span>
-          ${a.offer_link ? `<a class="btn sm primary" href="${esc(a.offer_link)}" target="_blank" rel="noopener noreferrer">Abrir oferta</a>` : ''}
+          ${a.offer_link && a.offer_id ? `<a class="btn sm primary" href="/api/go/${a.offer_id}?from=alertas" target="_blank" rel="noopener">Abrir oferta</a>` : ''}
           ${a.acknowledged_at ? '' : `<button class="btn sm" data-ack="${a.id}">Lido</button>`}</div>
         <div class="small">${esc(a.message.replace(/\s*Abrir: \S+/g, ''))}</div></div>`).join('') || '<p class="muted">Nenhum alerta ainda.</p>'}
     </div>`;
@@ -524,6 +553,14 @@ function renderConfig() {
           ${field('Máx. consultas por mês', numIn(`monitoring.sources.${id}.maxPerMonth`, s.maxPerMonth, 'min="0"'))}
         </div>`).join('')}
 
+      <h3>Rotas de medição (Fase 0)</h3>
+      <p class="small muted">Coletam o menor preço por data só para medir com que frequência o preço cai. Não geram alertas e não entram em "Pesquisar agora".</p>
+      <div class="toolbar">${chk('research.enabled', c.research.enabled, 'Medição ligada')}</div>
+      <div class="form-grid">
+        ${field('Rotas (origem-destino, separadas por vírgula)', txt('research.routes', c.research.routes.join(', ')))}
+        ${field('Meses à frente', numIn('research.monthsAhead', c.research.monthsAhead, 'min="1" max="6"'))}
+      </div>
+
       <h3>Alertas</h3>
       <div class="form-grid">
         ${field('Prioritário: até R$/pessoa', numIn('alerts.priorityPerPax', a.priorityPerPax, 'min="0"'))}
@@ -607,6 +644,7 @@ function readInput(inp) {
   if (inp.type === 'checkbox') return inp.checked;
   if (inp.type === 'number') return inp.value === '' ? null : Number(inp.value);
   const p = inp.dataset.path;
+  if (p === 'research.routes') return inp.value.split(/[\s,;]+/).map((x) => x.trim().toUpperCase()).filter(Boolean);
   if (p === 'trip.destinations' || p === 'trip.alternativeOrigins') return inp.value.split(/[\s,;]+/).map((x) => x.trim().toUpperCase()).filter(Boolean);
   if (p === 'trip.origin') return inp.value.trim().toUpperCase();
   return inp.value;
@@ -692,8 +730,8 @@ function pushCardHtml() {
     checking: 'Verificando…',
     subscribed: '✅ Notificações ATIVAS neste aparelho.',
     off: 'Notificações desativadas neste aparelho.',
-    denied: 'Notificações bloqueadas neste aparelho. No iPhone: Ajustes → Notificações → Radar Aéreo → Permitir notificações. No computador: libere nas permissões do site. Depois toque em Ativar.',
-    'ios-install': 'No iPhone: abra este painel no Safari → botão Compartilhar → "Adicionar à Tela de Início". Depois abra pelo ícone RADAR AÉREO e volte aqui para ativar.',
+    denied: 'Notificações bloqueadas neste aparelho. No iPhone: Ajustes → Notificações → Fareja → Permitir notificações. No computador: libere nas permissões do site. Depois toque em Ativar.',
+    'ios-install': 'No iPhone: abra este painel no Safari → botão Compartilhar → "Adicionar à Tela de Início". Depois abra pelo ícone do Fareja e volte aqui para ativar.',
     unsupported: 'Este navegador não suporta notificações push.',
   }[st];
   return `<div class="card">

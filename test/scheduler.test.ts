@@ -56,7 +56,7 @@ describe('agendador', () => {
 
   it('cron respeita o máximo de consultas por execução (processamento incremental)', async () => {
     const env = testEnv({ TRAVELPAYOUTS_TOKEN: 'x'.repeat(10) });
-    await setCfg(env, (c) => { c.monitoring.maxTasksPerRun = 2; });
+    await setCfg(env, (c) => { c.monitoring.maxTasksPerRun = 2; c.research.enabled = false; });
     const f = fakeFetch((url) => jsonRes(tpResponse(url.searchParams.get('destination')!)));
     const r1 = await runCycle(env, 'cron', { now: NOW, fetch: f.fn });
     expect(r1.tasksRun).toBe(2);

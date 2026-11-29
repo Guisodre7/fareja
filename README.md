@@ -1,11 +1,36 @@
-# RADAR AÉREO
+# Fareja
 
-Monitor pessoal de passagens aéreas: busca configurável pelo painel, consultas automáticas a cada 5 minutos (respeitando os limites de cada fonte), histórico de preços, alertas e links para conferir e comprar nos sites oficiais.
+O farejador de passagens (nome provisório; antes "Radar Aéreo"). Monitor de passagens aéreas para famílias: busca configurável pelo painel, consultas automáticas, alertas no celular, histórico de preços e links para conferir e comprar nos sites oficiais.
 
-- **Stack:** um único Cloudflare Worker (TypeScript), banco Cloudflare D1, interface estática servida pelo próprio Worker (Workers Static Assets) e um Cron Trigger. Sem framework de frontend e sem etapa de build.
-- **Busca inicial (editável no painel, gravada no banco):** SSA → GRU/CGH/VCP · 9, 10, 11 e 12/11/2026 · 4 adultos · somente ida · econômica · meta R$ 500, desejado R$ 600, máximo R$ 700 por pessoa · orçamento total R$ 2.800.
+- **Stack:** um único Cloudflare Worker (TypeScript), banco Cloudflare D1, interface web instalável servida pelo próprio Worker e um Cron Trigger. Sem framework de frontend e sem etapa de build.
+- **Decisões de marca e interface:** `DESIGN.md`. **Regras para quem programa:** `CLAUDE.md`.
+- **Nome técnico:** o Worker e o banco continuam `radar-aereo` para não quebrar o endereço já publicado.
 
 > **Preços podem mudar a qualquer momento antes da compra.** O sistema não reserva assentos e nunca inventa preços, disponibilidade, bagagem ou horários.
+
+## Fase 0 (dezembro de 2026)
+
+- **Marca Fareja e paleta decidida** (verde-azulado; vermelho só para preço que subiu).
+- **Rotas de medição:** 24 rotas Sudeste/Centro-Oeste ↔ Nordeste (configuráveis em Configurações → Rotas de medição), coletadas pela Travelpayouts a cada 6 horas, com prioridade menor que as viagens do usuário. Grava só as mudanças de preço.
+- **Taxa de resultado:** no Painel, o cartão "Medição da Fase 0" mostra em quantas vezes o menor preço caiu 5% e 10% depois que alguém começaria a acompanhar, e quanto tempo dura um preço que caiu. Rota da API: `GET /api/metrics`.
+- **Identificador de afiliado:** "Abrir oferta" passa por `/api/go/<id>`, que registra o clique e acrescenta o SubID (`marker=SEU_ID.o<id da oferta>`) aos links da Aviasales. Nas estatísticas da Travelpayouts, cada venda aparece com o número da oferta.
+- **Skills do projeto** em `.claude/skills` (frontend-design, animate, review-animations, web-design-guidelines, accessibility-engineering), auditadas e com licença.
+
+Para ativar o SubID, cadastre o seu marcador de parceiro (número em Travelpayouts → Perfil):
+
+```bash
+npx wrangler secret put TRAVELPAYOUTS_MARKER
+```
+
+Para publicar esta versão:
+
+```bash
+npx wrangler d1 migrations apply radar-aereo --remote
+```
+
+```bash
+npx wrangler deploy
+```
 
 ---
 

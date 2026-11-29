@@ -78,6 +78,7 @@ export function planDueTasks(
   }
   return planned.sort((a, b) => {
     if (a.due !== b.due) return a.due ? -1 : 1;
+    if ((a.task.priority ?? 0) !== (b.task.priority ?? 0)) return (a.task.priority ?? 0) - (b.task.priority ?? 0);
     if (a.task.departDate !== b.task.departDate) return a.task.departDate < b.task.departDate ? -1 : 1;
     const la = a.state?.last_success_at ?? '';
     const lb = b.state?.last_success_at ?? '';
@@ -136,6 +137,8 @@ export async function runCycle(env: Env, trigger: Trigger, opts: RunOptions = {}
       const s = cfg.monitoring.sources[a.id];
       const st = sourceStates.get(a.id);
       if (!s?.enabled) continue;
+      // "Pesquisar agora" é para a viagem do usuário; a medição roda só no agendador
+      if (trigger === 'manual' && a.background) continue;
       if (!a.isConfigured(env)) continue;
       if (a.unsupportedReason(cfg)) continue;
       if (st?.circuit_open_until && st.circuit_open_until > ts) {
@@ -370,7 +373,7 @@ async function healthAlertCandidates(db: D1Database, cfg: SearchConfig, configId
   }
   if (cfg.alerts.onStale && cfg.monitoring.enabled) {
     const qs = await getQueryStates(db, configId);
-    for (const a of usable) {
+    for (const a of usable.filter((x) => !x.background)) {
       const expected = effectiveInterval(cfg, a, 'cron');
       const tasks = a.planTasks(cfg, now);
       const late = tasks.filter((t) => {

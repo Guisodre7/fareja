@@ -59,6 +59,13 @@ export interface SearchConfig {
     maxTasksPerRun: number;
     sources: Record<string, SourceSettings>;
   };
+  /** Rotas de medição (Fase 0): coletam preços só para medir a taxa de resultado; não geram alertas. */
+  research: {
+    enabled: boolean;
+    /** Pares de códigos IATA de cidade ou aeroporto, no formato "SAO-SSA". */
+    routes: string[];
+    monthsAhead: number;
+  };
   alerts: {
     priorityPerPax: number;
     desiredPerPax: number;
@@ -77,6 +84,9 @@ export interface SearchConfig {
     newLowMinImprovement: number;
   };
 }
+
+/** Sudeste e Centro-Oeste ↔ capitais do Nordeste: o corredor do público primário. Códigos de cidade (SAO, RIO, BHZ). */
+export const DEFAULT_RESEARCH_ROUTES = ['SAO', 'RIO', 'BHZ', 'BSB'].flatMap((o) => ['SSA', 'REC', 'FOR', 'NAT', 'MCZ', 'JPA'].map((d) => `${o}-${d}`));
 
 export const DEFAULT_CONFIG_NAME = 'Salvador → São Paulo — Novembro 2026';
 
@@ -141,7 +151,20 @@ export function defaultConfig(): SearchConfig {
           maxPerMonth: 200,
           validityMinutes: 720,
         },
+        pesquisa: {
+          enabled: true,
+          minIntervalMinutes: 360,
+          maxPerHour: 20,
+          maxPerDay: 300,
+          maxPerMonth: 9000,
+          validityMinutes: 1440,
+        },
       },
+    },
+    research: {
+      enabled: true,
+      routes: DEFAULT_RESEARCH_ROUTES.slice(),
+      monthsAhead: 3,
     },
     alerts: {
       priorityPerPax: 500,
@@ -267,6 +290,16 @@ export function validateConfig(input: unknown, opts: { now?: Date; rejectPastDat
   const maxTotal = num(p.maxTotal ?? d.price.maxTotal, 'Orçamento total', errors, { min: 1 });
   if (idealPerPax > desiredPerPax || desiredPerPax > maxPerPax) errors.push('Preços: use ideal ≤ desejado ≤ máximo');
 
+  const r = (src as any).research ?? {};
+  const researchRoutes: string[] = [];
+  for (const raw of Array.isArray(r.routes) ? r.routes : typeof r.routes === 'string' ? r.routes.split(/[\s,;]+/) : d.research.routes) {
+    const route = String(raw).trim().toUpperCase();
+    if (!route) continue;
+    if (!/^[A-Z]{3}-[A-Z]{3}$/.test(route)) errors.push(`Rotas de medição: "${route}" deve ser como SAO-SSA`);
+    else if (!researchRoutes.includes(route)) researchRoutes.push(route);
+  }
+  if (researchRoutes.length > 40) errors.push('Rotas de medição: máximo de 40');
+
   const monitoringSources: Record<string, SourceSettings> = {};
   const ms = m.sources ?? {};
   for (const [id, def] of Object.entries(d.monitoring.sources)) {
@@ -328,6 +361,11 @@ export function validateConfig(input: unknown, opts: { now?: Date; rejectPastDat
       windowEnd,
       maxTasksPerRun: num(m.maxTasksPerRun ?? d.monitoring.maxTasksPerRun, 'Consultas por execução', errors, { min: 1, max: 6, int: true }),
       sources: monitoringSources,
+    },
+    research: {
+      enabled: bool(r.enabled, d.research.enabled),
+      routes: researchRoutes,
+      monthsAhead: num(r.monthsAhead ?? d.research.monthsAhead, 'Meses à frente na medição', errors, { min: 1, max: 6, int: true }),
     },
     alerts: {
       priorityPerPax: num(a.priorityPerPax ?? idealPerPax, 'Alerta prioritário', errors, { min: 0 }),
