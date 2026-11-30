@@ -145,19 +145,20 @@ export async function setState(db: D1Database, key: string, value: string): Prom
 }
 
 /** Trava atômica (uma única instrução UPDATE condicional). Evita execuções concorrentes. */
-export async function acquireLock(db: D1Database, holder: string, now: Date, ttlMinutes = 4): Promise<boolean> {
+export async function acquireLock(db: D1Database, holder: string, now: Date, ttlMinutes = 4, key = 'lock'): Promise<boolean> {
   const until = new Date(now.getTime() + ttlMinutes * 60_000).toISOString();
+  if (key !== 'lock') await db.prepare(`INSERT OR IGNORE INTO app_state (key, value) VALUES (?, '{"until":"1970-01-01T00:00:00.000Z"}')`).bind(key).run();
   const res = await db
-    .prepare(`UPDATE app_state SET value = json_object('until', ?, 'holder', ?) WHERE key = 'lock' AND json_extract(value, '$.until') < ?`)
-    .bind(until, holder, now.toISOString())
+    .prepare(`UPDATE app_state SET value = json_object('until', ?, 'holder', ?) WHERE key = ? AND json_extract(value, '$.until') < ?`)
+    .bind(until, holder, key, now.toISOString())
     .run();
   return (res.meta.changes ?? 0) === 1;
 }
 
-export async function releaseLock(db: D1Database, holder: string): Promise<void> {
+export async function releaseLock(db: D1Database, holder: string, key = 'lock'): Promise<void> {
   await db
-    .prepare(`UPDATE app_state SET value = '{"until":"1970-01-01T00:00:00.000Z"}' WHERE key = 'lock' AND json_extract(value, '$.holder') = ?`)
-    .bind(holder)
+    .prepare(`UPDATE app_state SET value = '{"until":"1970-01-01T00:00:00.000Z"}' WHERE key = ? AND json_extract(value, '$.holder') = ?`)
+    .bind(key, holder)
     .run();
 }
 

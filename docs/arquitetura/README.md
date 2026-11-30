@@ -55,10 +55,10 @@ Etapas pequenas. Cada uma termina com `npm run check` passando, um resumo no `di
 6. O Access fica só em app.raero.com.br/viagens (painel pessoal provisório); entrar, convite e conta são públicos com login próprio. O dono vira o usuário nº 1 na etapa 4.
 
 ### Etapa 4 — Viagens por pessoa e consultas compartilhadas
-1. Migrations: `trips`, `targets`, `trip_targets`, `target_state`; `user_id` em `alerts`, `push_subscriptions`, `offer_clicks`.
-2. Agendador por alvo, com prioridade por número de pessoas e data mais próxima. As rotas de medição viram alvos.
+1. Migrations: `trips`, `targets`, `target_prices`, `trip_alerts`; `user_id` em `push_subscriptions` e `offer_clicks` (uma viagem = um alvo, então não precisa de tabela de ligação).
+2. Agendador por alvo (`src/targets.ts`), depois da rodada do painel, com prioridade por número de pessoas e mês mais próximo. As rotas de medição continuam separadas (ADR 0006).
 3. Alertas avaliados por pessoa a partir das ofertas compartilhadas; push por pessoa.
-4. Viagens e configuração do dono migradas para o usuário nº 1; o painel provisório `/viagens/` sai do ar.
+4. O painel pessoal continua (decidido por padrão: a configuração antiga tem opções que a viagem simples não tem); o dono cadastra as viagens no app quando quiser.
 5. Limites por usuário (viagens ativas, "pesquisar agora").
 
 ### Etapa 5 — Operação madura

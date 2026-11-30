@@ -264,7 +264,7 @@ export async function handleApi(req: Request, env: Env, deps: ApiDeps = {}): Pro
       await db
         .prepare(
           `INSERT INTO push_subscriptions (endpoint, p256dh, auth, user_agent, created_at) VALUES (?, ?, ?, ?, ?)
-           ON CONFLICT(endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, user_agent = excluded.user_agent, last_error = NULL`,
+           ON CONFLICT(endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, user_agent = excluded.user_agent, last_error = NULL, user_id = NULL`,
         )
         .bind(endpoint, p256dh, auth, (req.headers.get('user-agent') ?? '').slice(0, 200), now.toISOString())
         .run();
@@ -453,7 +453,7 @@ export async function dashboard(env: Env, now: Date) {
     alerts: alertsRes.results,
     unreadAlerts: (alertsRes.results as any[]).filter((a) => !a.acknowledged_at).length,
     telegramConfigured: telegramConfigured(env),
-    pushDevices: ((await db.prepare('SELECT COUNT(*) AS n FROM push_subscriptions').first<{ n: number }>())?.n ?? 0),
+    pushDevices: ((await db.prepare('SELECT COUNT(*) AS n FROM push_subscriptions WHERE user_id IS NULL').first<{ n: number }>())?.n ?? 0),
     runs: runsRes.results,
     manualLinks: links,
   };

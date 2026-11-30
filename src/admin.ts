@@ -256,7 +256,14 @@ async function schedulerDetail(db: D1Database, now: Date) {
     db.prepare('SELECT id, trigger, started_at, finished_at, status, tasks_due, tasks_run, offers_upserted, alerts_created, message FROM run_log ORDER BY id DESC LIMIT 50').all(),
     db.prepare('SELECT status, COUNT(*) AS n, SUM(tasks_run) AS tasks FROM run_log WHERE started_at >= ? GROUP BY status').bind(since24).all<{ status: string; n: number; tasks: number }>(),
   ]);
-  return { lastCronAt: lastCron, ...schedulerHealth(lastCron, now), last24h: day.results, runs: runs.results };
+  const targets = await db
+    .prepare(
+      `SELECT t.key, t.origin, t.destination, t.month, t.direct_only, t.last_success_at, t.last_status, t.last_error, t.last_result_count, t.consecutive_failures,
+         (SELECT COUNT(*) FROM trips tr WHERE tr.target_key = t.key AND tr.status = 'ativa') AS people
+       FROM targets t ORDER BY people DESC, t.month LIMIT 100`,
+    )
+    .all();
+  return { lastCronAt: lastCron, ...schedulerHealth(lastCron, now), last24h: day.results, runs: runs.results, targets: targets.results };
 }
 
 async function overview(env: Env, now: Date) {
@@ -277,6 +284,7 @@ async function overview(env: Env, now: Date) {
     since: p0.since,
     waitlist: { total: wl?.n ?? 0, last7d: wl7?.n ?? 0 },
     clicks: p0.clicks,
+    app: await appCounts(db),
     scheduler: { lastCronAt: lastCron, ...schedulerHealth(lastCron, now) },
     sources: sources.sources.map((s) => ({ id: s.id, name: s.name, state: s.state })),
   };
@@ -297,4 +305,16 @@ async function invitesDetail(env: Env, now: Date) {
     users: users?.n ?? 0,
     invites: rows.results.map((r) => ({ id: r.id, email: maskEmail(r.email), createdAt: r.created_at, createdBy: r.created_by, expiresAt: r.expires_at, status: status(r), sendError: r.send_error })),
   };
+}
+
+async function appCounts(db: D1Database) {
+  const r = await db
+    .prepare(
+      `SELECT (SELECT COUNT(*) FROM users) AS users,
+              (SELECT COUNT(*) FROM trips WHERE status = 'ativa') AS trips,
+              (SELECT COUNT(DISTINCT target_key) FROM trips WHERE status = 'ativa') AS targets,
+              (SELECT COUNT(*) FROM trip_alerts WHERE created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-7 days')) AS alerts7d`,
+    )
+    .first<{ users: number; trips: number; targets: number; alerts7d: number }>();
+  return r ?? { users: 0, trips: 0, targets: 0, alerts7d: 0 };
 }

@@ -85,3 +85,21 @@ input.codigo { font-size: 26px; font-weight: 800; letter-spacing: .3em; text-ali
 .lista-aparelhos li { padding: 12px 0; border-bottom: 1px solid var(--line); display: grid; gap: 2px; }
 .lista-aparelhos li:last-child { border-bottom: 0; }
 .selo { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--ok-bg); color: var(--ok); font-size: 13px; font-weight: 700; margin-left: 6px; }
+
+.secao-viagens { display: grid; gap: 16px; }
+.viagem h3, #f-viagem h3 { font-size: 19px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; }
+.preco { font-size: 19px; }
+.preco strong { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.caiu { color: var(--ok); font-weight: 700; }
+.selo.pausada { background: var(--panel-2); color: var(--muted); }
+select { min-height: 52px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--field); background: var(--panel); color: var(--text); font: inherit; width: 100%; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+legend { font-weight: 600; padding: 0; margin-bottom: 6px; }
+.grade2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.grade3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+fieldset.grade2 legend { grid-column: 1 / -1; }
+.erro ul { margin: 0; padding-left: 20px; }
+.lista-avisos { list-style: none; margin: 0; padding: 0; }
+.lista-avisos li { display: grid; gap: 2px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.lista-avisos li:last-child { border-bottom: 0; }
+@media (max-width: 420px) { .grade3 { grid-template-columns: 1fr 1fr; } }

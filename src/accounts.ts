@@ -10,6 +10,7 @@ import { loginRateLimited } from './auth';
 import { brevoSender, emailConfigured, inviteEmail, loginEmail, type EmailSender } from './email';
 import type { Env } from './env';
 import { logEvent } from './log';
+import { handleTripsApi } from './trips';
 
 export const APP_ORIGIN = 'https://app.raero.com.br';
 export const SESSION_COOKIE = '__Host-raero_sessao';
@@ -147,10 +148,14 @@ export async function createInvite(env: Env, waitlistId: number, actor: string, 
 
 export async function exportUserData(db: D1Database, userId: number) {
   const user = await db.prepare('SELECT id, email, created_at, last_login_at FROM users WHERE id = ?').bind(userId).first();
-  const [consents, sessions, invites] = await Promise.all([
+  const [consents, sessions, invites, trips, alerts, devices, clicks] = await Promise.all([
     db.prepare('SELECT purpose, version, granted_at, revoked_at FROM consents WHERE user_id = ? ORDER BY id').bind(userId).all(),
     db.prepare('SELECT created_at, last_seen_at, expires_at, device FROM sessions WHERE user_id = ? ORDER BY created_at').bind(userId).all(),
     db.prepare('SELECT created_at, accepted_at FROM invites WHERE user_id = ?').bind(userId).all(),
+    db.prepare('SELECT origin, destination, month, day_from, day_to, adults, children, infants, direct_only, max_per_pax, status, baseline_per_pax, created_at FROM trips WHERE user_id = ? ORDER BY id').bind(userId).all(),
+    db.prepare('SELECT created_at, title, body FROM trip_alerts WHERE user_id = ? ORDER BY id').bind(userId).all(),
+    db.prepare('SELECT user_agent, created_at, last_success_at FROM push_subscriptions WHERE user_id = ?').bind(userId).all(),
+    db.prepare('SELECT created_at, sub_id FROM offer_clicks WHERE user_id = ? ORDER BY id').bind(userId).all(),
   ]);
   return {
     gerado_em: new Date().toISOString(),
@@ -159,13 +164,22 @@ export async function exportUserData(db: D1Database, userId: number) {
     consentimentos: consents.results,
     aparelhos_conectados: sessions.results,
     convite: invites.results,
+    viagens: trips.results,
+    avisos: alerts.results,
+    aparelhos_com_notificacao: devices.results,
+    cliques_em_ofertas: clicks.results,
   };
 }
 
-/** Exclui de verdade: conta, sessões, pedidos de login, consentimentos, convites e a linha da lista de espera. */
+/** Exclui de verdade: conta, viagens, avisos, aparelhos, sessões, pedidos de login, consentimentos, convites e a linha da lista de espera. */
 export async function deleteUser(env: Env, userId: number, email: string, now: Date): Promise<void> {
   const db = env.DB;
   await db.batch([
+    db.prepare('DELETE FROM trip_alerts WHERE user_id = ?').bind(userId),
+    db.prepare('DELETE FROM trips WHERE user_id = ?').bind(userId),
+    db.prepare('DELETE FROM push_subscriptions WHERE user_id = ?').bind(userId),
+    // os cliques ficam só como contagem anônima (sem dono)
+    db.prepare('UPDATE offer_clicks SET user_id = NULL WHERE user_id = ?').bind(userId),
     db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(userId),
     db.prepare('DELETE FROM login_tokens WHERE user_id = ?').bind(userId),
     db.prepare('DELETE FROM consents WHERE user_id = ?').bind(userId),
@@ -283,6 +297,10 @@ export async function handleAppApi(req: Request, env: Env, deps: AppDeps): Promi
   // daqui para baixo, só com sessão
   const me = await currentUser(req, db, now);
   if (!me) return err(401, 'Você saiu da conta. Entre de novo para continuar.');
+
+  if (path.startsWith('/api/app/viagens') || path.startsWith('/api/app/avisos') || path.startsWith('/api/app/push/') || path.startsWith('/api/app/ir/')) {
+    return handleTripsApi(req, env, deps, me, body);
+  }
 
   if (path === '/api/app/eu' && method === 'GET') {
     const [user, consents, sessions] = await Promise.all([

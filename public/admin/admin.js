@@ -255,6 +255,15 @@ async function renderVisaoGeral(main) {
         <div class="numero"><b>${fmtInt(d.observations)}</b><span>mudanças de preço registradas${d.since ? ` desde ${fmtData(d.since)}` : ''}</span></div>
       </div>
     </section>
+    <section class="secao" aria-labelledby="t-app">
+      <h2 id="t-app">App (Alfa)</h2>
+      <div class="numeros">
+        <div class="numero"><b>${fmtInt(d.app.users)}</b><span>pessoas com conta</span></div>
+        <div class="numero"><b>${fmtInt(d.app.trips)}</b><span>viagens sendo acompanhadas</span></div>
+        <div class="numero"><b>${fmtInt(d.app.targets)}</b><span>consultas compartilhadas (rota e mês)</span></div>
+        <div class="numero"><b>${fmtInt(d.app.alerts7d)}</b><span>avisos de preço nos últimos 7 dias</span></div>
+      </div>
+    </section>
     <section class="secao" aria-labelledby="t-op">
       <h2 id="t-op">Operação</h2>
       <div class="superficie">
@@ -469,6 +478,17 @@ async function renderAgendador(main) {
     <section class="superficie">
       <p>${estadoAgendador(d)}</p>
       <p class="small muted secao-nota">Últimas 24 horas: ${dia || 'nenhuma rodada registrada'}.</p>
+    </section>
+    <section class="secao">
+      <h2>Consultas compartilhadas das viagens do app</h2>
+      <div class="superficie rolagem"><table><caption>Uma consulta por rota e mês, não importa quantas pessoas acompanham. Mais ou menos de hora em hora, até 4 por batida.</caption><thead><tr><th>Rota</th><th>Mês</th><th class="n">Pessoas</th><th class="n">Última consulta</th><th>Resultado</th><th class="n">Datas com preço</th></tr></thead><tbody>${
+        (d.targets ?? [])
+          .map((t) => {
+            const [cls, txt] = t.last_status === 'ok' ? ['ok', 'Ok'] : t.last_status === 'empty' ? ['neutro', 'Sem dados'] : t.last_status === 'error' ? ['ruim', 'Erro'] : ['neutro', 'Ainda não consultada'];
+            return `<tr><td>${esc(t.origin)} → ${esc(t.destination)}${t.direct_only ? ' <span class="small muted">direto</span>' : ''}</td><td>${esc(t.month)}</td><td class="n">${fmtInt(t.people)}</td><td class="n">${fmtDataHora(t.last_success_at)}</td><td><span class="estado ${cls}">${txt}</span>${t.last_error ? ` <span class="small muted">${esc(t.last_error)}</span>` : ''}</td><td class="n">${t.last_result_count ?? '—'}</td></tr>`;
+          })
+          .join('') || '<tr><td colspan="6" class="vazio-txt">Nenhuma viagem cadastrada no app ainda.</td></tr>'
+      }</tbody></table></div>
     </section>
     <section class="secao">
       <h2>Últimas rodadas</h2>

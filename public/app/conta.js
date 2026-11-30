@@ -187,9 +187,17 @@ async function telaConta() {
   main.innerHTML = `
     <h1>Minha conta</h1>
     <p class="muted">${esc(eu.email)}, no Raero desde ${fmtData(eu.desde)}.</p>
-    <section class="bloco" aria-labelledby="t-viagens">
+    <section aria-labelledby="t-viagens" class="secao-viagens">
       <h2 id="t-viagens">Suas viagens</h2>
-      <p>Em breve você vai cadastrar aqui as viagens que quer acompanhar: de onde, para onde, quando e para quantas pessoas. O Raero avisa no celular quando o preço cair.</p>
+      <div id="viagens"><p class="muted">Carregando as viagens…</p></div>
+    </section>
+    <section class="bloco" aria-labelledby="t-avisos" id="avisos-bloco" hidden>
+      <h2 id="t-avisos">Avisos recentes</h2>
+      <ul class="lista-avisos" id="avisos"></ul>
+    </section>
+    <section class="bloco" aria-labelledby="t-notif">
+      <h2 id="t-notif">Avisos no celular</h2>
+      <div id="notif"></div>
     </section>
     <section class="bloco" aria-labelledby="t-email">
       <h2 id="t-email">E-mails</h2>
@@ -215,6 +223,8 @@ async function telaConta() {
         <div class="acoes"><button class="btn perigo" type="submit">Excluir para sempre</button><button class="btn" type="button" id="cancelar-excluir">Cancelar</button></div>
       </form>
     </section>`;
+  carregarViagens();
+  montarNotificacoes();
   $('#novidades').addEventListener('change', async (ev) => {
     $('#ok-novidades').hidden = true;
     try {
@@ -250,6 +260,215 @@ async function telaConta() {
       $('#erro-excluir').textContent = e.message;
       ocupado(btn, false, 'Excluir para sempre');
     }
+  });
+}
+
+// ---------- viagens ----------
+
+const brl = (v) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(v);
+const nomeMes = (m) => new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(new Date(`${m}-15T12:00:00Z`));
+const diaMes = (d) => new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC', day: '2-digit', month: 'short' }).format(new Date(`${d}T12:00:00Z`)).replace('.', '').replace(' de ', '/');
+const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+
+function resumoViagem(v) {
+  const partes = [nomeMes(v.mes)];
+  if (v.diaDe || v.diaAte) partes.push(v.diaDe && v.diaAte ? `dias ${v.diaDe} a ${v.diaAte}` : v.diaDe ? `a partir do dia ${v.diaDe}` : `até o dia ${v.diaAte}`);
+  const pax = [plural(v.adultos, 'adulto', 'adultos')];
+  if (v.criancas) pax.push(plural(v.criancas, 'criança', 'crianças'));
+  if (v.bebes) pax.push(plural(v.bebes, 'bebê no colo', 'bebês no colo'));
+  partes.push(pax.join(', '));
+  partes.push(v.soDireto ? 'só voo direto' : 'com ou sem parada');
+  if (v.maxPorPessoa) partes.push(`avisar abaixo de ${brl(v.maxPorPessoa)} por pessoa`);
+  return partes.join('; ');
+}
+
+function cartaoViagem(v) {
+  let preco;
+  if (!v.melhor) {
+    preco = `<p class="muted">${v.situacao === 'ativa' ? 'Ainda sem preço: a primeira consulta acontece em até 1 hora. Se a fonte não tiver dado para essa rota e mês, nada aparece aqui.' : 'Viagem pausada.'}</p>`;
+  } else {
+    const b = v.melhor;
+    const voo = [b.companhia, b.horario ? `saída ${b.horario}` : null, b.paradas === 0 ? 'direto' : b.paradas ? plural(b.paradas, 'parada', 'paradas') : null].filter(Boolean).join(', ');
+    const queda = v.inicioPorPessoa && b.porPessoa < v.inicioPorPessoa ? Math.round((1 - b.porPessoa / v.inicioPorPessoa) * 100) : 0;
+    preco = `
+      <p class="preco"><strong>${brl(b.porPessoa)}</strong> por pessoa em ${diaMes(b.data)}</p>
+      ${v.pessoasPagantes > 1 ? `<p>${brl(b.totalEstimado)} para ${v.pessoasPagantes} pessoas (estimativa)</p>` : ''}
+      ${queda >= 1 ? `<p class="caiu">↓ Caiu ${queda}% desde que você começou a acompanhar</p>` : ''}
+      ${voo ? `<p class="small muted">${esc(voo)}</p>` : ''}
+      <p class="small muted">Preço indicativo, visto em ${fmtDataHora(b.vistoEm)}. Pode mudar: confira no site antes de pagar.</p>
+      <p><a class="btn primario" href="/api/app/ir/${v.id}?d=${b.data}" target="_blank" rel="noopener">Ver no site de compra</a></p>`;
+  }
+  return `
+    <article class="bloco viagem" id="viagem-${v.id}">
+      <h3>${esc(v.origem.nome)} → ${esc(v.destino.nome)}${v.situacao === 'pausada' ? ' <span class="selo pausada">pausada</span>' : ''}</h3>
+      <p class="small muted">${esc(resumoViagem(v))}</p>
+      ${preco}
+      <div class="acoes">
+        <button class="btn" data-acao="${v.situacao === 'ativa' ? 'pausar' : 'retomar'}" data-id="${v.id}">${v.situacao === 'ativa' ? 'Pausar' : 'Retomar'}</button>
+        <button class="btn" data-acao="apagar" data-id="${v.id}">Apagar</button>
+      </div>
+    </article>`;
+}
+
+function formViagem(d) {
+  const opcoes = (sel) => d.cidades.map((c) => `<option value="${esc(c.code)}"${c.code === sel ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
+  const meses = d.meses.map((m) => `<option value="${m}">${esc(nomeMes(m))}</option>`).join('');
+  const num = (id, label, min, max, val) => `<label class="campo">${label}<select id="${id}">${Array.from({ length: max - min + 1 }, (_, i) => `<option${i + min === val ? ' selected' : ''}>${i + min}</option>`).join('')}</select></label>`;
+  return `
+    <form class="bloco" id="f-viagem" novalidate>
+      <h3>Acompanhar uma viagem</h3>
+      <div class="grade2">
+        <label class="campo">De onde você sai<select id="v-origem"><option value="">Escolha…</option>${opcoes('')}</select></label>
+        <label class="campo">Para onde vai<select id="v-destino"><option value="">Escolha…</option>${opcoes('')}</select></label>
+      </div>
+      <label class="campo">Mês da ida<select id="v-mes">${meses}</select></label>
+      <fieldset class="grade2"><legend>Só alguns dias do mês? (opcional)</legend>
+        <label class="campo">A partir do dia<input type="text" id="v-de" inputmode="numeric" maxlength="2" autocomplete="off"></label>
+        <label class="campo">Até o dia<input type="text" id="v-ate" inputmode="numeric" maxlength="2" autocomplete="off"></label>
+      </fieldset>
+      <div class="grade3">
+        ${num('v-adultos', 'Adultos', 1, 9, 1)}
+        ${num('v-criancas', 'Crianças', 0, 8, 0)}
+        ${num('v-bebes', 'Bebês no colo', 0, 4, 0)}
+      </div>
+      <label class="check"><input type="checkbox" id="v-direto"><span>Só voo direto</span></label>
+      <label class="campo">Avisar só abaixo de quanto por pessoa? (opcional, em reais)<input type="text" id="v-max" inputmode="numeric" autocomplete="off" placeholder="Ex.: 600"></label>
+      <div class="erro" id="erro-viagem" role="alert"></div>
+      <button class="btn primario largo" type="submit">Começar a acompanhar</button>
+      <p class="small muted">O Raero consulta o preço de 1 adulto, só ida, em cache da Aviasales, mais ou menos de hora em hora. O total do grupo é uma estimativa. Bebês no colo não entram no total.</p>
+    </form>`;
+}
+
+async function carregarViagens() {
+  const alvo = $('#viagens');
+  let d;
+  try {
+    d = await api('/api/app/viagens');
+  } catch (e) {
+    alvo.innerHTML = `<p class="aviso" role="alert">Não foi possível carregar as viagens agora (${esc(e.message)}).</p>`;
+    return;
+  }
+  const ativas = d.viagens.filter((v) => v.situacao === 'ativa').length;
+  alvo.innerHTML = `
+    ${d.viagens.length ? d.viagens.map(cartaoViagem).join('') : '<p class="muted">Você ainda não acompanha nenhuma viagem.</p>'}
+    ${ativas < d.limite ? formViagem(d) : `<p class="small muted">No teste, cada pessoa acompanha até ${d.limite} viagens ao mesmo tempo. Pause ou apague uma para incluir outra.</p>`}`;
+  const avisos = d.avisos ?? [];
+  $('#avisos-bloco').hidden = avisos.length === 0;
+  $('#avisos').innerHTML = avisos.map((a) => `<li><strong>${esc(a.title)}</strong><span>${esc(a.body)}</span><span class="small muted">${fmtDataHora(a.created_at)}</span></li>`).join('');
+  if (avisos.some((a) => !a.read_at)) api('/api/app/avisos/lidos', { method: 'POST' }).catch(() => {});
+  alvo.querySelectorAll('[data-acao]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      if (b.dataset.acao === 'apagar' && b.dataset.confirmar !== '1') {
+        b.dataset.confirmar = '1';
+        b.textContent = 'Confirmar: apagar';
+        b.classList.add('perigo');
+        return;
+      }
+      b.disabled = true;
+      try {
+        await api(`/api/app/viagens/${b.dataset.id}/${b.dataset.acao}`, { method: 'POST' });
+        carregarViagens();
+      } catch (e) {
+        b.disabled = false;
+        b.insertAdjacentHTML('afterend', `<span class="erro" role="alert">${esc(e.message)}</span>`);
+      }
+    }),
+  );
+  const f = $('#f-viagem');
+  if (!f) return;
+  f.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const btn = ev.submitter ?? f.querySelector('button[type=submit]');
+    $('#erro-viagem').innerHTML = '';
+    const nOuNulo = (id) => ($(id).value.trim() === '' ? null : Number($(id).value.trim().replace(/\D/g, '')));
+    const corpo = {
+      origin: $('#v-origem').value,
+      destination: $('#v-destino').value,
+      month: $('#v-mes').value,
+      dayFrom: nOuNulo('#v-de'),
+      dayTo: nOuNulo('#v-ate'),
+      adults: Number($('#v-adultos').value),
+      children: Number($('#v-criancas').value),
+      infants: Number($('#v-bebes').value),
+      directOnly: $('#v-direto').checked,
+      maxPerPax: nOuNulo('#v-max'),
+    };
+    ocupado(btn, true, 'Salvando…');
+    try {
+      const res = await fetch('/api/app/viagens', { method: 'POST', headers: { 'content-type': 'application/json', 'x-raero': '1' }, body: JSON.stringify(corpo), credentials: 'same-origin' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const lista = (data.detalhes ?? [data.error ?? `Erro ${res.status}`]).map((x) => `<li>${esc(x)}</li>`).join('');
+        $('#erro-viagem').innerHTML = `<ul>${lista}</ul>`;
+        ocupado(btn, false, 'Começar a acompanhar');
+        return;
+      }
+      carregarViagens();
+    } catch (e) {
+      $('#erro-viagem').textContent = e.message;
+      ocupado(btn, false, 'Começar a acompanhar');
+    }
+  });
+}
+
+// ---------- notificações ----------
+
+function situacaoPush() {
+  const ios = /iPhone|iPad/.test(navigator.userAgent);
+  const instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return ios && !instalado ? 'ios-instalar' : 'sem-suporte';
+  return Notification.permission === 'denied' ? 'negado' : 'ok';
+}
+
+function b64uParaBytes(s) {
+  const b = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4));
+  return Uint8Array.from(b, (c) => c.charCodeAt(0));
+}
+
+async function montarNotificacoes() {
+  const alvo = $('#notif');
+  const st = situacaoPush();
+  if (st === 'ios-instalar') {
+    alvo.innerHTML = '<p>No iPhone, os avisos só chegam com o Raero na tela de início: no Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início". Abra o Raero pelo ícone e volte aqui.</p>';
+    return;
+  }
+  if (st === 'sem-suporte') {
+    alvo.innerHTML = '<p>Este navegador não recebe notificações. Os avisos continuam aparecendo aqui no app.</p>';
+    return;
+  }
+  if (st === 'negado') {
+    alvo.innerHTML = '<p>As notificações do Raero estão bloqueadas neste aparelho. Libere nas configurações do navegador e volte aqui.</p>';
+    return;
+  }
+  const reg = await navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).catch(() => null);
+  const sub = reg ? await reg.pushManager.getSubscription() : null;
+  alvo.innerHTML = sub
+    ? '<p>Este aparelho recebe os avisos das suas viagens.</p><div class="acoes"><button class="btn" id="push-teste">Enviar um teste</button><button class="btn" id="push-desligar">Desligar neste aparelho</button></div><p class="erro" id="erro-push" role="alert"></p>'
+    : '<p>Receba um aviso no celular quando o preço de uma viagem sua cair.</p><button class="btn primario" id="push-ligar">Ativar avisos neste aparelho</button><p class="erro" id="erro-push" role="alert"></p>';
+  $('#push-ligar')?.addEventListener('click', async (ev) => {
+    ocupado(ev.target, true, 'Ativando…');
+    try {
+      if ((await Notification.requestPermission()) !== 'granted') throw new Error('Sem permissão para notificar. Libere nas configurações do navegador.');
+      const { publicKey } = await api('/api/app/push/chave');
+      const s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uParaBytes(publicKey) });
+      await api('/api/app/push/inscrever', { method: 'POST', body: { subscription: s.toJSON() } });
+      montarNotificacoes();
+    } catch (e) {
+      $('#erro-push').textContent = e.message;
+      ocupado(ev.target, false, 'Ativar avisos neste aparelho');
+    }
+  });
+  $('#push-teste')?.addEventListener('click', async () => {
+    try {
+      await api('/api/app/push/teste', { method: 'POST' });
+    } catch (e) {
+      $('#erro-push').textContent = e.message;
+    }
+  });
+  $('#push-desligar')?.addEventListener('click', async () => {
+    await api('/api/app/push/remover', { method: 'POST', body: { endpoint: sub.endpoint } }).catch(() => {});
+    await sub.unsubscribe().catch(() => {});
+    montarNotificacoes();
   });
 }
 

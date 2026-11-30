@@ -132,9 +132,10 @@ export async function pushSubject(db: D1Database): Promise<string> {
   return (await getState(db, 'push_subject')) ?? 'https://raero.com.br';
 }
 
-/** Envia uma mensagem a todos os aparelhos inscritos. Remove assinaturas expiradas. */
+/** Envia uma mensagem aos aparelhos do painel pessoal. Remove assinaturas expiradas. */
 export async function broadcastPush(env: Env, db: D1Database, msg: PushMessage, doFetch: typeof fetch, now: Date) {
-  const { results } = await db.prepare('SELECT id, endpoint, p256dh, auth FROM push_subscriptions').all<PushSubscriptionRow>();
+  // só os aparelhos do painel pessoal (sem dono no app); os de usuários recebem por pushToUser (src/targets.ts)
+  const { results } = await db.prepare('SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE user_id IS NULL').all<PushSubscriptionRow>();
   if (!results.length) return { sent: 0, failed: 0, removed: 0, error: null as string | null };
   const vapid = await getVapid(env, db);
   const subject = await pushSubject(db);

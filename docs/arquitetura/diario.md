@@ -40,7 +40,7 @@ Uma entrada por etapa publicada: o que entrou no ar, como testar, o que vem depo
 2. Visão geral: conferir a régua e os números da lista de espera.
 3. Menu → Minhas viagens: deve abrir o painel antigo, com as viagens.
 
-## Etapa 3 — contas no app (30/11/2026)
+## Etapa 3 — contas no app: NO AR desde 30/11/2026, 03:02 UTC (cron confirmado às 03:05:57)
 
 **O que muda**
 - **app.raero.com.br** passa a ter: Entrar (link + código de 6 dígitos por e-mail, sem senha), Convite (cria a conta com o consentimento registrado) e Minha conta (aparelhos conectados, sair de um ou de todos, e-mails de novidades liga/desliga, baixar meus dados em JSON, excluir a conta com confirmação).
@@ -61,3 +61,21 @@ Uma entrada por etapa publicada: o que entrou no ar, como testar, o que vem depo
 2. Admin → Lista de espera → Convidar. O e-mail "Sua vaga no Raero abriu" deve chegar.
 3. Abra o link, marque a primeira caixa e crie a conta: deve abrir "Minha conta".
 4. Saia, entre de novo pelo código, baixe os dados e, por fim, exclua a conta.
+
+## Etapa 4 — viagens por pessoa e consultas compartilhadas (30/11/2026)
+
+**O que muda**
+- **Minha conta → Suas viagens:** a pessoa escolhe de onde sai e para onde vai (cidades, não códigos), o mês, opcionalmente uma faixa de dias, adultos, crianças e bebês no colo, "só voo direto" e um valor máximo por pessoa. Até 3 viagens ativas (pausar, retomar, apagar).
+- Cada viagem mostra o menor preço por pessoa na faixa escolhida, o total estimado do grupo, quanto caiu desde o início, o voo (companhia, horário, paradas) e quando o preço foi visto, sempre como **indicativo**. "Ver no site de compra" registra o clique com SubID `t<número da viagem>`.
+- **Consultas compartilhadas:** uma consulta por rota + mês + "só direto", não importa quantas pessoas. Mais ou menos de hora em hora, até 4 por batida do cron, com limites próprios (`alvos`: 60/h, 1.000/dia, 25.000/mês), separados dos do painel pessoal.
+- **Avisos por pessoa:** a primeira medição é o ponto de partida (não avisa); depois, avisa quando o preço cai 5% ou mais em relação ao último aviso (ou ao início) e fica abaixo do limite da pessoa, no máximo um aviso a cada 6 horas por viagem. Aviso no app e push só nos aparelhos daquela pessoa.
+- **Isolamento do push:** o painel pessoal manda só para os aparelhos dele (sem dono); os aparelhos de usuários só recebem os próprios avisos.
+- **Fase 0 protegida:** as consultas dos usuários não entram na série da medição (ADR 0006, revisto).
+- Admin: números do app na Visão geral e tabela das consultas compartilhadas no Agendador.
+- Migration 0008: `trips`, `targets`, `target_prices`, `trip_alerts`; colunas `user_id` em `push_subscriptions` e `offer_clicks`.
+
+**Decidido por padrão, revisável:** o painel pessoal (/painel e, com o Access, /viagens) continua funcionando com a sua configuração completa. As suas viagens **não** foram migradas para o app, porque a configuração antiga tem opções que a viagem simples não tem (aeroportos alternativos, bagagem, horários). Quando o app cobrir o que você precisa, é só cadastrar as viagens lá e pausar o monitoramento do painel.
+
+**Verificação:** 103 testes (inclui: duas pessoas na mesma rota = uma consulta; aviso só para o dono; push do painel não vaza para usuários); telas no celular e no computador com axe-core sem violações.
+
+**Como testar depois de publicar:** com uma conta de teste, cadastre uma viagem; em até uma hora (com o token da Travelpayouts) aparece o preço; Admin → Agendador mostra a consulta compartilhada.

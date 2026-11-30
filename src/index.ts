@@ -1,6 +1,8 @@
 import type { Env } from './env';
 import { handleRequest, withHeaders } from './router';
+import { logEvent } from './log';
 import { runCycle } from './scheduler';
+import { runTargets } from './targets';
 
 // O arquivo principal do Worker só exporta o handler: o runtime trata cada export nomeado como um entrypoint.
 export default {
@@ -9,6 +11,11 @@ export default {
   },
 
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(runCycle(env, 'cron'));
+    // primeiro o painel pessoal e a medição (como antes); depois as consultas compartilhadas das viagens do app
+    ctx.waitUntil(
+      runCycle(env, 'cron')
+        .then(() => runTargets(env, new Date(), fetch))
+        .catch((e) => logEvent(env, 'targets_fatal', { msg: (e as Error).message })),
+    );
   },
 } satisfies ExportedHandler<Env>;

@@ -27,8 +27,11 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
       for (const client of list) {
-        if (new URL(client.url).origin === target.origin && 'focus' in client) {
-          client.postMessage({ hash: target.hash });
+        const atual = new URL(client.url);
+        if (atual.origin === target.origin && 'focus' in client) {
+          // mesma tela: só leva ao trecho certo; outra tela (ex.: app x painel): navega até ela
+          if (atual.pathname === target.pathname) client.postMessage({ hash: target.hash });
+          else if ('navigate' in client) client.navigate(target.href);
           return client.focus();
         }
       }
