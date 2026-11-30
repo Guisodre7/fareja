@@ -43,8 +43,12 @@ const state = {
   configErrors: [],
 };
 
+// em app.raero.com.br/viagens/ a API do painel fica em /viagens/api (atrás do Cloudflare Access)
+const API_BASE = location.pathname.startsWith('/viagens') ? '/viagens/api' : '/api';
+const apiUrl = (path) => (path.startsWith('/api/') ? API_BASE + path.slice(4) : path);
+
 async function api(path, opts = {}) {
-  const res = await fetch(path, {
+  const res = await fetch(apiUrl(path), {
     method: opts.method || 'GET',
     credentials: 'same-origin',
     headers: { 'content-type': 'application/json', 'x-radar': '1' },
@@ -354,7 +358,7 @@ function renderOfertas() {
             <td data-label="Fonte" class="small">${esc(o.source)}</td>
             <td data-label="Verificado" class="small nowrap">${dt(o.last_seen_at)}</td>
             <td data-label="Ações" class="full"><div class="actions">
-              ${o.deep_link ? `<a class="btn sm" href="/api/go/${o.id}?from=ofertas" target="_blank" rel="noopener">Abrir oferta</a>` : ''}
+              ${o.deep_link ? `<a class="btn sm" href="${API_BASE}/go/${o.id}?from=ofertas" target="_blank" rel="noopener">Abrir oferta</a>` : ''}
               <button class="btn sm" data-history="${esc(o.fare_key)}">Histórico</button>
               ${o.manual_confirmed_at ? `<button class="btn sm" data-unconfirm="${o.id}">Desfazer confirmação</button>` : `<button class="btn sm" data-confirm="${o.id}">Confirmei</button>`}
             </div></td>
@@ -469,7 +473,7 @@ function renderAlertas() {
       ${d.alerts.map((a) => `<div class="card ${a.acknowledged_at ? 'muted' : ''}">
         <div class="toolbar"><span class="pill ${sev[a.severity] || 'neutral'}">${esc(a.severity)}</span><b>${esc(a.title)}</b>
           <span class="small muted">${dt(a.created_at)} · ${esc(a.delivered_channels)}</span>
-          ${a.offer_link && a.offer_id ? `<a class="btn sm primary" href="/api/go/${a.offer_id}?from=alertas" target="_blank" rel="noopener">Abrir oferta</a>` : ''}
+          ${a.offer_link && a.offer_id ? `<a class="btn sm primary" href="${API_BASE}/go/${a.offer_id}?from=alertas" target="_blank" rel="noopener">Abrir oferta</a>` : ''}
           ${a.acknowledged_at ? '' : `<button class="btn sm" data-ack="${a.id}">Lido</button>`}</div>
         <div class="small">${esc(a.message.replace(/\s*Abrir: \S+/g, ''))}</div></div>`).join('') || '<p class="muted">Nenhum alerta ainda.</p>'}
     </div>`;

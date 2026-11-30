@@ -24,4 +24,8 @@ export interface Env {
   ACCESS_AUD_APP?: string;
   /** E-mail do dono (não é segredo). Na primeira entrada pelo Access, vira o papel "dono" em admin_users. */
   ADMIN_OWNER_EMAIL?: string;
+  /** Chave da API da Brevo (secret). Sem ela, login por e-mail e convites ficam sem envio. */
+  BREVO_API_KEY?: string;
+  /** Remetente dos e-mails (não é segredo). Padrão: avisos@raero.com.br (precisa ser remetente verificado na Brevo). */
+  EMAIL_FROM?: string;
 }

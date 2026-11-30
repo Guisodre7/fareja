@@ -3,7 +3,9 @@
  * Quem entra: e-mail confirmado pelo Cloudflare Access e cadastrado em admin_users
  * (ou, enquanto o Access não estiver configurado no Worker, a sessão da senha do painel).
  */
+import { createInvite } from './accounts';
 import { audit } from './audit';
+import { emailConfigured } from './email';
 import { verifySession } from './auth';
 import { ensureSeed, getActiveConfig, getState, getUsage } from './db';
 import type { Env } from './env';
@@ -47,7 +49,7 @@ export async function adminIdentity(req: Request, env: Env, now: Date, actor: st
   return null;
 }
 
-export async function handleAdmin(req: Request, env: Env, now: Date, actor: string | undefined): Promise<Response> {
+export async function handleAdmin(req: Request, env: Env, now: Date, actor: string | undefined, doFetch: typeof fetch = fetch): Promise<Response> {
   const url = new URL(req.url);
   const path = url.pathname.replace(/\/+$/, '');
   const method = req.method.toUpperCase();
@@ -67,6 +69,14 @@ export async function handleAdmin(req: Request, env: Env, now: Date, actor: stri
   if (path === '/api/admin/auditoria' && method === 'GET') {
     const { results } = await db.prepare('SELECT id, at, actor, action, target, detail FROM audit_log ORDER BY id DESC LIMIT 200').all();
     return json({ entries: results });
+  }
+  if (path === '/api/admin/convites' && method === 'GET') return json(await invitesDetail(env, now));
+  if (path === '/api/admin/convites' && method === 'POST') {
+    if (who.role !== 'dono') return err(403, 'Só o dono pode convidar.');
+    const body = (await req.json().catch(() => ({}))) as { waitlistId?: number };
+    const r = await createInvite(env, Number(body?.waitlistId), who.email, { now, fetch: doFetch });
+    if (!r.ok) return err(400, r.error ?? 'Não foi possível criar o convite.');
+    return json({ ok: true, enviado: r.sent, erro: r.error ?? null });
   }
   if (path === '/api/admin/fontes/reativar' && method === 'POST') {
     if (who.role !== 'dono') return err(403, 'Só o dono pode mudar as fontes.');
@@ -144,7 +154,14 @@ export function weekStart(iso: string): string {
 }
 
 async function waitlistStats(db: D1Database, now: Date) {
-  const { results } = await db.prepare('SELECT email, route, created_at, consent_version FROM waitlist ORDER BY created_at').all<{ email: string; route: string | null; created_at: string; consent_version: string | null }>();
+  const { results } = await db
+    .prepare(
+      `SELECT w.id, w.email, w.route, w.created_at, w.consent_version,
+         (SELECT 1 FROM users u WHERE u.email = w.email) AS has_user,
+         (SELECT MAX(i.created_at) FROM invites i WHERE i.email = w.email) AS invited_at
+       FROM waitlist w ORDER BY w.created_at`,
+    )
+    .all<{ id: number; email: string; route: string | null; created_at: string; consent_version: string | null; has_user: number | null; invited_at: string | null }>();
   const weeks: { week: string; count: number }[] = [];
   const thisWeek = weekStart(now.toISOString());
   for (let i = 11; i >= 0; i--) weeks.push({ week: new Date(Date.parse(thisWeek) - i * 7 * DAY).toISOString().slice(0, 10), count: 0 });
@@ -163,9 +180,9 @@ async function waitlistStats(db: D1Database, now: Date) {
     weeks,
     topRoutes: [...routes.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 15).map(([route, count]) => ({ route, count })),
     recent: results
-      .slice(-20)
+      .slice(-200)
       .reverse()
-      .map((r) => ({ email: maskEmail(r.email), route: r.route, createdAt: r.created_at, consentVersion: r.consent_version })),
+      .map((r) => ({ id: r.id, email: maskEmail(r.email), route: r.route, createdAt: r.created_at, consentVersion: r.consent_version, status: r.has_user ? 'conta' : r.invited_at ? 'convidado' : 'esperando' })),
   };
 }
 
@@ -262,5 +279,22 @@ async function overview(env: Env, now: Date) {
     clicks: p0.clicks,
     scheduler: { lastCronAt: lastCron, ...schedulerHealth(lastCron, now) },
     sources: sources.sources.map((s) => ({ id: s.id, name: s.name, state: s.state })),
+  };
+}
+
+// ---------- convites ----------
+
+async function invitesDetail(env: Env, now: Date) {
+  const db = env.DB;
+  const ts = now.toISOString();
+  const [rows, users] = await Promise.all([
+    db.prepare('SELECT id, email, created_at, created_by, expires_at, sent_at, send_error, accepted_at FROM invites ORDER BY id DESC LIMIT 200').all<any>(),
+    db.prepare('SELECT COUNT(*) AS n FROM users').first<{ n: number }>(),
+  ]);
+  const status = (r: any) => (r.accepted_at ? 'aceito' : r.expires_at < ts ? 'vencido' : r.sent_at ? 'enviado' : 'nao_enviado');
+  return {
+    emailConfigured: emailConfigured(env),
+    users: users?.n ?? 0,
+    invites: rows.results.map((r) => ({ id: r.id, email: maskEmail(r.email), createdAt: r.created_at, createdBy: r.created_by, expiresAt: r.expires_at, status: status(r), sendError: r.send_error })),
   };
 }

@@ -57,7 +57,7 @@ export async function handleApi(req: Request, env: Env, deps: ApiDeps = {}): Pro
   try {
     if (path === '/api/health') return json({ ok: true, time: now.toISOString() });
     if (path === '/api/lista' && method === 'POST') return joinWaitlist(req, env, now);
-    if (path.startsWith('/api/admin/')) return handleAdmin(req, env, now, deps.actor);
+    if (path.startsWith('/api/admin/')) return handleAdmin(req, env, now, deps.actor, deps.fetch ?? fetch);
 
     if (!authConfigured(env)) {
       return err(503, 'Painel bloqueado: defina o secret ADMIN_PASSWORD (mínimo 8 caracteres). Veja o README.');

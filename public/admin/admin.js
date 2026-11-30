@@ -88,6 +88,7 @@ const SECTIONS = {
   'visao-geral': renderVisaoGeral,
   fase0: renderFase0,
   lista: renderLista,
+  convites: renderConvites,
   cliques: renderCliques,
   fontes: renderFontes,
   agendador: renderAgendador,
@@ -311,8 +312,11 @@ async function renderFase0(main) {
 async function renderLista(main) {
   const d = await api('/api/admin/lista');
   const rotas = d.topRoutes.map((r) => `<tr><td>${esc(r.route)}</td><td class="n">${fmtInt(r.count)}</td></tr>`).join('');
+  const dono = state.me?.role === 'dono';
+  const situacao = (r) =>
+    r.status === 'conta' ? '<span class="estado ok">Tem conta</span>' : r.status === 'convidado' ? '<span class="estado neutro">Convidado</span>' : dono ? `<button class="btn pequeno" data-convidar="${r.id}">Convidar</button>` : '<span class="estado neutro">Esperando</span>';
   const recentes = d.recent
-    .map((r) => `<tr><td>${esc(r.email)}</td><td>${esc(r.route ?? '—')}</td><td class="n">${fmtDataHora(r.createdAt)}</td><td class="small muted">${esc(r.consentVersion ?? '—')}</td></tr>`)
+    .map((r) => `<tr><td>${esc(r.email)}</td><td>${esc(r.route ?? '—')}</td><td class="n">${fmtDataHora(r.createdAt)}</td><td class="small muted">${esc(r.consentVersion ?? '—')}</td><td>${situacao(r)}</td></tr>`)
     .join('');
   main.innerHTML = `
     ${cabeca('Lista de espera', 'Quem pediu para ser avisado quando abrir a vaga, pela página raero.com.br.')}
@@ -330,8 +334,49 @@ async function renderLista(main) {
       <div class="superficie rolagem"><table><caption>Como as pessoas escreveram (texto livre, em minúsculas).</caption><thead><tr><th>Rota</th><th class="n">Pedidos</th></tr></thead><tbody>${rotas || '<tr><td colspan="2" class="vazio-txt">Ninguém informou rota ainda.</td></tr>'}</tbody></table></div>
     </section>
     <section class="secao">
-      <h2>Entradas recentes</h2>
-      <div class="superficie rolagem"><table><caption>E-mails mascarados. A versão mostra qual texto de consentimento a pessoa aceitou.</caption><thead><tr><th>E-mail</th><th>Rota</th><th class="n">Quando</th><th>Consentimento</th></tr></thead><tbody>${recentes || '<tr><td colspan="4" class="vazio-txt">Lista vazia.</td></tr>'}</tbody></table></div>
+      <h2>Quem está na lista</h2>
+      <div class="superficie rolagem"><table><caption>Mais recentes primeiro. E-mails mascarados; a versão mostra qual texto de consentimento a pessoa aceitou. O convite chega por e-mail e vale 7 dias.</caption><thead><tr><th>E-mail</th><th>Rota</th><th class="n">Quando</th><th>Consentimento</th><th>Situação</th></tr></thead><tbody>${recentes || '<tr><td colspan="5" class="vazio-txt">Lista vazia.</td></tr>'}</tbody></table></div>
+    </section>`;
+  ligarConvites(main);
+}
+
+function ligarConvites(main) {
+  main.querySelectorAll('[data-convidar]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      b.disabled = true;
+      b.textContent = 'Convidando…';
+      try {
+        const r = await api('/api/admin/convites', { method: 'POST', body: { waitlistId: Number(b.dataset.convidar) } });
+        b.outerHTML = r.enviado ? '<span class="estado ok">Convite enviado</span>' : `<span class="estado atencao">Criado, e-mail não enviado</span> <span class="small muted">${esc(r.erro ?? '')}</span>`;
+      } catch (e) {
+        b.disabled = false;
+        b.textContent = 'Convidar';
+        b.insertAdjacentHTML('afterend', ` <span class="erro" role="alert">${esc(e.message)}</span>`);
+      }
+    }),
+  );
+}
+
+const SIT_CONVITE = { aceito: ['ok', 'Aceito'], enviado: ['neutro', 'Enviado'], nao_enviado: ['atencao', 'E-mail não enviado'], vencido: ['neutro', 'Vencido'] };
+
+async function renderConvites(main) {
+  const d = await api('/api/admin/convites');
+  const rows = d.invites
+    .map((i) => {
+      const [cls, txt] = SIT_CONVITE[i.status] ?? ['neutro', i.status];
+      return `<tr><td>${esc(i.email)}</td><td class="n">${fmtDataHora(i.createdAt)}</td><td><span class="estado ${cls}">${esc(txt)}</span>${i.sendError ? ` <span class="small muted">${esc(i.sendError)}</span>` : ''}</td><td class="n">${fmtDataHora(i.expiresAt)}</td><td class="small">${esc(i.createdBy)}</td></tr>`;
+    })
+    .join('');
+  main.innerHTML = `
+    ${cabeca('Convites', 'A Alfa é só por convite. Convide pela lista de espera; a pessoa recebe um link por e-mail, cria a conta e já entra.')}
+    ${d.emailConfigured ? '' : '<p class="aviso" role="status">O envio de e-mail ainda não está ligado (falta a chave da Brevo). Convites criados agora ficam registrados como "e-mail não enviado".</p>'}
+    <div class="numeros secao-nota">
+      <div class="numero"><b>${fmtInt(d.users)}</b><span>pessoas com conta</span></div>
+      <div class="numero"><b>${fmtInt(d.invites.filter((i) => i.status === 'enviado').length)}</b><span>convites esperando resposta</span></div>
+    </div>
+    <section class="secao">
+      <h2>Convites enviados</h2>
+      <div class="superficie rolagem"><table><caption>Os 200 mais recentes. Para convidar alguém, use a seção Lista de espera.</caption><thead><tr><th>E-mail</th><th class="n">Criado</th><th>Situação</th><th class="n">Vale até</th><th>Por</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="vazio-txt">Nenhum convite ainda.</td></tr>'}</tbody></table></div>
     </section>`;
 }
 

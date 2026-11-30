@@ -1,4 +1,5 @@
 import { verifyAccessJwt } from './access';
+import { handleAppApi } from './accounts';
 import { handleApi } from './api';
 import type { Env } from './env';
 import { logEvent } from './log';
@@ -29,6 +30,8 @@ export const PUBLIC_HOSTS = ['raero.com.br', 'www.raero.com.br'];
 export const ADMIN_HOST = 'admin.raero.com.br';
 export const APP_HOST = 'app.raero.com.br';
 const PUBLIC_API = ['/api/health', '/api/lista'];
+/** Páginas do app do público (uma página só, que decide o que mostrar pelo endereço). */
+const APP_PAGES = ['/', '/entrar', '/convite', '/conta'];
 
 export type HostRole = 'site' | 'admin' | 'app' | 'reserva' | 'local';
 
@@ -85,7 +88,9 @@ export async function handleRequest(req: Request, env: Env, deps: RequestDeps = 
 
   // ---------- áreas privadas: login de segurança do Cloudflare Access ----------
   let actor: string | undefined;
-  if (role === 'admin' || role === 'app') {
+  // no app, só o painel pessoal provisório (/viagens) fica atrás do Access; entrar, convite e conta têm login próprio
+  const privateArea = role === 'admin' || (role === 'app' && (path === '/viagens' || path.startsWith('/viagens/')));
+  if (privateArea) {
     const aud = role === 'admin' ? env.ACCESS_AUD_ADMIN : env.ACCESS_AUD_APP;
     if (aud && env.ACCESS_TEAM_DOMAIN) {
       // só arquivos visuais (logo, fonte, CSS, ícones) passam sem o token: a página de acesso restrito precisa deles
@@ -118,11 +123,27 @@ export async function handleRequest(req: Request, env: Env, deps: RequestDeps = 
   if (path.startsWith('/api/admin/') && role !== 'admin' && role !== 'local') return jsonError(404, 'Rota não encontrada.');
 
   if (role === 'app') {
-    if (!path.startsWith('/api/') && !isFile(path) && !path.startsWith('/viagens/')) return redirect(`https://${APP_HOST}/viagens/`);
-    if (path.startsWith('/viagens/') && env.ASSETS) {
-      // painel pessoal provisório: os mesmos arquivos de /painel/, servidos em /viagens/
-      return env.ASSETS.fetch(new Request(new URL(`/painel/${path.slice('/viagens/'.length)}${url.search}`, url), req));
+    if (path === '/viagens' || path.startsWith('/painel')) return redirect(`https://${APP_HOST}/viagens/`);
+    if (path.startsWith('/viagens/api/')) {
+      // API do painel pessoal provisório, atrás do Access (o app.js usa /viagens/api quando aberto em /viagens)
+      const inner = new Request(new URL(`/api/${path.slice('/viagens/api/'.length)}${url.search}`, url), req);
+      return handleApi(inner, env, { now: deps.now, fetch: deps.fetch, actor });
     }
+    if (path.startsWith('/viagens/')) {
+      // painel pessoal provisório: os mesmos arquivos de /painel/, servidos em /viagens/
+      return env.ASSETS ? env.ASSETS.fetch(new Request(new URL(`/painel/${path.slice('/viagens/'.length)}${url.search}`, url), req)) : new Response('Not found', { status: 404 });
+    }
+    if (path.startsWith('/api/app/')) return handleAppApi(req, env, { now, fetch: doFetch });
+    if (path.startsWith('/api/')) return jsonError(404, 'Rota não encontrada.');
+    if (!isFile(path)) {
+      if (!APP_PAGES.includes(path.replace(/\/+$/, '') || '/')) return redirect(`https://${APP_HOST}/`);
+      return env.ASSETS ? env.ASSETS.fetch(new Request(new URL('/app/', url), req)) : new Response('Not found', { status: 404 });
+    }
+  }
+  // a API das contas só existe no app (e no `wrangler dev`)
+  if (path.startsWith('/api/app/')) {
+    if (role !== 'local') return jsonError(404, 'Rota não encontrada.');
+    return handleAppApi(req, env, { now, fetch: doFetch });
   }
 
   if (path.startsWith('/api/')) return handleApi(req, env, { now: deps.now, fetch: deps.fetch, actor });

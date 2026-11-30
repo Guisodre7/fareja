@@ -39,3 +39,25 @@ Uma entrada por etapa publicada: o que entrou no ar, como testar, o que vem depo
 1. Abrir https://admin.raero.com.br/: deve abrir o admin novo (entrar com a senha, até o Access ser ligado no Worker).
 2. Visão geral: conferir a régua e os números da lista de espera.
 3. Menu → Minhas viagens: deve abrir o painel antigo, com as viagens.
+
+## Etapa 3 — contas no app (30/11/2026)
+
+**O que muda**
+- **app.raero.com.br** passa a ter: Entrar (link + código de 6 dígitos por e-mail, sem senha), Convite (cria a conta com o consentimento registrado) e Minha conta (aparelhos conectados, sair de um ou de todos, e-mails de novidades liga/desliga, baixar meus dados em JSON, excluir a conta com confirmação).
+- **Alfa só por convite:** quem não tem conta não recebe e-mail, e a resposta é sempre a mesma (não revela quem tem conta).
+- **Admin → Lista de espera:** botão "Convidar" em cada pessoa; **Admin → Convites:** situação de cada convite (enviado, aceito, vencido, e-mail não enviado).
+- O painel pessoal provisório fica em app.raero.com.br/viagens/ (atrás do Access) e a API dele em /viagens/api.
+- Política de privacidade atualizada (contas, Cloudflare e Brevo, prazos, excluir pela própria conta).
+- Migration 0007: `users`, `sessions`, `login_tokens`, `consents`, `invites`.
+
+**Segurança:** link e código só como hash no banco, 15 minutos, uso único, 5 tentativas por código, limite por IP e por pessoa; cookie `__Host-` HttpOnly, Secure, SameSite=Lax, guardado como hash, 30 dias sem uso ou 90 no total; cabeçalho anti-CSRF em todo pedido que muda dados; testes de isolamento entre contas.
+
+**Enquanto a chave da Brevo não existir:** nada quebra. Convites ficam registrados como "e-mail não enviado" e a tela de entrar mostra um aviso.
+
+**Verificação:** 96 testes; telas do app no celular (claro e escuro) e no computador, com axe-core sem violações.
+
+**Como testar depois de publicar (com a chave da Brevo cadastrada)**
+1. Entre na lista de espera em raero.com.br com um e-mail seu de teste.
+2. Admin → Lista de espera → Convidar. O e-mail "Sua vaga no Raero abriu" deve chegar.
+3. Abra o link, marque a primeira caixa e crie a conta: deve abrir "Minha conta".
+4. Saia, entre de novo pelo código, baixe os dados e, por fim, exclua a conta.

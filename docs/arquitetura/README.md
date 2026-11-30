@@ -52,7 +52,7 @@ Etapas pequenas. Cada uma termina com `npm run check` passando, um resumo no `di
 3. Entrar por link + código; sessões revogáveis; "sair de todos os aparelhos".
 4. Convites a partir da lista de espera (admin).
 5. Minha conta: baixar meus dados (JSON) e excluir conta.
-6. O dono vira o usuário nº 1; o Access sai do app.raero.com.br.
+6. O Access fica só em app.raero.com.br/viagens (painel pessoal provisório); entrar, convite e conta são públicos com login próprio. O dono vira o usuário nº 1 na etapa 4.
 
 ### Etapa 4 — Viagens por pessoa e consultas compartilhadas
 1. Migrations: `trips`, `targets`, `trip_targets`, `target_state`; `user_id` em `alerts`, `push_subscriptions`, `offer_clicks`.

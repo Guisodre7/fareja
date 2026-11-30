@@ -1,0 +1,330 @@
+/**
+ * Contas do público em app.raero.com.br (ADR 0004, 0005, 0010).
+ * - Entrar: link + código de 6 dígitos por e-mail; o banco guarda só hashes; 15 min; uso único; 5 tentativas.
+ * - Sessão: cookie __Host-, HttpOnly, Secure, SameSite=Lax; hash no banco; 30 dias sem uso ou 90 no total.
+ * - Alfa só por convite: quem não tem conta não recebe e-mail, mas a resposta é sempre a mesma.
+ * - Toda leitura passa pelo user_id da sessão; ele nunca vem do navegador.
+ */
+import { audit } from './audit';
+import { loginRateLimited } from './auth';
+import { brevoSender, emailConfigured, inviteEmail, loginEmail, type EmailSender } from './email';
+import type { Env } from './env';
+import { logEvent } from './log';
+
+export const APP_ORIGIN = 'https://app.raero.com.br';
+export const SESSION_COOKIE = '__Host-raero_sessao';
+const SESSION_IDLE_DAYS = 30;
+const SESSION_MAX_DAYS = 90;
+const LOGIN_TTL_MIN = 15;
+export const LOGIN_MAX_ATTEMPTS = 5;
+const LOGIN_PER_USER_PER_HOUR = 5;
+export const INVITE_TTL_DAYS = 7;
+/** Versões dos textos aceitos (mudou o texto, muda a versão). */
+export const TERMS_VERSION = 'termos-alfa-v1';
+export const NEWS_VERSION = 'novidades-v1';
+
+const DAY = 86_400_000;
+const enc = new TextEncoder();
+
+function b64url(bytes: Uint8Array): string {
+  let s = '';
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+export function randomToken(bytes = 32): string {
+  return b64url(crypto.getRandomValues(new Uint8Array(bytes)));
+}
+
+/** Código de 6 dígitos sem viés (rejeita valores fora do múltiplo de 1.000.000). */
+export function randomCode(): string {
+  const buf = new Uint32Array(1);
+  for (;;) {
+    crypto.getRandomValues(buf);
+    if (buf[0] < 4_294_000_000) return String(buf[0] % 1_000_000).padStart(6, '0');
+  }
+}
+
+export async function sha256(text: string): Promise<string> {
+  return b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(text))));
+}
+
+const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i;
+export const normalizeEmail = (v: unknown) => String(v ?? '').trim().toLowerCase();
+export const validEmail = (e: string) => e.length <= 254 && EMAIL_RE.test(e);
+
+const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers } });
+const err = (status: number, error: string) => json({ error }, status);
+
+export interface AppDeps {
+  now: Date;
+  fetch: typeof fetch;
+  /** Para testes: captura os e-mails em vez de enviar. */
+  mailer?: EmailSender;
+}
+
+// ---------- sessão ----------
+
+export function sessionCookie(value: string): string {
+  return `${SESSION_COOKIE}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_MAX_DAYS * 86400}`;
+}
+const clearCookie = () => `${SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+
+export async function createSession(db: D1Database, userId: number, now: Date, device: string): Promise<string> {
+  const value = randomToken();
+  await db
+    .prepare('INSERT INTO sessions (id_hash, user_id, created_at, last_seen_at, expires_at, device) VALUES (?, ?, ?, ?, ?, ?)')
+    .bind(await sha256(value), userId, now.toISOString(), now.toISOString(), new Date(now.getTime() + SESSION_MAX_DAYS * DAY).toISOString(), device.slice(0, 120))
+    .run();
+  await db.prepare('UPDATE users SET last_login_at = ? WHERE id = ?').bind(now.toISOString(), userId).run();
+  return value;
+}
+
+export async function currentUser(req: Request, db: D1Database, now: Date): Promise<{ id: number; email: string; sessionHash: string } | null> {
+  const m = new RegExp(`(?:^|;\\s*)${SESSION_COOKIE}=([A-Za-z0-9_-]{20,})`).exec(req.headers.get('cookie') ?? '');
+  if (!m) return null;
+  const hash = await sha256(m[1]);
+  const row = await db
+    .prepare('SELECT s.user_id, s.last_seen_at, s.expires_at, u.email FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id_hash = ?')
+    .bind(hash)
+    .first<{ user_id: number; last_seen_at: string; expires_at: string; email: string }>();
+  if (!row) return null;
+  const ts = now.toISOString();
+  if (row.expires_at < ts || Date.parse(row.last_seen_at) + SESSION_IDLE_DAYS * DAY < now.getTime()) {
+    await db.prepare('DELETE FROM sessions WHERE id_hash = ?').bind(hash).run();
+    return null;
+  }
+  // atualiza "visto por último" no máximo uma vez por hora (economiza escrita)
+  if (now.getTime() - Date.parse(row.last_seen_at) > 3_600_000) await db.prepare('UPDATE sessions SET last_seen_at = ? WHERE id_hash = ?').bind(ts, hash).run();
+  return { id: row.user_id, email: row.email, sessionHash: hash };
+}
+
+function deviceLabel(req: Request): string {
+  const ua = req.headers.get('user-agent') ?? '';
+  const os = /iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : /Mac OS X/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'outro aparelho';
+  const br = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'navegador';
+  return `${br} no ${os}`;
+}
+
+// ---------- consentimentos ----------
+
+async function grantConsent(db: D1Database, userId: number, purpose: 'termos' | 'novidades', now: Date) {
+  const active = await db.prepare('SELECT id FROM consents WHERE user_id = ? AND purpose = ? AND revoked_at IS NULL').bind(userId, purpose).first();
+  if (active) return;
+  await db
+    .prepare('INSERT INTO consents (user_id, purpose, version, granted_at) VALUES (?, ?, ?, ?)')
+    .bind(userId, purpose, purpose === 'termos' ? TERMS_VERSION : NEWS_VERSION, now.toISOString())
+    .run();
+}
+
+// ---------- convites (chamado pelo admin) ----------
+
+export async function createInvite(env: Env, waitlistId: number, actor: string, deps: AppDeps): Promise<{ ok: boolean; error?: string; sent: boolean }> {
+  const db = env.DB;
+  const w = await db.prepare('SELECT id, email FROM waitlist WHERE id = ?').bind(waitlistId).first<{ id: number; email: string }>();
+  if (!w) return { ok: false, error: 'Pessoa não encontrada na lista de espera.', sent: false };
+  const hasUser = await db.prepare('SELECT id FROM users WHERE email = ?').bind(w.email).first();
+  if (hasUser) return { ok: false, error: 'Essa pessoa já tem conta.', sent: false };
+  const token = randomToken();
+  const ts = deps.now.toISOString();
+  const res = await db
+    .prepare('INSERT INTO invites (email, waitlist_id, token_hash, created_at, created_by, expires_at) VALUES (?, ?, ?, ?, ?, ?)')
+    .bind(w.email, w.id, await sha256(token), ts, actor, new Date(deps.now.getTime() + INVITE_TTL_DAYS * DAY).toISOString())
+    .run();
+  const inviteId = Number(res.meta.last_row_id);
+  const mailer = deps.mailer ?? brevoSender(env, deps.fetch);
+  const sent = await mailer.send({ to: w.email, ...inviteEmail(`${APP_ORIGIN}/convite#t=${token}`) });
+  await db
+    .prepare('UPDATE invites SET sent_at = ?, send_error = ? WHERE id = ?')
+    .bind(sent.ok ? ts : null, sent.ok ? null : sent.error, inviteId)
+    .run();
+  await audit(env, deps.now, actor, 'convite.criado', `convite:${inviteId}`, sent.ok ? 'enviado' : `não enviado: ${sent.error}`);
+  return { ok: true, sent: sent.ok, error: sent.ok ? undefined : sent.error };
+}
+
+// ---------- exportar e excluir ----------
+
+export async function exportUserData(db: D1Database, userId: number) {
+  const user = await db.prepare('SELECT id, email, created_at, last_login_at FROM users WHERE id = ?').bind(userId).first();
+  const [consents, sessions, invites] = await Promise.all([
+    db.prepare('SELECT purpose, version, granted_at, revoked_at FROM consents WHERE user_id = ? ORDER BY id').bind(userId).all(),
+    db.prepare('SELECT created_at, last_seen_at, expires_at, device FROM sessions WHERE user_id = ? ORDER BY created_at').bind(userId).all(),
+    db.prepare('SELECT created_at, accepted_at FROM invites WHERE user_id = ?').bind(userId).all(),
+  ]);
+  return {
+    gerado_em: new Date().toISOString(),
+    sobre: 'Dados que o Raero guarda sobre você (LGPD, art. 18). Os aparelhos aparecem sem o código da sessão.',
+    conta: user,
+    consentimentos: consents.results,
+    aparelhos_conectados: sessions.results,
+    convite: invites.results,
+  };
+}
+
+/** Exclui de verdade: conta, sessões, pedidos de login, consentimentos, convites e a linha da lista de espera. */
+export async function deleteUser(env: Env, userId: number, email: string, now: Date): Promise<void> {
+  const db = env.DB;
+  await db.batch([
+    db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(userId),
+    db.prepare('DELETE FROM login_tokens WHERE user_id = ?').bind(userId),
+    db.prepare('DELETE FROM consents WHERE user_id = ?').bind(userId),
+    db.prepare('DELETE FROM invites WHERE user_id = ? OR email = ?').bind(userId, email),
+    db.prepare('DELETE FROM waitlist WHERE email = ?').bind(email),
+    db.prepare('DELETE FROM users WHERE id = ?').bind(userId),
+  ]);
+  await audit(env, now, `usuario:${userId}`, 'conta.excluida', `usuario:${userId}`);
+}
+
+// ---------- API do app: /api/app/* ----------
+
+export async function handleAppApi(req: Request, env: Env, deps: AppDeps): Promise<Response> {
+  const url = new URL(req.url);
+  const path = url.pathname.replace(/\/+$/, '');
+  const method = req.method.toUpperCase();
+  const db = env.DB;
+  const now = deps.now;
+  // anti-CSRF além do SameSite=Lax: só o nosso JavaScript manda este cabeçalho
+  if (method !== 'GET' && req.headers.get('x-raero') !== '1') return err(403, 'Requisição recusada.');
+  const body: any = method === 'GET' ? {} : await req.json().catch(() => ({}));
+  const ip = req.headers.get('cf-connecting-ip') ?? 'local';
+
+  if (path === '/api/app/estado' && method === 'GET') {
+    const me = await currentUser(req, db, now);
+    return json({ entrou: Boolean(me), emailDisponivel: emailConfigured(env) || Boolean(deps.mailer) });
+  }
+
+  // pedir link + código
+  if (path === '/api/app/entrar' && method === 'POST') {
+    if (await loginRateLimited(env, `app:${ip}`, now, false)) return err(429, 'Muitos pedidos seguidos. Tente de novo daqui a 15 minutos.');
+    await loginRateLimited(env, `app:${ip}`, now, true);
+    const email = normalizeEmail(body?.email);
+    if (!validEmail(email)) return err(400, 'Confira o e-mail: ele parece incompleto.');
+    const generic = json({ ok: true, mensagem: 'Se este e-mail tiver uma conta no Raero, enviamos um link e um código de 6 dígitos. Confira também o spam.' });
+    const user = await db.prepare('SELECT id FROM users WHERE email = ?').bind(email).first<{ id: number }>();
+    if (!user) return generic;
+    const recent = await db
+      .prepare('SELECT COUNT(*) AS n FROM login_tokens WHERE user_id = ? AND created_at >= ?')
+      .bind(user.id, new Date(now.getTime() - 3_600_000).toISOString())
+      .first<{ n: number }>();
+    if ((recent?.n ?? 0) >= LOGIN_PER_USER_PER_HOUR) return generic;
+    const token = randomToken();
+    const code = randomCode();
+    await db.batch([
+      db.prepare('DELETE FROM login_tokens WHERE expires_at < ?').bind(new Date(now.getTime() - DAY).toISOString()),
+      db
+        .prepare('INSERT INTO login_tokens (token_hash, code_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?, ?)')
+        .bind(await sha256(token), await sha256(`${user.id}:${code}`), user.id, now.toISOString(), new Date(now.getTime() + LOGIN_TTL_MIN * 60_000).toISOString()),
+    ]);
+    const mailer = deps.mailer ?? brevoSender(env, deps.fetch);
+    const sent = await mailer.send({ to: email, ...loginEmail(`${APP_ORIGIN}/entrar#t=${token}`, code) });
+    if (!sent.ok) logEvent(env, 'login_email_error', { msg: sent.error });
+    return generic;
+  }
+
+  // confirmar com o link (token) ou com e-mail + código
+  if (path === '/api/app/entrar/confirmar' && method === 'POST') {
+    if (await loginRateLimited(env, `app-codigo:${ip}`, now, false)) return err(429, 'Muitas tentativas. Aguarde 15 minutos e peça um código novo.');
+    const ts = now.toISOString();
+    let row: { token_hash: string; user_id: number; attempts: number } | null = null;
+    if (typeof body?.token === 'string' && body.token.length >= 20) {
+      row = await db
+        .prepare('SELECT token_hash, user_id, attempts FROM login_tokens WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?')
+        .bind(await sha256(body.token), ts)
+        .first();
+    } else {
+      const email = normalizeEmail(body?.email);
+      const code = String(body?.code ?? '').replace(/\D/g, '');
+      const user = validEmail(email) && code.length === 6 ? await db.prepare('SELECT id FROM users WHERE email = ?').bind(email).first<{ id: number }>() : null;
+      if (user) {
+        // o pedido mais recente ainda válido; cada erro conta uma tentativa
+        const last = await db
+          .prepare('SELECT token_hash, code_hash, user_id, attempts FROM login_tokens WHERE user_id = ? AND used_at IS NULL AND expires_at > ? ORDER BY created_at DESC LIMIT 1')
+          .bind(user.id, ts)
+          .first<{ token_hash: string; code_hash: string; user_id: number; attempts: number }>();
+        if (last && last.attempts < LOGIN_MAX_ATTEMPTS) {
+          if (last.code_hash === (await sha256(`${user.id}:${code}`))) row = last;
+          else await db.prepare('UPDATE login_tokens SET attempts = attempts + 1 WHERE token_hash = ?').bind(last.token_hash).run();
+        }
+      }
+    }
+    if (!row || row.attempts >= LOGIN_MAX_ATTEMPTS) {
+      await loginRateLimited(env, `app-codigo:${ip}`, now, true);
+      return err(400, 'Link ou código inválido ou vencido. Peça um novo para entrar.');
+    }
+    const used = await db.prepare('UPDATE login_tokens SET used_at = ? WHERE token_hash = ? AND used_at IS NULL').bind(ts, row.token_hash).run();
+    if (!used.meta.changes) return err(400, 'Este link já foi usado. Peça um novo para entrar.');
+    const session = await createSession(db, row.user_id, now, deviceLabel(req));
+    return json({ ok: true }, 200, { 'set-cookie': sessionCookie(session) });
+  }
+
+  // aceitar convite: cria a conta e já entra
+  if (path === '/api/app/convite/aceitar' && method === 'POST') {
+    if (body?.termos !== true) return err(400, 'Para criar a conta, marque que concorda com os termos e a política de privacidade.');
+    const token = String(body?.token ?? '');
+    const inv = token.length >= 20
+      ? await db
+          .prepare('SELECT id, email FROM invites WHERE token_hash = ? AND accepted_at IS NULL AND expires_at > ?')
+          .bind(await sha256(token), now.toISOString())
+          .first<{ id: number; email: string }>()
+      : null;
+    if (!inv) return err(400, 'Este convite não vale mais (já foi usado ou passou de 7 dias). Responda ao e-mail do convite para pedir outro.');
+    const ts = now.toISOString();
+    await db.prepare('INSERT OR IGNORE INTO users (email, created_at, invite_id) VALUES (?, ?, ?)').bind(inv.email, ts, inv.id).run();
+    const user = (await db.prepare('SELECT id FROM users WHERE email = ?').bind(inv.email).first<{ id: number }>())!;
+    await db.prepare('UPDATE invites SET accepted_at = ?, user_id = ? WHERE id = ?').bind(ts, user.id, inv.id).run();
+    await grantConsent(db, user.id, 'termos', now);
+    if (body?.novidades === true) await grantConsent(db, user.id, 'novidades', now);
+    await audit(env, now, `usuario:${user.id}`, 'conta.criada', `usuario:${user.id}`, `convite:${inv.id}`);
+    const session = await createSession(db, user.id, now, deviceLabel(req));
+    return json({ ok: true }, 200, { 'set-cookie': sessionCookie(session) });
+  }
+
+  // daqui para baixo, só com sessão
+  const me = await currentUser(req, db, now);
+  if (!me) return err(401, 'Você saiu da conta. Entre de novo para continuar.');
+
+  if (path === '/api/app/eu' && method === 'GET') {
+    const [user, consents, sessions] = await Promise.all([
+      db.prepare('SELECT email, created_at FROM users WHERE id = ?').bind(me.id).first<{ email: string; created_at: string }>(),
+      db.prepare('SELECT purpose, version, granted_at FROM consents WHERE user_id = ? AND revoked_at IS NULL').bind(me.id).all<{ purpose: string }>(),
+      db.prepare('SELECT id_hash, device, last_seen_at, created_at FROM sessions WHERE user_id = ? ORDER BY last_seen_at DESC').bind(me.id).all<{ id_hash: string; device: string; last_seen_at: string; created_at: string }>(),
+    ]);
+    return json({
+      email: user!.email,
+      desde: user!.created_at,
+      novidades: consents.results.some((c) => c.purpose === 'novidades'),
+      aparelhos: sessions.results.map((s) => ({ aparelho: s.device, vistoEm: s.last_seen_at, desde: s.created_at, este: s.id_hash === me.sessionHash })),
+    });
+  }
+
+  if (path === '/api/app/novidades' && method === 'POST') {
+    if (body?.ativo === true) await grantConsent(db, me.id, 'novidades', now);
+    else await db.prepare("UPDATE consents SET revoked_at = ? WHERE user_id = ? AND purpose = 'novidades' AND revoked_at IS NULL").bind(now.toISOString(), me.id).run();
+    return json({ ok: true, novidades: body?.ativo === true });
+  }
+
+  if (path === '/api/app/sair' && method === 'POST') {
+    await db.prepare('DELETE FROM sessions WHERE id_hash = ?').bind(me.sessionHash).run();
+    return json({ ok: true }, 200, { 'set-cookie': clearCookie() });
+  }
+
+  if (path === '/api/app/sair-de-todos' && method === 'POST') {
+    await db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(me.id).run();
+    return json({ ok: true }, 200, { 'set-cookie': clearCookie() });
+  }
+
+  if (path === '/api/app/meus-dados' && method === 'GET') {
+    return new Response(JSON.stringify(await exportUserData(db, me.id), null, 2), {
+      headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': 'attachment; filename="meus-dados-raero.json"', 'cache-control': 'no-store' },
+    });
+  }
+
+  if (path === '/api/app/excluir-conta' && method === 'POST') {
+    if (normalizeEmail(body?.confirmacao) !== me.email) return err(400, 'Para confirmar, digite o seu e-mail exatamente como na conta.');
+    await deleteUser(env, me.id, me.email, now);
+    return json({ ok: true }, 200, { 'set-cookie': clearCookie() });
+  }
+
+  return err(404, 'Rota não encontrada.');
+}

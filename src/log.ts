@@ -1,6 +1,6 @@
 import type { Env } from './env';
 
-const SECRET_KEYS: (keyof Env)[] = ['ADMIN_PASSWORD', 'SESSION_SECRET', 'TRAVELPAYOUTS_TOKEN', 'SERPAPI_KEY', 'TELEGRAM_BOT_TOKEN', 'VAPID_PRIVATE_JWK'];
+const SECRET_KEYS: (keyof Env)[] = ['ADMIN_PASSWORD', 'SESSION_SECRET', 'TRAVELPAYOUTS_TOKEN', 'SERPAPI_KEY', 'TELEGRAM_BOT_TOKEN', 'VAPID_PRIVATE_JWK', 'BREVO_API_KEY'];
 
 /** Remove credenciais de textos antes de gravar em log/banco ou devolver ao painel. */
 export function redact(text: string, env?: Partial<Env>): string {

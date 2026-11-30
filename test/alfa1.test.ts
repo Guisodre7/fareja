@@ -131,9 +131,9 @@ describe('endereços na Alfa (etapa 1)', () => {
     const e = env({ ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD_APP: AUD });
     const h = { 'cf-access-jwt-assertion': await makeJwt(pair.privateKey, goodClaims()) };
     expect(await (await go('https://app.raero.com.br/viagens/', e, h)).text()).toBe('asset:/painel/');
-    expect((await go('https://app.raero.com.br/', e, h)).headers.get('location')).toBe('https://app.raero.com.br/viagens/');
+    expect(await (await go('https://app.raero.com.br/', e, h)).text()).toBe('asset:/app/'); // etapa 3: raiz do app = entrar
     expect((await go('https://app.raero.com.br/painel/', e, h)).headers.get('location')).toBe('https://app.raero.com.br/viagens/');
-    expect((await go('https://app.raero.com.br/api/dashboard', e, h)).status).toBe(401); // ainda pede a senha do painel
+    expect((await go('https://app.raero.com.br/viagens/api/dashboard', e, h)).status).toBe(401); // ainda pede a senha do painel
   });
 });
 
