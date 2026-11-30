@@ -2,7 +2,7 @@
 
 Uma entrada por etapa publicada: o que entrou no ar, como testar, o que vem depois.
 
-## Etapa 1 — na main desde 30/11/2026; publicação esperando o secret do GitHub
+## Etapa 1 — NO AR desde 30/11/2026, 02:51 UTC
 
 **O que muda quando for publicada**
 - workers.dev mostra só o site público; `/painel` ali leva para admin.raero.com.br; links antigos de "Abrir oferta" continuam funcionando.
@@ -19,9 +19,11 @@ Uma entrada por etapa publicada: o que entrou no ar, como testar, o que vem depo
 
 **Próximo:** etapa 2 (admin novo, só operação).
 
-**Correção antes de publicar (30/11):** o runtime do Workers recusava iniciar porque o arquivo principal exportava constantes de texto (`ADMIN_HOST`). O roteamento foi para `src/router.ts`; um teste impede que volte. `npm run dev` agora usa `--local-upstream`, porque sem isso o Worker local se via como raero.com.br.
+**Conferido em produção (pela API da Cloudflare):** migration 0005 aplicada; versão nova ativa; app.raero.com.br ligado ao Worker; o cron seguiu rodando a cada 5 minutos depois da publicação (02:55:57 UTC).
 
-## Etapa 2 — pronta na branch `alfa-2`; vai para a main depois que a etapa 1 estiver no ar
+**Correção publicada junto (30/11):** o runtime do Workers recusava iniciar porque o arquivo principal exportava constantes de texto (`ADMIN_HOST`). O roteamento foi para `src/router.ts`; um teste impede que volte. `npm run dev` agora usa `--local-upstream`, porque sem isso o Worker local se via como raero.com.br.
+
+## Etapa 2 — publicada em 30/11/2026
 
 **O que muda**
 - admin.raero.com.br abre o **admin novo** (`/admin/`): Visão geral, Fase 0, Lista de espera, Cliques, Fontes e cotas, Agendador e Auditoria. Só leitura, exceto reativar uma fonte (só o papel dono, registrado na auditoria).

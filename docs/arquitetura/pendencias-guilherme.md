@@ -3,7 +3,7 @@
 O que só o dono pode fazer (o token desta sessão não tem DNS, Zero Trust, contas nem deploy). Marque com [x] quando fizer.
 
 ## Urgente (bloqueia toda publicação)
-- [ ] **Cadastrar o secret `CLOUDFLARE_API_TOKEN` no GitHub** (repositório → Settings → Secrets and variables → Actions → New repository secret). Sem ele o workflow "Publicar" para no passo das migrations e nada vai para o ar. O token precisa de: Workers Scripts (editar), D1 (editar), Workers Routes/Custom Domains (editar) e Account Settings (ler). Depois, em Actions → Publicar → "Run workflow" (ou o próximo push na main) publica.
+- [x] **Cadastrar o secret `CLOUDFLARE_API_TOKEN` no GitHub** (feito em 30/11/2026) (repositório → Settings → Secrets and variables → Actions → New repository secret). Sem ele o workflow "Publicar" para no passo das migrations e nada vai para o ar. O token precisa de: Workers Scripts (editar), D1 (editar), Workers Routes/Custom Domains (editar) e Account Settings (ler). Depois, em Actions → Publicar → "Run workflow" (ou o próximo push na main) publica.
 
 ## Para a etapa 1
 - [x] Autorizar o agente a publicar as etapas sozinho (30/11/2026).
