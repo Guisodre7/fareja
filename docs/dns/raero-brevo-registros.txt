@@ -1,0 +1,13 @@
+; raero.com.br — registros para o Brevo (envio de e-mail) e SPF/DMARC.
+; Importar em: Cloudflare -> raero.com.br -> DNS -> Registros -> Importar e exportar -> Importar.
+; Deixe DESMARCADA a opção de proxy ("Proxy imported DNS records"): estes registros têm de ser "Somente DNS".
+; TTL 1 = automático na Cloudflare.
+$ORIGIN raero.com.br.
+raero.com.br.                     1 IN TXT   "brevo-code:f17011a9ca4bb237376cbf2f86e00be6"
+raero.com.br.                     1 IN TXT   "v=spf1 include:_spf.mx.cloudflare.net include:spf.brevo.com ~all"
+_dmarc.raero.com.br.              1 IN TXT   "v=DMARC1; p=quarantine; rua=mailto:rua@dmarc.brevo.com"
+brevo1._domainkey.raero.com.br.   1 IN CNAME b1.raero-com-br.dkim.brevo.com.
+brevo2._domainkey.raero.com.br.   1 IN CNAME b2.raero-com-br.dkim.brevo.com.
+contato.raero.com.br.             1 IN CNAME contato-raero-com-br.brand.brevosend.com.
+r.contato.raero.com.br.           1 IN CNAME contato-raero-com-br.r.brand.brevosend.com.
+img.contato.raero.com.br.         1 IN CNAME contato-raero-com-br.img.brand.brevosend.com.
