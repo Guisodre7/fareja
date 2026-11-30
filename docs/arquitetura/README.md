@@ -19,7 +19,7 @@ Documentos de decisão (ADRs) e plano de entrega. Um arquivo por decisão, curto
 | [0008](0008-plano-cloudflare.md) | Workers Paid (US$ 5/mês) a partir do primeiro convite | decidido por padrão, revisável |
 | [0009](0009-email-brevo.md) | E-mail transacional pela Brevo, atrás de uma interface trocável | aceita |
 | [0010](0010-lgpd.md) | LGPD: bases legais, consentimento com versão, exportar e excluir, prazos de guarda | aceita |
-| [0011](0011-operacao.md) | Ambientes, CI, publicação, backups e observabilidade | aceita (publicação automática: aguardando confirmação direta do dono) |
+| [0011](0011-operacao.md) | Ambientes, CI, publicação, backups e observabilidade | aceita |
 | [0012](0012-escopo-alfa.md) | Escopo da Alfa: até 50 pessoas, 3 viagens cada, viagem simples, aviso por push | decidido por padrão, revisável |
 
 ## Plano de entrega

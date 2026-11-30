@@ -3,7 +3,7 @@
 O que só o dono pode fazer (o token desta sessão não tem DNS, Zero Trust, contas nem deploy). Marque com [x] quando fizer.
 
 ## Para a etapa 1
-- [ ] **Confirmar, diretamente na sessão de arquitetura**, que o agente pode levar etapas prontas para a main (o que publica em produção pelo `deploy.yml`). Até lá, o código fica na branch `alfa-1`.
+- [x] Autorizar o agente a publicar as etapas sozinho (30/11/2026).
 - [ ] **AUD do admin:** Zero Trust → Access → Applications → aplicação do admin.raero.com.br → copiar o "Application Audience (AUD) Tag". Também o domínio da equipe (algo como `NOME.cloudflareaccess.com`, em Settings → Custom pages ou na própria URL do login). Esses valores não são segredo: podem ir no `wrangler.jsonc` (`vars`) ou por `npx wrangler secret put ACCESS_TEAM_DOMAIN` e `npx wrangler secret put ACCESS_AUD_ADMIN`.
 - [ ] **Aplicação do Access para app.raero.com.br**, com política "só o meu e-mail". Depois, o AUD dela em `ACCESS_AUD_APP`. Sem isso, app.raero.com.br responde "acesso restrito" (fica fechado de propósito).
 - [ ] **Rota app.raero.com.br:** já está no `wrangler.jsonc`. Se o deploy pelo GitHub falhar por permissão de domínio, dar ao token do GitHub a permissão de "Workers Routes/Custom Domains" (e DNS da zona) ou fazer este deploy uma vez pelo Mac.

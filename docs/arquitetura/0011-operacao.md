@@ -1,6 +1,6 @@
 # 0011 — Ambientes, CI, publicação, backups e observabilidade
 
-**Situação:** aceita. A publicação automática pela main existe (`.github/workflows/deploy.yml`), mas a autorização para o agente levar código à main sozinho ainda espera confirmação direta do dono.
+**Situação:** aceita. Em 30/11/2026 o dono autorizou diretamente o agente a levar etapas prontas para a main (o que publica em produção), uma de cada vez, até a etapa 5.
 
 **CI.** `ci.yml` roda `npm run check` em toda branch e PR. `deploy.yml` (do dono) roda o check, aplica migrations novas e publica a cada push na main.
 
