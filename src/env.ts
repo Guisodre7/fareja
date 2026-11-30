@@ -16,4 +16,10 @@ export interface Env {
   TELEGRAM_CHAT_ID?: string;
   /** Chave privada VAPID (JWK) para Web Push (secret, opcional — se ausente, é gerada e guardada no D1). */
   VAPID_PRIVATE_JWK?: string;
+  /** Cloudflare Access (não são segredos): domínio da equipe, ex. "raero.cloudflareaccess.com". */
+  ACCESS_TEAM_DOMAIN?: string;
+  /** AUD da aplicação do Access em admin.raero.com.br. Com ele, o Worker exige o token do Access no admin. */
+  ACCESS_AUD_ADMIN?: string;
+  /** AUD da aplicação do Access em app.raero.com.br. Sem ele, app.raero.com.br fica fechado. */
+  ACCESS_AUD_APP?: string;
 }

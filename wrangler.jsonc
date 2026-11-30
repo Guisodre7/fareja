@@ -10,7 +10,10 @@
     { "pattern": "raero.com.br", "custom_domain": true },
     { "pattern": "www.raero.com.br", "custom_domain": true },
     // painel do dono (o site público manda /painel para cá). Proteja com Cloudflare Access.
-    { "pattern": "admin.raero.com.br", "custom_domain": true }
+    { "pattern": "admin.raero.com.br", "custom_domain": true },
+    // app do público. Na etapa 1 da Alfa só serve /viagens/ (painel pessoal do dono) e fica FECHADO
+    // até existir a aplicação do Cloudflare Access para ele (ACCESS_TEAM_DOMAIN + ACCESS_AUD_APP).
+    { "pattern": "app.raero.com.br", "custom_domain": true }
   ],
   // Interface estática servida pelo próprio Worker (Workers Static Assets — sem custo por requisição de arquivo estático)
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },

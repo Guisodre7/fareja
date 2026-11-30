@@ -1,0 +1,25 @@
+# Confere tipos e testes em toda branch que não é a main e em todo pull request.
+# Não publica nada: a publicação é só o workflow "Publicar" (deploy.yml), na main.
+name: Checar
+
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tipos e testes
+        run: npm run check

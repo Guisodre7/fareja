@@ -1,4 +1,5 @@
 import { recordAlerts, sendTelegram, telegramConfigured } from './alerts';
+import { audit } from './audit';
 import { authConfigured, checkPassword, clearSessionCookie, createSessionCookie, loginRateLimited, verifySession } from './auth';
 import { ConfigError, DEFAULT_CONFIG_NAME, defaultConfig, paxSignature, upcomingDates, validateConfig, type SearchConfig } from './config';
 import {
@@ -36,7 +37,12 @@ const err = (status: number, message: string, extra: Record<string, unknown> = {
 export interface ApiDeps {
   now?: () => Date;
   fetch?: typeof fetch;
+  /** Quem está usando o painel: e-mail confirmado pelo Cloudflare Access (ou ausente, só senha). */
+  actor?: string;
 }
+
+/** Versão do texto de consentimento da lista de espera (public/index.html). Mude ao mudar o texto. */
+export const WAITLIST_CONSENT_VERSION = 'lista-v1';
 
 export async function handleApi(req: Request, env: Env, deps: ApiDeps = {}): Promise<Response> {
   const now = deps.now?.() ?? new Date();
@@ -44,6 +50,8 @@ export async function handleApi(req: Request, env: Env, deps: ApiDeps = {}): Pro
   const path = url.pathname.replace(/\/+$/, '');
   const method = req.method.toUpperCase();
   const secure = url.protocol === 'https:';
+  const actor = deps.actor ?? 'senha';
+  const log = (action: string, target: string | null = null, detail: string | null = null) => audit(env, now, actor, action, target, detail);
 
   try {
     if (path === '/api/health') return json({ ok: true, time: now.toISOString() });
@@ -58,9 +66,11 @@ export async function handleApi(req: Request, env: Env, deps: ApiDeps = {}): Pro
       if (await loginRateLimited(env, ip, now, false)) return err(429, 'Muitas tentativas. Aguarde 15 minutos.');
       const body = await readJson(req);
       if (await checkPassword(env, String(body?.password ?? ''))) {
+        await log('login.ok');
         return json({ ok: true }, 200, { 'set-cookie': await createSessionCookie(env, now, secure) });
       }
       await loginRateLimited(env, ip, now, true);
+      await log('login.falhou');
       return err(401, 'Senha incorreta.');
     }
     if (path === '/api/logout' && method === 'POST') return json({ ok: true }, 200, { 'set-cookie': clearSessionCookie(secure) });
@@ -82,6 +92,7 @@ export async function handleApi(req: Request, env: Env, deps: ApiDeps = {}): Pro
 
     if (path === '/api/search-now' && method === 'POST') {
       const summary = await runCycle(env, 'manual', { now, fetch: deps.fetch });
+      await log('busca.manual', null, summary.status);
       return json(summary, summary.status === 'locked' ? 409 : 200);
     }
 
@@ -91,6 +102,7 @@ export async function handleApi(req: Request, env: Env, deps: ApiDeps = {}): Pro
       const cfg = structuredClone(active.cfg);
       cfg.monitoring.enabled = Boolean(body?.enabled);
       await saveConfig(db, active.id, active.name, cfg, cfg.monitoring.enabled ? 'monitoramento retomado' : 'monitoramento pausado', now);
+      await log(cfg.monitoring.enabled ? 'monitoramento.retomado' : 'monitoramento.pausado', `config:${active.id}`);
       return json({ ok: true, enabled: cfg.monitoring.enabled });
     }
 
@@ -99,6 +111,7 @@ export async function handleApi(req: Request, env: Env, deps: ApiDeps = {}): Pro
       const body = await readJson(req);
       const cfg = validateConfig(body?.config ?? defaultConfig(), { now, rejectPastDates: true });
       const id = await createConfig(db, String(body?.name ?? 'Nova configuração'), cfg, now);
+      await log('config.criada', `config:${id}`);
       return json({ ok: true, id });
     }
 
@@ -111,6 +124,7 @@ export async function handleApi(req: Request, env: Env, deps: ApiDeps = {}): Pro
         const body = await readJson(req);
         const cfg = validateConfig(body?.config, { now, rejectPastDates: true });
         await saveConfig(db, id, String(body?.name ?? row.name), cfg, 'editada no painel', now);
+        await log('config.salva', `config:${id}`);
         return json({ ok: true, config: (await getConfig(db, id))! });
       }
     }
@@ -122,10 +136,12 @@ export async function handleApi(req: Request, env: Env, deps: ApiDeps = {}): Pro
       const action = m[2];
       if (action === 'duplicate' && method === 'POST') {
         const newId = await createConfig(db, `${row.name} (cópia)`.slice(0, 120), row.cfg, now, `duplicada de #${id}`);
+        await log('config.duplicada', `config:${newId}`, `de config:${id}`);
         return json({ ok: true, id: newId });
       }
       if (action === 'activate' && method === 'POST') {
         await activateConfig(db, id);
+        await log('config.ativada', `config:${id}`);
         return json({ ok: true });
       }
       if (action === 'versions' && method === 'GET') return json({ versions: await listVersions(db, id) });
@@ -136,6 +152,7 @@ export async function handleApi(req: Request, env: Env, deps: ApiDeps = {}): Pro
         else restored = await getVersion(db, id, Number(body?.versionId));
         if (!restored) return err(404, 'Versão não encontrada.');
         await saveConfig(db, id, restored.name, restored.cfg, `restaurada (${body?.versionId === 'default' ? 'padrão' : `versão #${body?.versionId}`})`, now);
+        await log('config.restaurada', `config:${id}`, String(body?.versionId));
         return json({ ok: true });
       }
       if (action === 'dates' && method === 'POST') {
@@ -147,6 +164,7 @@ export async function handleApi(req: Request, env: Env, deps: ApiDeps = {}): Pro
         if (!cfg.trip.dates.includes(date)) cfg.trip.dates.push(date);
         const valid = validateConfig(cfg, { now });
         await saveConfig(db, id, row.name, valid, `data ${date} adicionada`, now);
+        await log('config.data_adicionada', `config:${id}`, date);
         return json({ ok: true, dates: valid.trip.dates });
       }
     }
@@ -159,6 +177,7 @@ export async function handleApi(req: Request, env: Env, deps: ApiDeps = {}): Pro
       cfg.trip.dates = cfg.trip.dates.filter((d) => d !== m![2]);
       const valid = validateConfig(cfg, { now });
       await saveConfig(db, id, row.name, valid, `data ${m[2]} removida`, now);
+      await log('config.data_removida', `config:${id}`, m[2]);
       return json({ ok: true, dates: valid.trip.dates });
     }
 
@@ -168,6 +187,7 @@ export async function handleApi(req: Request, env: Env, deps: ApiDeps = {}): Pro
       if (!offer) return err(404, 'Oferta não encontrada.');
       if (body?.undo) {
         await db.prepare('UPDATE offers SET manual_confirmed_at = NULL, manual_confirmed_total = NULL, manual_note = NULL WHERE id = ?').bind(offer.id).run();
+        await log('oferta.confirmacao_desfeita', `oferta:${offer.id}`);
         return json({ ok: true });
       }
       const total = Number(body?.total);
@@ -177,6 +197,7 @@ export async function handleApi(req: Request, env: Env, deps: ApiDeps = {}): Pro
         .prepare('UPDATE offers SET manual_confirmed_at = ?, manual_confirmed_total = ?, manual_note = ? WHERE id = ?')
         .bind(now.toISOString(), total, note, offer.id)
         .run();
+      await log('oferta.confirmada', `oferta:${offer.id}`, `total ${total.toFixed(2)}`);
       const active = await requireActive(db);
       if (active.cfg.alerts.onConfirmed) {
         await recordAlerts(
@@ -225,6 +246,7 @@ export async function handleApi(req: Request, env: Env, deps: ApiDeps = {}): Pro
       if (!ADAPTERS.some((a) => a.id === id)) return err(404, 'Fonte desconhecida.');
       const sets = body?.recalibrate ? `, meta = '{}'` : '';
       await db.prepare(`UPDATE sources SET consecutive_failures = 0, circuit_open_until = NULL${sets} WHERE id = ?`).bind(id).run();
+      await log(body?.recalibrate ? 'fonte.recalibrar' : 'fonte.reativada', `fonte:${id}`);
       return json({ ok: true });
     }
 
@@ -244,6 +266,7 @@ export async function handleApi(req: Request, env: Env, deps: ApiDeps = {}): Pro
         )
         .bind(endpoint, p256dh, auth, (req.headers.get('user-agent') ?? '').slice(0, 200), now.toISOString())
         .run();
+      await log('push.aparelho_inscrito');
       // o "subject" VAPID é o endereço do próprio painel
       await db.prepare('INSERT INTO app_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind('push_subject', url.origin).run();
       return json({ ok: true });
@@ -252,6 +275,7 @@ export async function handleApi(req: Request, env: Env, deps: ApiDeps = {}): Pro
     if (path === '/api/push/unsubscribe' && method === 'POST') {
       const body = await readJson(req);
       await db.prepare('DELETE FROM push_subscriptions WHERE endpoint = ?').bind(String(body?.endpoint ?? '')).run();
+      await log('push.aparelho_removido');
       return json({ ok: true });
     }
 
@@ -449,6 +473,9 @@ async function joinWaitlist(req: Request, env: Env, now: Date): Promise<Response
   if (body?.consent !== true) return err(400, 'Para entrar na lista, marque que concorda em receber o aviso por e-mail.');
   const route = String(body?.route ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 80) || null;
   await ensureSeed(env.DB, now);
-  await env.DB.prepare('INSERT OR IGNORE INTO waitlist (email, route, created_at) VALUES (?, ?, ?)').bind(email, route, now.toISOString()).run();
+  const ts = now.toISOString();
+  await env.DB.prepare('INSERT OR IGNORE INTO waitlist (email, route, created_at, consent_version, consent_at) VALUES (?, ?, ?, ?, ?)')
+    .bind(email, route, ts, WAITLIST_CONSENT_VERSION, ts)
+    .run();
   return json({ ok: true });
 }
