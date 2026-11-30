@@ -6,7 +6,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { clearJwksCache, verifyAccessJwt } from '../src/access';
 import { WAITLIST_CONSENT_VERSION, handleApi } from '../src/api';
-import { handleRequest, hostRole } from '../src/index';
+import { handleRequest, hostRole } from '../src/router';
 import { NOW, PASSWORD, testEnv } from './helpers/env';
 
 const TEAM = 'raero-teste.cloudflareaccess.com';
@@ -170,5 +170,12 @@ describe('consentimento da lista de espera', () => {
     expect(r.status).toBe(200);
     const row = await env.DB.prepare('SELECT consent_version, consent_at FROM waitlist').first<any>();
     expect(row).toEqual({ consent_version: WAITLIST_CONSENT_VERSION, consent_at: NOW.toISOString() });
+  });
+});
+
+describe('arquivo principal do Worker', () => {
+  it('exporta só o handler (o runtime trata cada export nomeado como entrypoint)', async () => {
+    const mod = await import('../src/index');
+    expect(Object.keys(mod)).toEqual(['default']);
   });
 });

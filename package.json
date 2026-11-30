@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Raero — o radar das passagens (Cloudflare Workers + D1)",
   "scripts": {
-    "dev": "wrangler dev --test-scheduled",
+    "dev": "wrangler dev --test-scheduled --local-upstream localhost:8787",
     "test": "vitest run",
     "typecheck": "tsc -p .",
     "check": "tsc -p . && vitest run",

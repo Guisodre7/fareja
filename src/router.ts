@@ -1,0 +1,128 @@
+import { verifyAccessJwt } from './access';
+import { handleApi } from './api';
+import type { Env } from './env';
+import { logEvent } from './log';
+
+const SECURITY_HEADERS: Record<string, string> = {
+  'content-security-policy':
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+  'x-frame-options': 'DENY',
+};
+
+export function withHeaders(res: Response): Response {
+  const out = new Response(res.body, res);
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) out.headers.set(k, v);
+  return out;
+}
+
+/**
+ * Endereços (ver docs/arquitetura/0001 e 0003):
+ * - raero.com.br: site público (e /api/lista, /api/health).
+ * - admin.raero.com.br: painel do dono, atrás do Cloudflare Access.
+ * - app.raero.com.br: app do público. Na etapa 1, só /viagens/ (o painel pessoal do dono), atrás do Access.
+ * - *.workers.dev: reserva; serve só o site público. Painel e API privada não respondem aqui.
+ * - qualquer outro (localhost no `wrangler dev`, testes): tudo, como antes.
+ */
+export const PUBLIC_HOSTS = ['raero.com.br', 'www.raero.com.br'];
+export const ADMIN_HOST = 'admin.raero.com.br';
+export const APP_HOST = 'app.raero.com.br';
+const PUBLIC_API = ['/api/health', '/api/lista'];
+
+export type HostRole = 'site' | 'admin' | 'app' | 'reserva' | 'local';
+
+export function hostRole(hostname: string): HostRole {
+  if (PUBLIC_HOSTS.includes(hostname)) return 'site';
+  if (hostname === ADMIN_HOST) return 'admin';
+  if (hostname === APP_HOST) return 'app';
+  if (hostname.endsWith('.workers.dev')) return 'reserva';
+  return 'local';
+}
+
+const isFile = (path: string) => /\.[a-z0-9]+$/i.test(path);
+const redirect = (to: string, status = 302) => Response.redirect(to, status);
+const jsonError = (status: number, error: string) =>
+  new Response(JSON.stringify({ error }), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+
+export interface RequestDeps {
+  fetch?: typeof fetch;
+  now?: () => Date;
+}
+
+/** Página "acesso restrito" com a marca (arquivo estático), com o status pedido. */
+async function denied(req: Request, env: Env, path: string): Promise<Response> {
+  if (path.startsWith('/api/')) return jsonError(403, 'Acesso restrito: o login de segurança (Cloudflare Access) não foi confirmado.');
+  if (env.ASSETS) {
+    const page = await env.ASSETS.fetch(new Request(new URL('/sem-acesso.html', req.url)));
+    return new Response(page.body, { status: 403, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+  }
+  return new Response('Acesso restrito.', { status: 403 });
+}
+
+let warnedNoAccess = false;
+
+export async function handleRequest(req: Request, env: Env, deps: RequestDeps = {}): Promise<Response> {
+  const url = new URL(req.url);
+  const path = url.pathname;
+  const role = hostRole(url.hostname);
+  const now = deps.now?.() ?? new Date();
+  const doFetch = deps.fetch ?? fetch;
+
+  if (url.hostname === 'www.raero.com.br') return redirect(`https://raero.com.br${path}${url.search}`, 301);
+
+  // ---------- site público e endereço reserva ----------
+  if (role === 'site' || role === 'reserva') {
+    if (path.startsWith('/painel')) return redirect(`https://${ADMIN_HOST}/painel/`);
+    if (path.startsWith('/api/')) {
+      if (PUBLIC_API.includes(path.replace(/\/+$/, ''))) return handleApi(req, env, { now: deps.now, fetch: deps.fetch });
+      // links antigos de "Abrir oferta" (notificações recebidas pelo endereço reserva) continuam funcionando
+      if (path.startsWith('/api/go/')) return redirect(`https://${ADMIN_HOST}${path}${url.search}`);
+      return jsonError(404, 'Este endereço serve só o site público.');
+    }
+    return env.ASSETS ? env.ASSETS.fetch(req) : new Response('Not found', { status: 404 });
+  }
+
+  // ---------- áreas privadas: login de segurança do Cloudflare Access ----------
+  let actor: string | undefined;
+  if (role === 'admin' || role === 'app') {
+    const aud = role === 'admin' ? env.ACCESS_AUD_ADMIN : env.ACCESS_AUD_APP;
+    if (aud && env.ACCESS_TEAM_DOMAIN) {
+      // só arquivos visuais (logo, fonte, CSS, ícones) passam sem o token: a página de acesso restrito precisa deles
+      if (!isFile(path) || /\.(html?|js|mjs|json|webmanifest)$/i.test(path)) {
+        let who = null;
+        try {
+          who = await verifyAccessJwt(req.headers.get('cf-access-jwt-assertion'), { team: env.ACCESS_TEAM_DOMAIN, aud, now, fetch: doFetch });
+        } catch (e) {
+          logEvent(env, 'access_error', { role, msg: (e as Error).message });
+        }
+        if (!who) return denied(req, env, path);
+        actor = who.email;
+      }
+    } else if (role === 'app') {
+      // endereço novo: sem a configuração do Access, fica fechado (nunca abre só com a senha)
+      return denied(req, env, path);
+    } else if (!warnedNoAccess) {
+      warnedNoAccess = true;
+      logEvent(env, 'access_not_enforced', { role, note: 'defina ACCESS_TEAM_DOMAIN e ACCESS_AUD_ADMIN' });
+    }
+  }
+
+  if (role === 'admin' && !path.startsWith('/painel') && !path.startsWith('/api/') && !isFile(path)) {
+    // no admin, só páginas (caminho sem extensão, como / ou /privacidade) vão para o painel; arquivos (logo, fonte, ícone) passam
+    return redirect(`https://${ADMIN_HOST}/painel/`);
+  }
+
+  if (role === 'app') {
+    if (!path.startsWith('/api/') && !isFile(path) && !path.startsWith('/viagens/')) return redirect(`https://${APP_HOST}/viagens/`);
+    if (path.startsWith('/viagens/') && env.ASSETS) {
+      // painel pessoal provisório: os mesmos arquivos de /painel/, servidos em /viagens/
+      return env.ASSETS.fetch(new Request(new URL(`/painel/${path.slice('/viagens/'.length)}${url.search}`, url), req));
+    }
+  }
+
+  if (path.startsWith('/api/')) return handleApi(req, env, { now: deps.now, fetch: deps.fetch, actor });
+  if (env.ASSETS) return env.ASSETS.fetch(req);
+  return new Response('Not found', { status: 404 });
+}
+
