@@ -161,12 +161,12 @@ describe('endereços (site público x painel)', () => {
     expect(www.headers.get('location')).toBe('https://raero.com.br/privacidade');
     expect(await (await go('https://raero.com.br/')).text()).toBe('asset');
   });
-  it('admin abre direto no painel e serve os arquivos dele', async () => {
-    expect((await go('https://admin.raero.com.br/')).headers.get('location')).toBe('https://admin.raero.com.br/painel/');
+  it('admin abre o admin novo, mantém o painel antigo e serve os arquivos', async () => {
+    expect((await go('https://admin.raero.com.br/')).headers.get('location')).toBe('https://admin.raero.com.br/admin/');
     expect(await (await go('https://admin.raero.com.br/app.js')).text()).toBe('asset');
     expect(await (await go('https://admin.raero.com.br/brand/raero-logo.svg')).text()).toBe('asset');
     expect(await (await go('https://admin.raero.com.br/fonts/nunito-sans-latin-800-normal.woff2')).text()).toBe('asset');
-    expect((await go('https://admin.raero.com.br/privacidade')).headers.get('location')).toBe('https://admin.raero.com.br/painel/');
+    expect((await go('https://admin.raero.com.br/privacidade')).headers.get('location')).toBe('https://admin.raero.com.br/admin/');
     expect(await (await go('https://admin.raero.com.br/painel/')).text()).toBe('asset');
   });
 });

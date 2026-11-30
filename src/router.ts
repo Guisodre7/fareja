@@ -108,10 +108,14 @@ export async function handleRequest(req: Request, env: Env, deps: RequestDeps = 
     }
   }
 
-  if (role === 'admin' && !path.startsWith('/painel') && !path.startsWith('/api/') && !isFile(path)) {
-    // no admin, só páginas (caminho sem extensão, como / ou /privacidade) vão para o painel; arquivos (logo, fonte, ícone) passam
-    return redirect(`https://${ADMIN_HOST}/painel/`);
+  if (role === 'admin') {
+    // painel antigo (viagens pessoais): vai para app.raero.com.br/viagens/ assim que o Access dele existir
+    if (path.startsWith('/painel') && env.ACCESS_AUD_APP && env.ACCESS_TEAM_DOMAIN) return redirect(`https://${APP_HOST}/viagens/`);
+    // páginas (caminho sem extensão, como / ou /privacidade) vão para o admin novo; arquivos (logo, fonte, ícone) passam
+    if (!path.startsWith('/painel') && !path.startsWith('/admin/') && !path.startsWith('/api/') && !isFile(path)) return redirect(`https://${ADMIN_HOST}/admin/`);
   }
+  // a API do admin só existe no endereço do admin (e no `wrangler dev`)
+  if (path.startsWith('/api/admin/') && role !== 'admin' && role !== 'local') return jsonError(404, 'Rota não encontrada.');
 
   if (role === 'app') {
     if (!path.startsWith('/api/') && !isFile(path) && !path.startsWith('/viagens/')) return redirect(`https://${APP_HOST}/viagens/`);

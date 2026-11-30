@@ -37,7 +37,7 @@ Etapas pequenas. Cada uma termina com `npm run check` passando, um resumo no `di
 
 ### Etapa 2 — Admin novo (só operação) e troca de endereço do painel pessoal
 1. Plano visual (skill `frontend-design` + `DESIGN.md`) e maquete estática; capturas no celular e no computador, nos temas claro e escuro.
-2. Migration: `admin_users` (e-mail do Access, papel `dono` ou `leitura`). O primeiro dono vem de `ADMIN_OWNER_EMAIL`.
+2. Migration: `admin_users` (e-mail do Access, papel `dono` ou `leitura`). O primeiro dono vem de `ADMIN_OWNER_EMAIL`. Desenho em `design-admin.md`.
 3. API somente leitura `/api/admin/*`: visão geral, Fase 0, lista de espera, cliques, fontes e cotas, agendador, auditoria.
 4. Telas nessa ordem: Visão geral → Fase 0 → Lista de espera → Cliques → Fontes e cotas → Agendador → Auditoria.
 5. O login do admin passa a ser só o Access (a senha sai do admin). Telas de "sem permissão" e "você saiu" com a marca.

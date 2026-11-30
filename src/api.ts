@@ -1,4 +1,5 @@
 import { recordAlerts, sendTelegram, telegramConfigured } from './alerts';
+import { handleAdmin } from './admin';
 import { audit } from './audit';
 import { authConfigured, checkPassword, clearSessionCookie, createSessionCookie, loginRateLimited, verifySession } from './auth';
 import { ConfigError, DEFAULT_CONFIG_NAME, defaultConfig, paxSignature, upcomingDates, validateConfig, type SearchConfig } from './config';
@@ -56,6 +57,7 @@ export async function handleApi(req: Request, env: Env, deps: ApiDeps = {}): Pro
   try {
     if (path === '/api/health') return json({ ok: true, time: now.toISOString() });
     if (path === '/api/lista' && method === 'POST') return joinWaitlist(req, env, now);
+    if (path.startsWith('/api/admin/')) return handleAdmin(req, env, now, deps.actor);
 
     if (!authConfigured(env)) {
       return err(503, 'Painel bloqueado: defina o secret ADMIN_PASSWORD (mínimo 8 caracteres). Veja o README.');

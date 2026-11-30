@@ -1,0 +1,444 @@
+/* Raero — admin (JS puro, sem build). Só lê métricas e opera fontes; nenhum segredo aqui. */
+'use strict';
+
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const TZ = 'America/Sao_Paulo';
+const fmtInt = (n) => new Intl.NumberFormat('pt-BR').format(n ?? 0);
+const fmtPct = (r) => (r === null || r === undefined ? '—' : `${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: r < 0.1 ? 1 : 0 }).format(r * 100)}%`);
+const fmtBrl = (v) => (v === null || v === undefined ? '—' : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(v));
+const fmtDataHora = (iso) => (iso ? new Intl.DateTimeFormat('pt-BR', { timeZone: TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(iso)) : '—');
+const fmtData = (d) => (d ? new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC', day: '2-digit', month: 'short' }).format(new Date(`${d.slice(0, 10)}T12:00:00Z`)).replace('.', '') : '—');
+const fmtHoras = (h) => (h === null || h === undefined ? '—' : h < 48 ? `${Math.round(h)} h` : `${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(h / 24)} dias`);
+const rota = (k) => esc(String(k ?? '').replace('-', ' → '));
+
+const state = { me: null, section: 'visao-geral' };
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    method: opts.method ?? 'GET',
+    headers: { 'content-type': 'application/json', 'x-radar': '1' },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+    credentials: 'same-origin',
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const e = new Error(data.error || `Erro ${res.status}`);
+    e.status = res.status;
+    throw e;
+  }
+  return data;
+}
+
+// ---------- entrada ----------
+
+function show(id) {
+  for (const x of ['entrada', 'sem-permissao', 'app']) $(`#${x}`).hidden = x !== id;
+}
+
+async function start() {
+  try {
+    state.me = await api('/api/admin/me');
+  } catch (e) {
+    if (e.status === 403) {
+      show('sem-permissao');
+      return;
+    }
+    show('entrada');
+    if (matchMedia('(pointer: fine)').matches) $('#entrada-senha').focus();
+    return;
+  }
+  $('#quem-email').textContent = state.me.via === 'access' ? state.me.email : 'Entrou com a senha';
+  if (state.me.via === 'senha') {
+    // sem o Access, "Sair" encerra a sessão da senha: é uma ação, então vira botão
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'link small';
+    btn.id = 'sair';
+    btn.textContent = 'Sair';
+    btn.addEventListener('click', async () => {
+      await api('/api/logout', { method: 'POST' }).catch(() => {});
+      location.reload();
+    });
+    $('#sair').replaceWith(btn);
+  }
+  $('#link-viagens').href = state.me.appReady ? 'https://app.raero.com.br/viagens/' : '/painel/';
+  show('app');
+  route();
+}
+
+$('#entrada-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const btn = ev.submitter;
+  btn.disabled = true;
+  $('#entrada-erro').textContent = '';
+  try {
+    await api('/api/login', { method: 'POST', body: { password: $('#entrada-senha').value } });
+    await start();
+  } catch (e) {
+    $('#entrada-erro').textContent = e.message;
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// ---------- navegação ----------
+
+const SECTIONS = {
+  'visao-geral': renderVisaoGeral,
+  fase0: renderFase0,
+  lista: renderLista,
+  cliques: renderCliques,
+  fontes: renderFontes,
+  agendador: renderAgendador,
+  auditoria: renderAuditoria,
+};
+
+function route() {
+  const id = location.hash.slice(1);
+  state.section = SECTIONS[id] ? id : 'visao-geral';
+  for (const a of document.querySelectorAll('#nav a')) {
+    if (a.getAttribute('href') === `#${state.section}`) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
+  const main = $('#conteudo');
+  main.innerHTML = '<p class="carregando">Carregando…</p>';
+  SECTIONS[state.section](main).then(() => posicionarMarcadores(main)).catch((e) => {
+    main.innerHTML = `<div class="aviso" role="alert">Não foi possível carregar esta seção agora (${esc(e.message)}). Recarregue a página para tentar de novo.</div>`;
+  });
+}
+window.addEventListener('hashchange', () => {
+  route();
+  $('#conteudo').focus({ preventScroll: true });
+});
+
+const cabeca = (titulo, frase) => `<header class="cabeca"><h1>${esc(titulo)}</h1>${frase ? `<p class="muted">${frase}</p>` : ''}</header>`;
+
+function estadoAgendador(s) {
+  if (s.minutesAgo === null) return '<span class="estado neutro">Ainda não rodou</span>';
+  if (s.healthy) return `<span class="estado ok">Funcionando</span> <span class="small muted">última batida há ${fmtInt(s.minutesAgo)} min</span>`;
+  return `<span class="estado ruim">Parado</span> <span class="small muted">sem rodar há ${fmtInt(s.minutesAgo)} min</span>`;
+}
+
+const ESTADO_FONTE = {
+  ok: ['ok', 'Funcionando'],
+  erro: ['atencao', 'Com erro'],
+  pausada: ['ruim', 'Pausada'],
+  sem_credencial: ['neutro', 'Sem credencial'],
+  desativada: ['neutro', 'Desligada'],
+  incompativel: ['neutro', 'Não se aplica'],
+  nunca_consultada: ['neutro', 'Ainda não consultada'],
+};
+const estadoFonte = (s) => {
+  const [cls, txt] = ESTADO_FONTE[s] ?? ['neutro', s];
+  return `<span class="estado ${cls}">${esc(txt)}</span>`;
+};
+
+// ---------- régua da Fase 0 ----------
+
+/** Posiciona os marcadores da régua (CSSOM: permitido pela CSP, diferente de style="" no HTML). */
+function posicionarMarcadores(root) {
+  root.querySelectorAll('.marcador[data-pos]').forEach((m) => {
+    m.style.left = `${m.dataset.pos}%`;
+  });
+  // tabelas largas rolam de lado no celular: a área precisa receber foco pelo teclado
+  root.querySelectorAll('.rolagem').forEach((el) => {
+    el.tabIndex = 0;
+    el.setAttribute('role', 'region');
+    el.setAttribute('aria-label', el.querySelector('caption')?.textContent || el.closest('section')?.querySelector('h2')?.textContent || 'Tabela');
+  });
+}
+
+function regua(thresholds, goal) {
+  const max = Math.max(0.4, ...thresholds.flatMap((t) => [t.closed.rate ?? 0, t.open.rate ?? 0]).map((r) => Math.ceil((r * 1.15) / 0.1) * 0.1));
+  const W = 1000;
+  const x = (r) => (Math.min(r, max) / max) * W;
+  const linhas = thresholds.map((t) => {
+    const fechado = t.closed.rate;
+    const aberto = t.open.rate;
+    const principal = fechado ?? aberto;
+    const desc = `Queda de ${t.pct}% ou mais: ${fechado !== null ? `${fmtPct(fechado)} com janelas fechadas` : 'sem janelas fechadas ainda'}; ${aberto !== null ? `${fmtPct(aberto)} parcial` : 'sem parcial'}; meta ${fmtPct(goal)}.`;
+    return `
+      <div class="regua-linha">
+        <span class="rotulo">Queda de ${t.pct}%</span>
+        <div class="trilha"><svg viewBox="0 -14 ${W} 44" preserveAspectRatio="none" role="img" aria-label="${esc(desc)}">
+          <title>${esc(desc)}</title>
+          <line class="trilho" x1="0" y1="10" x2="${W}" y2="10"/>
+          ${principal !== null ? `<line class="alcance" x1="0" y1="10" x2="${x(principal)}" y2="10"/>` : ''}
+          <line class="meta" x1="${x(goal)}" y1="-6" x2="${x(goal)}" y2="26"/>
+        </svg>
+        ${aberto !== null ? `<span class="marcador anel" data-pos="${(x(aberto) / W) * 100}" aria-hidden="true"></span>` : ''}
+        ${fechado !== null ? `<span class="marcador ponto" data-pos="${(x(fechado) / W) * 100}" aria-hidden="true"></span>` : ''}</div>
+        <span class="valor"><b>${fmtPct(principal)}</b><span class="small muted">${fechado !== null ? `${fmtInt(t.closed.activations)} ativações` : 'parcial'}</span></span>
+      </div>`;
+  });
+  return `
+    <div class="regua">${linhas.join('')}</div>
+    <div class="legenda-regua">
+      <span><i class="cheio"></i>Janelas fechadas (a data já partiu: número definitivo)</span>
+      <span><i class="vazio"></i>Parcial (datas que ainda não partiram)</span>
+      <span>Linha tracejada: meta de ${fmtPct(goal)}. A régua vai até ${fmtPct(max)}.</span>
+    </div>`;
+}
+
+function fraseFase0(thresholds) {
+  const t10 = thresholds.find((t) => t.pct === 10);
+  const t5 = thresholds.find((t) => t.pct === 5);
+  const usa = (t) => t && (t.closed.rate ?? t.open.rate) !== null;
+  const t = usa(t10) ? t10 : usa(t5) ? t5 : null;
+  if (!t) return 'Ainda não há medição suficiente: as rotas de medição precisam de alguns dias de coleta.';
+  const fechado = t.closed.rate !== null;
+  const r = fechado ? t.closed.rate : t.open.rate;
+  const n = Math.round(r * 100);
+  const base = `Em <b>${n} de cada 100</b> vezes, o menor preço caiu <b>${t.pct}% ou mais</b> depois que alguém começaria a acompanhar`;
+  return fechado ? `${base}.` : `${base}. <span class="muted">Número parcial: as datas medidas ainda não partiram.</span>`;
+}
+
+const VEREDITO = {
+  acima: '<span class="estado ok">Acima da meta</span>',
+  abaixo: '<span class="estado atencao">Abaixo da meta</span>',
+  sem_dados: '<span class="estado neutro">Amostra ainda pequena</span>',
+};
+
+// ---------- gráfico de barras ----------
+
+function barras(points, { label, fmtX }) {
+  const W = 600;
+  const H = 140;
+  const max = Math.max(1, ...points.map((p) => p.count));
+  const bw = W / points.length;
+  const gap = Math.min(6, bw * 0.25);
+  const rects = points
+    .map((p, i) => {
+      const h = (p.count / max) * (H - 20);
+      return `<rect class="barra" x="${i * bw + gap / 2}" y="${H - h}" width="${Math.max(1, bw - gap)}" height="${Math.max(h, p.count ? 2 : 0)}" rx="3"><title>${esc(fmtX(p.key))}: ${fmtInt(p.count)}</title></rect>`;
+    })
+    .join('');
+  const ticks = [0, Math.floor(points.length / 2), points.length - 1].map((i) => `<span>${esc(fmtX(points[i].key))}</span>`).join('');
+  const linhas = points.map((p) => `<tr><td>${esc(fmtX(p.key))}</td><td class="n">${fmtInt(p.count)}</td></tr>`).join('');
+  return `
+    <div class="barras">
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(label)}">
+        <line class="base" x1="0" y1="${H}" x2="${W}" y2="${H}"/>${rects}
+      </svg>
+      <div class="rotulos-x" aria-hidden="true">${ticks}</div>
+      <details class="tabela-equivalente"><summary>Ver em tabela</summary>
+        <div class="rolagem"><table><thead><tr><th>Período</th><th class="n">Quantidade</th></tr></thead><tbody>${linhas}</tbody></table></div>
+      </details>
+    </div>`;
+}
+
+// ---------- seções ----------
+
+async function renderVisaoGeral(main) {
+  const d = await api('/api/admin/visao-geral');
+  const sources = d.sources
+    .map((s) => `<tr><td>${esc(s.name)}</td><td>${estadoFonte(s.state)}</td></tr>`)
+    .join('');
+  main.innerHTML = `
+    ${cabeca('Visão geral', 'A medição da Fase 0 e a saúde da operação, num lugar só.')}
+    <section class="superficie" aria-labelledby="t-portao">
+      <h2 id="t-portao" class="small muted">Taxa de resultado da Fase 0</h2>
+      <p class="regua-frase">${fraseFase0(d.thresholds)}</p>
+      ${regua(d.thresholds, d.goal)}
+      <p class="small muted vereditos">
+        ${d.thresholds.map((t) => `Queda de ${t.pct}%: ${VEREDITO[t.verdict]}`).join(' ')}
+      </p>
+    </section>
+    <section class="secao" aria-labelledby="t-num">
+      <h2 id="t-num">Números</h2>
+      <div class="numeros">
+        <div class="numero"><b>${fmtInt(d.waitlist.total)}</b><span>na lista de espera (${fmtInt(d.waitlist.last7d)} nos últimos 7 dias)</span></div>
+        <div class="numero"><b>${fmtInt(d.clicks.last30d)}</b><span>cliques em ofertas nos últimos 30 dias</span></div>
+        <div class="numero"><b>${fmtHoras(d.drops.medianHours)}</b><span>duração típica de um preço que caiu (mediana de ${fmtInt(d.drops.count)})</span></div>
+        <div class="numero"><b>${fmtInt(d.observations)}</b><span>mudanças de preço registradas${d.since ? ` desde ${fmtData(d.since)}` : ''}</span></div>
+      </div>
+    </section>
+    <section class="secao" aria-labelledby="t-op">
+      <h2 id="t-op">Operação</h2>
+      <div class="superficie">
+        <p>Agendador: ${estadoAgendador(d.scheduler)}</p>
+        <div class="rolagem"><table><caption>Fontes de preço</caption><thead><tr><th>Fonte</th><th>Situação</th></tr></thead><tbody>${sources}</tbody></table></div>
+      </div>
+    </section>`;
+}
+
+async function renderFase0(main) {
+  const d = await api('/api/admin/fase0');
+  const rows = d.routes
+    .map(
+      (r) => `<tr>
+        <th scope="row">${rota(r.route)}</th>
+        <td class="n">${fmtInt(r.dates)}</td>
+        <td class="n">${fmtInt(r.points)}</td>
+        <td class="n">${fmtPct(r.rate5.closed.rate ?? r.rate5.open.rate)}${r.rate5.closed.rate === null && r.rate5.open.rate !== null ? ' <span class="small muted">parcial</span>' : ''}</td>
+        <td class="n">${fmtPct(r.rate10.closed.rate ?? r.rate10.open.rate)}${r.rate10.closed.rate === null && r.rate10.open.rate !== null ? ' <span class="small muted">parcial</span>' : ''}</td>
+        <td class="n">${fmtHoras(r.dropMedianHours)}</td>
+        <td class="n">${fmtBrl(r.currentMinPerPax)}</td>
+        <td class="n">${fmtDataHora(r.lastObservedAt)}</td>
+      </tr>`,
+    )
+    .join('');
+  const t = (pct) => d.thresholds.find((x) => x.pct === pct);
+  const det = (x) => `${fmtInt(x.closed.results)} de ${fmtInt(x.closed.activations)} (fechadas) e ${fmtInt(x.open.results)} de ${fmtInt(x.open.activations)} (parcial)`;
+  main.innerHTML = `
+    ${cabeca('Fase 0', 'Simula alguém começando a acompanhar cada rota e data, em cada dia medido, e conta se o menor preço caiu depois disso e antes da partida. Fonte: preços em cache da Travelpayouts (indicativos).')}
+    <section class="superficie">
+      <p class="regua-frase">${fraseFase0(d.thresholds)}</p>
+      ${regua(d.thresholds, d.goal)}
+    </section>
+    <section class="secao">
+      <h2>Como o número é feito</h2>
+      <div class="numeros">
+        <div class="numero"><b>${fmtInt(d.series)}</b><span>combinações de rota e data</span></div>
+        <div class="numero"><b>${fmtInt(d.observations)}</b><span>mudanças de preço registradas</span></div>
+        <div class="numero"><b>${fmtHoras(d.drops.medianHours)}</b><span>duração típica de uma queda (${fmtInt(d.drops.ongoing)} ainda valendo)</span></div>
+      </div>
+      <p class="small muted secao-nota">Queda de 5%: ${det(t(5))}. Queda de 10%: ${det(t(10))}. Sem veredito enquanto houver menos de 30 ativações com a data já partida.</p>
+    </section>
+    <section class="secao">
+      <h2>Por rota</h2>
+      <div class="superficie rolagem">
+        <table>
+          <caption>Preço por pessoa, 1 adulto, ida. Taxas com janelas fechadas quando existem; senão, parciais.</caption>
+          <thead><tr><th>Rota</th><th class="n">Datas</th><th class="n">Mudanças</th><th class="n">Caiu 5%</th><th class="n">Caiu 10%</th><th class="n">Duração da queda</th><th class="n">Menor preço agora</th><th class="n">Última coleta</th></tr></thead>
+          <tbody>${rows || '<tr><td colspan="8" class="vazio-txt">Nenhuma rota medida ainda.</td></tr>'}</tbody>
+        </table>
+      </div>
+    </section>`;
+}
+
+async function renderLista(main) {
+  const d = await api('/api/admin/lista');
+  const rotas = d.topRoutes.map((r) => `<tr><td>${esc(r.route)}</td><td class="n">${fmtInt(r.count)}</td></tr>`).join('');
+  const recentes = d.recent
+    .map((r) => `<tr><td>${esc(r.email)}</td><td>${esc(r.route ?? '—')}</td><td class="n">${fmtDataHora(r.createdAt)}</td><td class="small muted">${esc(r.consentVersion ?? '—')}</td></tr>`)
+    .join('');
+  main.innerHTML = `
+    ${cabeca('Lista de espera', 'Quem pediu para ser avisado quando abrir a vaga, pela página raero.com.br.')}
+    <div class="numeros">
+      <div class="numero"><b>${fmtInt(d.total)}</b><span>pessoas na lista</span></div>
+      <div class="numero"><b>${fmtInt(d.last7d)}</b><span>entraram nos últimos 7 dias</span></div>
+      <div class="numero"><b>${fmtInt(d.withRoute)}</b><span>disseram qual rota querem</span></div>
+    </div>
+    <section class="secao">
+      <h2>Entradas por semana</h2>
+      <div class="superficie">${barras(d.weeks.map((w) => ({ key: w.week, count: w.count })), { label: 'Entradas na lista de espera por semana, últimas 12 semanas', fmtX: (k) => `sem. de ${fmtData(k)}` })}</div>
+    </section>
+    <section class="secao">
+      <h2>Rotas mais pedidas</h2>
+      <div class="superficie rolagem"><table><caption>Como as pessoas escreveram (texto livre, em minúsculas).</caption><thead><tr><th>Rota</th><th class="n">Pedidos</th></tr></thead><tbody>${rotas || '<tr><td colspan="2" class="vazio-txt">Ninguém informou rota ainda.</td></tr>'}</tbody></table></div>
+    </section>
+    <section class="secao">
+      <h2>Entradas recentes</h2>
+      <div class="superficie rolagem"><table><caption>E-mails mascarados. A versão mostra qual texto de consentimento a pessoa aceitou.</caption><thead><tr><th>E-mail</th><th>Rota</th><th class="n">Quando</th><th>Consentimento</th></tr></thead><tbody>${recentes || '<tr><td colspan="4" class="vazio-txt">Lista vazia.</td></tr>'}</tbody></table></div>
+    </section>`;
+}
+
+const PAGINA = { ofertas: 'Ofertas', alertas: 'Alertas', painel: 'Painel', outro: 'Outro' };
+
+async function renderCliques(main) {
+  const d = await api('/api/admin/cliques');
+  const fontes = d.bySource.map((r) => `<tr><td>${esc(r.source)}</td><td class="n">${fmtInt(r.n)}</td><td class="n">${fmtInt(r.with_sub)}</td></tr>`).join('');
+  const paginas = d.byPage.map((r) => `<tr><td>${esc(PAGINA[r.from_page] ?? r.from_page)}</td><td class="n">${fmtInt(r.n)}</td></tr>`).join('');
+  const ofertas = d.topOffers
+    .map((r) => `<tr><td>${esc(r.sub_id ?? '—')}</td><td>${r.origin ? `${esc(r.origin)} → ${esc(r.destination)}` : '—'}</td><td>${fmtData(r.depart_date)}</td><td>${esc(r.source ?? '—')}</td><td class="n">${fmtInt(r.n)}</td></tr>`)
+    .join('');
+  main.innerHTML = `
+    ${cabeca('Cliques', 'Toques em "Abrir oferta". O SubID é o que aparece nas estatísticas da Travelpayouts para ligar a venda à oferta.')}
+    <div class="numeros">
+      <div class="numero"><b>${fmtInt(d.last30d)}</b><span>cliques nos últimos 30 dias</span></div>
+      <div class="numero"><b>${fmtInt(d.total)}</b><span>cliques desde o início</span></div>
+    </div>
+    <section class="secao">
+      <h2>Por dia</h2>
+      <div class="superficie">${barras(d.days.map((x) => ({ key: x.day, count: x.count })), { label: 'Cliques em ofertas por dia, últimos 30 dias', fmtX: fmtData })}</div>
+    </section>
+    <section class="secao">
+      <h2>De onde vieram</h2>
+      <div class="superficie rolagem"><table><caption>Últimos 30 dias, por fonte do preço</caption><thead><tr><th>Fonte</th><th class="n">Cliques</th><th class="n">Com SubID</th></tr></thead><tbody>${fontes || '<tr><td colspan="3" class="vazio-txt">Nenhum clique nos últimos 30 dias.</td></tr>'}</tbody></table></div>
+      <div class="superficie rolagem"><table><caption>Últimos 30 dias, por tela</caption><thead><tr><th>Tela</th><th class="n">Cliques</th></tr></thead><tbody>${paginas || '<tr><td colspan="2" class="vazio-txt">—</td></tr>'}</tbody></table></div>
+    </section>
+    <section class="secao">
+      <h2>Ofertas mais clicadas</h2>
+      <div class="superficie rolagem"><table><caption>${esc(d.note)}</caption><thead><tr><th>SubID</th><th>Rota</th><th>Partida</th><th>Fonte</th><th class="n">Cliques</th></tr></thead><tbody>${ofertas || '<tr><td colspan="5" class="vazio-txt">Nenhum clique nos últimos 30 dias.</td></tr>'}</tbody></table></div>
+    </section>`;
+}
+
+async function renderFontes(main) {
+  const d = await api('/api/admin/fontes');
+  const dono = state.me?.role === 'dono';
+  const linhas = d.sources
+    .map((s) => {
+      const l = s.limits;
+      const uso = l ? `${fmtInt(s.usage.hour)}/${fmtInt(l.maxPerHour)} na hora, ${fmtInt(s.usage.day)}/${fmtInt(l.maxPerDay)} no dia e ${fmtInt(s.usage.month)}/${fmtInt(l.maxPerMonth)} no mês` : '—';
+      const acoes =
+        dono && (s.state === 'pausada' || s.state === 'erro')
+          ? `<button class="btn pequeno" data-reativar="${esc(s.id)}">Reativar</button>`
+          : dono && s.configured && s.id === 'serpapi'
+            ? `<button class="btn pequeno" data-recalibrar="${esc(s.id)}">Refazer calibração</button>`
+            : '';
+      return `
+        <section class="superficie">
+          <h2 class="fonte-titulo">${esc(s.name)} ${estadoFonte(s.state)}</h2>
+          <p class="small muted">${esc(s.description)}</p>
+          <div class="numeros secao-nota">
+            <div class="numero"><b>${s.effectiveIntervalMinutes >= 60 ? `${fmtInt(Math.round(s.effectiveIntervalMinutes / 60))} h` : `${fmtInt(s.effectiveIntervalMinutes)} min`}</b><span>intervalo real entre consultas iguais</span></div>
+            <div class="numero"><b>${fmtDataHora(s.lastSuccessAt)}</b><span>última consulta que deu certo</span></div>
+          </div>
+          <p class="small">Consumo: ${uso}</p>
+          ${s.lastError ? `<p class="small">Último erro: ${esc(s.lastError)}${s.failures ? ` (${fmtInt(s.failures)} seguidos)` : ''}</p>` : ''}
+          ${s.circuitOpenUntil ? `<p class="small">Pausada até ${fmtDataHora(s.circuitOpenUntil)}.</p>` : ''}
+          ${acoes ? `<p class="secao-nota">${acoes}</p>` : ''}
+        </section>`;
+    })
+    .join('');
+  main.innerHTML = `${cabeca('Fontes e cotas', 'Cada fonte é independente: a falha de uma não para as outras. Os limites por hora, dia e mês param as consultas antes da cota da fonte.')}${linhas}`;
+  main.querySelectorAll('[data-reativar],[data-recalibrar]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      b.disabled = true;
+      try {
+        await api('/api/admin/fontes/reativar', { method: 'POST', body: { source: b.dataset.reativar ?? b.dataset.recalibrar, recalibrate: Boolean(b.dataset.recalibrar) } });
+        route();
+      } catch (e) {
+        b.disabled = false;
+        b.insertAdjacentHTML('afterend', ` <span class="erro" role="alert">${esc(e.message)}</span>`);
+      }
+    }),
+  );
+}
+
+const STATUS_RODADA = { ok: ['ok', 'Ok'], partial: ['atencao', 'Parcial'], error: ['ruim', 'Erro'], skipped: ['neutro', 'Pulou'], locked: ['neutro', 'Ocupado'], running: ['neutro', 'Rodando'] };
+
+async function renderAgendador(main) {
+  const d = await api('/api/admin/agendador');
+  const dia = d.last24h.map((r) => `${fmtInt(r.n)} ${esc((STATUS_RODADA[r.status] ?? [0, r.status])[1].toLowerCase())}`).join(', ');
+  const runs = d.runs
+    .map((r) => {
+      const [cls, txt] = STATUS_RODADA[r.status] ?? ['neutro', r.status];
+      return `<tr><td class="n">${fmtDataHora(r.started_at)}</td><td>${r.trigger === 'cron' ? 'Automática' : 'Manual'}</td><td><span class="estado ${cls}">${esc(txt)}</span></td><td class="n">${fmtInt(r.tasks_run)}</td><td class="n">${fmtInt(r.offers_upserted)}</td><td class="n">${fmtInt(r.alerts_created)}</td><td class="small">${esc(r.message ?? '')}</td></tr>`;
+    })
+    .join('');
+  main.innerHTML = `
+    ${cabeca('Agendador', 'A cada 5 minutos o agendador decide quais consultas estão vencidas, respeitando cache, cotas e pausas das fontes.')}
+    <section class="superficie">
+      <p>${estadoAgendador(d)}</p>
+      <p class="small muted secao-nota">Últimas 24 horas: ${dia || 'nenhuma rodada registrada'}.</p>
+    </section>
+    <section class="secao">
+      <h2>Últimas rodadas</h2>
+      <div class="superficie rolagem"><table><thead><tr><th class="n">Início</th><th>Tipo</th><th>Resultado</th><th class="n">Consultas</th><th class="n">Ofertas</th><th class="n">Alertas</th><th>Mensagem</th></tr></thead><tbody>${runs || '<tr><td colspan="7" class="vazio-txt">Nenhuma rodada ainda.</td></tr>'}</tbody></table></div>
+    </section>`;
+}
+
+async function renderAuditoria(main) {
+  const d = await api('/api/admin/auditoria');
+  const rows = d.entries
+    .map((e) => `<tr><td class="n">${fmtDataHora(e.at)}</td><td>${esc(e.actor)}</td><td>${esc(e.action)}</td><td>${esc(e.target ?? '')}</td><td class="small">${esc(e.detail ?? '')}</td></tr>`)
+    .join('');
+  main.innerHTML = `
+    ${cabeca('Auditoria', 'Quem fez o quê no painel e no admin. Guardado por 1 ano, sem IP e sem senha.')}
+    <div class="superficie rolagem"><table><caption>As 200 ações mais recentes</caption><thead><tr><th class="n">Quando</th><th>Quem</th><th>Ação</th><th>Alvo</th><th>Detalhe</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="vazio-txt">Nada registrado ainda.</td></tr>'}</tbody></table></div>`;
+}
+
+start();

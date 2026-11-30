@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Raero — admin</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/fonts.css">
+  <link rel="preload" href="/fonts/nunito-sans-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/admin/admin.css">
+  <meta name="theme-color" content="#F7F8F6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101A17" media="(prefers-color-scheme: dark)">
+</head>
+<body>
+  <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+
+  <!-- entrada (só enquanto o Cloudflare Access não estiver configurado no Worker) -->
+  <main id="entrada" class="entrada" hidden>
+    <div class="entrada-in">
+      <picture><source srcset="/brand/raero-logo-dark.svg" media="(prefers-color-scheme: dark)"><img src="/brand/raero-logo.svg" alt="Raero" class="entrada-logo" width="178" height="48"></picture>
+      <h1>Admin do Raero</h1>
+      <p class="muted">Medição da Fase 0, lista de espera, fontes de preço e a saúde do agendador.</p>
+      <form id="entrada-form" class="entrada-form">
+        <label for="entrada-senha">Senha do painel</label>
+        <input type="password" id="entrada-senha" name="password" autocomplete="current-password" required>
+        <button class="btn primario" type="submit">Entrar</button>
+        <p id="entrada-erro" class="erro" role="alert"></p>
+      </form>
+      <p class="small muted">Esta senha é provisória. Quando o login de segurança da Cloudflare estiver ligado aqui, a entrada passa a ser só pelo código enviado ao seu e-mail.</p>
+    </div>
+    <img src="/brand/raero-symbol.svg" alt="" class="entrada-simbolo" width="420" height="420">
+  </main>
+
+  <div id="sem-permissao" class="entrada" hidden>
+    <div class="entrada-in">
+      <picture><source srcset="/brand/raero-logo-dark.svg" media="(prefers-color-scheme: dark)"><img src="/brand/raero-logo.svg" alt="Raero" class="entrada-logo" width="178" height="48"></picture>
+      <h1>Este e-mail não tem acesso ao admin.</h1>
+      <p>Você entrou como <strong id="sem-permissao-email"></strong>. Se for o e-mail errado, saia e entre com outro.</p>
+      <p><a class="btn" href="/cdn-cgi/access/logout">Sair e trocar de e-mail</a></p>
+    </div>
+  </div>
+
+  <div id="app" class="app" hidden>
+    <aside class="lateral">
+      <a class="marca" href="#visao-geral"><picture><source srcset="/brand/raero-logo-dark.svg" media="(prefers-color-scheme: dark)"><img src="/brand/raero-logo.svg" alt="Raero" width="119" height="32"></picture><span class="marca-sub" translate="no">admin</span></a>
+      <nav aria-label="Seções do admin" class="nav" id="nav">
+        <a href="#visao-geral">Visão geral</a>
+        <a href="#fase0">Fase 0</a>
+        <a href="#lista">Lista de espera</a>
+        <a href="#cliques">Cliques</a>
+        <a href="#fontes">Fontes e cotas</a>
+        <a href="#agendador">Agendador</a>
+        <a href="#auditoria">Auditoria</a>
+      </nav>
+      <div class="quem">
+        <a id="link-viagens" class="small" href="/painel/">Minhas viagens</a>
+        <span id="quem-email" class="small muted"></span>
+        <a id="sair" class="small" href="/cdn-cgi/access/logout">Sair</a>
+      </div>
+    </aside>
+    <main id="conteudo" class="conteudo" tabindex="-1" aria-live="polite"></main>
+  </div>
+
+  <script src="/admin/admin.js"></script>
+</body>
+</html>

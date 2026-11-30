@@ -2,7 +2,7 @@
 
 Uma entrada por etapa publicada: o que entrou no ar, como testar, o que vem depois.
 
-## Etapa 1 — pronta na branch `alfa-1`, ainda NÃO publicada (30/11/2026)
+## Etapa 1 — na main desde 30/11/2026; publicação esperando o secret do GitHub
 
 **O que muda quando for publicada**
 - workers.dev mostra só o site público; `/painel` ali leva para admin.raero.com.br; links antigos de "Abrir oferta" continuam funcionando.
@@ -18,3 +18,22 @@ Uma entrada por etapa publicada: o que entrou no ar, como testar, o que vem depo
 4. Cadastrar um e-mail de teste na lista de espera em raero.com.br: deve dar certo.
 
 **Próximo:** etapa 2 (admin novo, só operação).
+
+**Correção antes de publicar (30/11):** o runtime do Workers recusava iniciar porque o arquivo principal exportava constantes de texto (`ADMIN_HOST`). O roteamento foi para `src/router.ts`; um teste impede que volte. `npm run dev` agora usa `--local-upstream`, porque sem isso o Worker local se via como raero.com.br.
+
+## Etapa 2 — pronta na branch `alfa-2`; vai para a main depois que a etapa 1 estiver no ar
+
+**O que muda**
+- admin.raero.com.br abre o **admin novo** (`/admin/`): Visão geral, Fase 0, Lista de espera, Cliques, Fontes e cotas, Agendador e Auditoria. Só leitura, exceto reativar uma fonte (só o papel dono, registrado na auditoria).
+- A régua da Fase 0 mostra a taxa de resultado (quedas de 5% e de 10%) contra a meta de 15%, separando número definitivo (data já partiu) de parcial. Sem veredito com menos de 30 ativações fechadas.
+- Lista de espera com e-mails mascarados, semanas e rotas pedidas; cliques por dia, fonte, tela e SubID.
+- Entrada: enquanto o Access não estiver configurado no Worker, uma tela de entrada com a marca pede a senha; depois, o login é só o do Access, e "Sair" usa o logout do Access.
+- O painel antigo continua em admin.raero.com.br/painel/ ("Minhas viagens" no menu). Quando `ACCESS_AUD_APP` existir, ele passa sozinho para app.raero.com.br/viagens/.
+- Migration 0006: `admin_users` (papéis dono e leitura).
+
+**Verificação feita:** 84 testes; Worker rodando localmente com dados sintéticos; capturas no computador e no celular, claro e escuro; axe-core 4.13.0 (versão do script do repositório) sem violações em todas as telas; checklist `web-design-guidelines`.
+
+**Como testar depois de publicar**
+1. Abrir https://admin.raero.com.br/: deve abrir o admin novo (entrar com a senha, até o Access ser ligado no Worker).
+2. Visão geral: conferir a régua e os números da lista de espera.
+3. Menu → Minhas viagens: deve abrir o painel antigo, com as viagens.

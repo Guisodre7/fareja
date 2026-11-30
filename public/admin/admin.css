@@ -1,0 +1,183 @@
+/* Raero — admin. Tokens do DESIGN.md; desenho em docs/arquitetura/design-admin.md */
+:root {
+  --bg: #f7f8f6;
+  --panel: #ffffff;
+  --panel-2: #e8eeea;
+  --text: #172722;
+  --muted: #52635c;
+  --line: #dce4df;
+  --field: #7a8981;
+  --accent: #176b57;
+  --accent-ink: #ffffff;
+  --rare: #145c3d;
+  --ok: #145c3d;
+  --ok-bg: #e3f3ea;
+  --warn: #805400;
+  --warn-bg: #fff1cc;
+  --bad: #a52828;
+  --bad-bg: #fce8e6;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101a17;
+    --panel: #182520;
+    --panel-2: #22332b;
+    --text: #f1f5f2;
+    --muted: #b2c1b9;
+    --line: #34463e;
+    --field: #71857a;
+    --accent: #48b99a;
+    --accent-ink: #101a17;
+    --rare: #9be3b6;
+    --ok: #9be3b6;
+    --ok-bg: #193b2d;
+    --warn: #ffd27a;
+    --warn-bg: #3b2d12;
+    --bad: #ffaaa3;
+    --bad-bg: #44201f;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--text); font: 15px/1.5 "Nunito Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+a { color: var(--accent); }
+h1, h2, h3 { margin: 0; line-height: 1.2; text-wrap: balance; }
+html { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.link { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; text-align: left; }
+h1 { font-size: 28px; font-weight: 800; letter-spacing: -.01em; }
+h2 { font-size: 21px; font-weight: 700; }
+h3 { font-size: 17px; font-weight: 700; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.num, table { font-variant-numeric: tabular-nums; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.skip { position: absolute; left: -999px; top: 8px; background: var(--panel); padding: 8px 12px; border-radius: 8px; z-index: 20; }
+.skip:focus { left: 8px; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--field); background: var(--panel); color: var(--text); font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+.btn:hover { background: var(--panel-2); }
+.btn.primario { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primario:hover { filter: brightness(1.06); }
+.btn.pequeno { min-height: 36px; padding: 0 12px; font-size: 13px; }
+.btn[disabled] { opacity: .6; cursor: progress; }
+
+/* ---------- entrada ---------- */
+.entrada { min-height: 100vh; display: grid; place-items: center; padding: 48px 16px; position: relative; overflow: hidden; }
+.entrada-in { width: 100%; max-width: 400px; display: grid; gap: 16px; position: relative; z-index: 1; }
+.entrada-logo { height: 48px; width: auto; margin-bottom: 16px; }
+.entrada h1 { font-size: 28px; }
+.entrada-form { display: grid; gap: 8px; margin-top: 8px; padding: 24px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.entrada-form label { font-weight: 600; }
+.entrada-form input { min-height: 48px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--field); background: var(--panel); color: var(--text); font: inherit; font-size: 17px; }
+.entrada-form .btn { margin-top: 8px; }
+.erro { color: var(--bad); font-size: 13px; min-height: 1.5em; }
+.entrada-simbolo { position: absolute; right: -90px; bottom: -110px; width: 420px; height: 420px; opacity: .07; pointer-events: none; }
+
+/* ---------- estrutura ---------- */
+.app { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+.lateral { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 32px; padding: 24px 16px; border-right: 1px solid var(--line); background: var(--panel); }
+.marca { display: flex; align-items: flex-end; gap: 8px; text-decoration: none; padding: 0 8px; }
+.marca img { height: 32px; width: auto; display: block; }
+.marca-sub { color: var(--muted); font-weight: 600; font-size: 13px; padding-bottom: 2px; }
+.nav { display: flex; flex-direction: column; gap: 2px; }
+.nav a { padding: 10px 12px; border-radius: 10px; color: var(--text); text-decoration: none; font-weight: 600; }
+.nav a:hover { background: var(--panel-2); }
+.nav a[aria-current="page"] { background: var(--ok-bg); color: var(--accent); }
+.quem { margin-top: auto; display: grid; gap: 6px; padding: 0 12px; overflow-wrap: anywhere; }
+.conteudo { padding: 40px 48px 64px; max-width: 1136px; width: 100%; }
+.conteudo:focus { outline: none; }
+
+.cabeca { display: grid; gap: 8px; margin-bottom: 32px; max-width: 72ch; }
+.secao { margin-top: 40px; }
+.secao > h2 { margin-bottom: 16px; }
+.superficie { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 24px; }
+.superficie + .superficie { margin-top: 16px; }
+.aviso { padding: 14px 16px; border-radius: 10px; background: var(--warn-bg); color: var(--warn); }
+.carregando { color: var(--muted); padding: 24px 0; }
+
+/* números em linha: sem um cartão por número */
+.numeros { display: flex; flex-wrap: wrap; gap: 24px 48px; }
+.numero { display: grid; gap: 2px; min-width: 120px; }
+.numero b { font-size: 28px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.numero span { color: var(--muted); font-size: 13px; }
+
+/* estado: sempre com palavra */
+.estado { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.estado::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.estado.ok { background: var(--ok-bg); color: var(--ok); }
+.estado.atencao { background: var(--warn-bg); color: var(--warn); }
+.estado.ruim { background: var(--bad-bg); color: var(--bad); }
+.estado.neutro { background: var(--panel-2); color: var(--muted); }
+
+/* ---------- régua da Fase 0 (o elemento memorável) ---------- */
+.regua-frase { font-size: 21px; line-height: 1.35; max-width: 60ch; }
+.regua-frase b { font-weight: 800; }
+.regua { margin-top: 24px; display: grid; gap: 20px; }
+.regua-linha { display: grid; grid-template-columns: 112px minmax(0, 1fr) 132px; gap: 16px; align-items: center; }
+.regua-linha .rotulo { font-weight: 700; }
+.regua-linha .valor { text-align: right; }
+.regua-linha .valor b { font-size: 21px; font-weight: 800; display: block; }
+.regua .trilha { position: relative; }
+.regua svg { width: 100%; height: 44px; overflow: visible; display: block; }
+.regua .marcador { position: absolute; top: 24px; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; }
+.regua .marcador.ponto { background: var(--rare); box-shadow: 0 0 0 3px var(--panel); }
+.regua .marcador.anel { width: 18px; height: 18px; margin: -9px 0 0 -9px; background: var(--panel); border: 3px solid var(--rare); }
+.regua .trilho { stroke: var(--line); stroke-width: 6; stroke-linecap: round; }
+.regua .alcance { stroke: var(--accent); stroke-width: 6; stroke-linecap: round; opacity: .35; }
+.regua .meta { stroke: var(--text); stroke-width: 2; stroke-dasharray: 3 3; }
+.regua .meta-txt, .regua .eixo { fill: var(--muted); font-size: 12px; }
+.legenda-regua { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 16px; color: var(--muted); font-size: 13px; }
+.legenda-regua i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.legenda-regua .cheio { background: var(--rare); }
+.legenda-regua .vazio { border: 3px solid var(--rare); }
+
+/* ---------- gráfico de barras (uma série) ---------- */
+.barras svg { width: 100%; height: 140px; display: block; }
+.barras .barra { fill: var(--accent); }
+.barras .barra:hover { opacity: .8; }
+.barras .base { stroke: var(--line); stroke-width: 1; }
+.barras .eixo { fill: var(--muted); font-size: 11px; }
+details.tabela-equivalente { margin-top: 12px; }
+details.tabela-equivalente summary { cursor: pointer; color: var(--accent); font-size: 13px; font-weight: 600; }
+
+/* ---------- tabelas ---------- */
+.rolagem { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+caption { text-align: left; color: var(--muted); font-size: 13px; padding-bottom: 8px; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+td.n, th.n { text-align: right; white-space: nowrap; }
+tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
+tbody th[scope="row"] { font-size: 15px; font-weight: 600; color: var(--text); }
+.vazio-txt { color: var(--muted); padding: 8px 0; }
+
+/* ---------- celular ---------- */
+@media (max-width: 860px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .lateral { position: sticky; top: 0; z-index: 5; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 16px 0; border-right: 0; border-bottom: 1px solid var(--line); }
+  .marca { padding: 0; margin-right: auto; }
+  .quem { order: 2; margin-top: 0; padding: 0; grid-auto-flow: column; gap: 12px; align-items: center; }
+  #quem-email { display: none; }
+  .nav { order: 3; flex: 1 0 100%; flex-direction: row; overflow-x: auto; gap: 4px; margin: 0 -16px; padding: 4px 16px 8px; scrollbar-width: none; }
+  .nav a { white-space: nowrap; padding: 8px 12px; }
+  .conteudo { padding: 24px 16px 48px; }
+  h1 { font-size: 24px; }
+  .regua-frase { font-size: 17px; }
+  .regua-linha { grid-template-columns: minmax(0, 1fr) auto; }
+  .regua-linha .trilha { grid-column: 1 / -1; grid-row: 2; }
+  .regua-linha .valor b { font-size: 17px; }
+  .superficie { padding: 16px; }
+  .numeros { gap: 16px 32px; }
+  .numero b { font-size: 24px; }
+}
+.vereditos { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 20px; }
+.secao-nota { margin-top: 12px; }
+.superficie .fonte-titulo { font-size: 17px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 6px; }
+.superficie table caption { padding-top: 16px; }
+@media (min-width: 861px) { .lateral { min-height: 100vh; } }
+.barras .rotulos-x { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-top: 6px; }

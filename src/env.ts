@@ -22,4 +22,6 @@ export interface Env {
   ACCESS_AUD_ADMIN?: string;
   /** AUD da aplicação do Access em app.raero.com.br. Sem ele, app.raero.com.br fica fechado. */
   ACCESS_AUD_APP?: string;
+  /** E-mail do dono (não é segredo). Na primeira entrada pelo Access, vira o papel "dono" em admin_users. */
+  ADMIN_OWNER_EMAIL?: string;
 }
