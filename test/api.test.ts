@@ -164,6 +164,9 @@ describe('endereços (site público x painel)', () => {
   it('admin abre direto no painel e serve os arquivos dele; workers.dev continua igual', async () => {
     expect((await go('https://admin.raero.com.br/')).headers.get('location')).toBe('https://admin.raero.com.br/painel/');
     expect(await (await go('https://admin.raero.com.br/app.js')).text()).toBe('asset');
+    expect(await (await go('https://admin.raero.com.br/brand/raero-logo.svg')).text()).toBe('asset');
+    expect(await (await go('https://admin.raero.com.br/fonts/nunito-sans-latin-800-normal.woff2')).text()).toBe('asset');
+    expect((await go('https://admin.raero.com.br/privacidade')).headers.get('location')).toBe('https://admin.raero.com.br/painel/');
     expect(await (await go('https://admin.raero.com.br/painel/')).text()).toBe('asset');
     expect(await (await go('https://radar-aereo.radar-aereo.workers.dev/painel/')).text()).toBe('asset');
   });

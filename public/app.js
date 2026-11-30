@@ -52,7 +52,13 @@ async function api(path, opts = {}) {
   });
   let data = null;
   try { data = await res.json(); } catch { data = null; }
-  if (res.status === 401 && path !== '/api/login') { showLogin(); throw new Error('Sessão expirada'); }
+  if (res.status === 401 && path !== '/api/login') {
+    // na abertura (/api/session) é só "ainda não entrou"; no meio do uso, a sessão expirou de fato
+    const e = new Error('Sua sessão expirou. Entre de novo.');
+    e.status = 401;
+    showLogin(path === '/api/session' ? '' : e.message);
+    throw e;
+  }
   if (!res.ok) {
     const e = new Error((data && data.error) || `Erro ${res.status}`);
     e.details = data && data.details;

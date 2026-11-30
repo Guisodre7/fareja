@@ -23,7 +23,8 @@ export const ADMIN_HOST = 'admin.raero.com.br';
 function hostRedirect(url: URL): Response | null {
   if (url.hostname === 'www.raero.com.br') return Response.redirect(`https://raero.com.br${url.pathname}${url.search}`, 301);
   if (PUBLIC_HOSTS.includes(url.hostname) && url.pathname.startsWith('/painel')) return Response.redirect(`https://${ADMIN_HOST}/painel/`, 302);
-  if (url.hostname === ADMIN_HOST && !url.pathname.startsWith('/painel') && !url.pathname.startsWith('/api/') && !/\.(js|css|png|webmanifest)$/.test(url.pathname)) {
+  // no admin, só páginas (caminho sem extensão, como / ou /privacidade) vão para o painel; arquivos (logo, fonte, ícone) passam
+  if (url.hostname === ADMIN_HOST && !url.pathname.startsWith('/painel') && !url.pathname.startsWith('/api/') && !/\.[a-z0-9]+$/i.test(url.pathname)) {
     return Response.redirect(`https://${ADMIN_HOST}/painel/`, 302);
   }
   return null;
