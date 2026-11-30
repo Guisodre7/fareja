@@ -28,4 +28,6 @@ export interface Env {
   BREVO_API_KEY?: string;
   /** Remetente dos e-mails (não é segredo). Padrão: avisos@raero.com.br (precisa ser remetente verificado na Brevo). */
   EMAIL_FROM?: string;
+  /** "1" só no ambiente de staging: o workers.dev serve tudo (admin, app e painel), com dados de teste. */
+  STAGING?: string;
 }

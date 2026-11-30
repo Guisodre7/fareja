@@ -62,7 +62,7 @@ Uma entrada por etapa publicada: o que entrou no ar, como testar, o que vem depo
 3. Abra o link, marque a primeira caixa e crie a conta: deve abrir "Minha conta".
 4. Saia, entre de novo pelo código, baixe os dados e, por fim, exclua a conta.
 
-## Etapa 4 — viagens por pessoa e consultas compartilhadas (30/11/2026)
+## Etapa 4 — viagens por pessoa e consultas compartilhadas: NO AR desde 30/11/2026, ~03:08 UTC
 
 **O que muda**
 - **Minha conta → Suas viagens:** a pessoa escolhe de onde sai e para onde vai (cidades, não códigos), o mês, opcionalmente uma faixa de dias, adultos, crianças e bebês no colo, "só voo direto" e um valor máximo por pessoa. Até 3 viagens ativas (pausar, retomar, apagar).
@@ -79,3 +79,21 @@ Uma entrada por etapa publicada: o que entrou no ar, como testar, o que vem depo
 **Verificação:** 103 testes (inclui: duas pessoas na mesma rota = uma consulta; aviso só para o dono; push do painel não vaza para usuários); telas no celular e no computador com axe-core sem violações.
 
 **Como testar depois de publicar:** com uma conta de teste, cadastre uma viagem; em até uma hora (com o token da Travelpayouts) aparece o preço; Admin → Agendador mostra a consulta compartilhada.
+
+## Etapa 5 — operação (30/11/2026)
+
+**O que muda**
+- **Admin → Usuários:** contas com e-mail mascarado, desde quando, último login, viagens, avisos, aparelhos e sessões. O dono pode **desconectar** (derruba todas as sessões) e **excluir** (confirma digitando EXCLUIR; apaga tudo, como a exclusão feita pela própria pessoa). Tudo vai para a auditoria.
+- **Staging:** Worker e banco próprios (`radar-aereo-staging`, banco já criado e com as migrations), só no workers.dev, sem cron; workflow manual "Publicar staging".
+- **Backup semanal no R2:** workflow `backup.yml` pronto. Depende de você habilitar o R2 e criar o bucket (pendências).
+
+**Adiado de propósito (com o motivo registrado nos ADRs)**
+- **Fila de avisos (ADR 0007):** o volume da Alfa cabe no cron; o ADR lista os sinais que mandam implementar.
+- **Passkeys (ADR 0004):** o login por link e código ainda nem foi usado; passkey entra com uso real.
+
+**Verificação:** 105 testes; configuração de staging conferida com `wrangler deploy --dry-run --env staging`.
+
+## Situação geral depois da etapa 5
+- No ar: admin novo (só operação), contas por convite, viagens por pessoa com consultas compartilhadas, avisos por pessoa, auditoria, consentimento com versão, exportar e excluir dados.
+- Falta de você para as pessoas começarem a usar: **chave e remetente da Brevo** (sem isso, nenhum convite chega). Para o login do Access no Worker e o /viagens: os AUDs. Para backup: o R2. Lista completa em `pendencias-guilherme.md`.
+- Portão da Fase 0: Admin → Visão geral mostra a taxa medida contra a meta de 15%. Convidar é decisão sua.

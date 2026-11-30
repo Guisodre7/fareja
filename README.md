@@ -11,9 +11,9 @@ O radar das passagens (antes "Radar Aéreo" e, por pouco tempo, "Fareja"). Domí
 ## Endereços
 
 - `https://raero.com.br/` — página pública (promessa, como funciona, preço, lista de espera, privacidade em `/privacidade`).
-- `https://admin.raero.com.br/` — o painel do dono, com senha (abre em `/painel/`). `raero.com.br/painel` redireciona para cá, e não há link público para ele. Recomendado: Cloudflare Access na frente (só o e-mail do dono entra).
-- `app.raero.com.br` — reservado para o app do público na Fase Alfa.
-- `app.raero.com.br/viagens/` — painel pessoal provisório do dono (etapa 1 da Alfa), fechado até o Cloudflare Access dele existir.
+- `https://admin.raero.com.br/` — admin de operação (`/admin/`: Fase 0, lista de espera, convites, usuários, cliques, fontes, agendador, auditoria), atrás do Cloudflare Access. O painel pessoal antigo continua em `/painel/` até o Access do app existir.
+- `https://app.raero.com.br/` — app do público na Alfa (só por convite): entrar por link ou código, viagens, avisos, minha conta.
+- `app.raero.com.br/viagens/` — painel pessoal do dono no endereço novo, atrás do Cloudflare Access (só o caminho /viagens).
 - O endereço `radar-aereo.radar-aereo.workers.dev` serve só o site público, como reserva; `/painel` ali vai para o admin.
 - Arquitetura da Fase Alfa, decisões e plano: `docs/arquitetura/`.
 - `POST /api/lista` — lista de espera, sem sessão, limitada por IP; a contagem aparece no cartão "Medição da Fase 0".

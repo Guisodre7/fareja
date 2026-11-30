@@ -3,7 +3,7 @@
  * Quem entra: e-mail confirmado pelo Cloudflare Access e cadastrado em admin_users
  * (ou, enquanto o Access não estiver configurado no Worker, a sessão da senha do painel).
  */
-import { createInvite } from './accounts';
+import { createInvite, deleteUser } from './accounts';
 import { audit } from './audit';
 import { emailConfigured } from './email';
 import { verifySession } from './auth';
@@ -69,6 +69,24 @@ export async function handleAdmin(req: Request, env: Env, now: Date, actor: stri
   if (path === '/api/admin/auditoria' && method === 'GET') {
     const { results } = await db.prepare('SELECT id, at, actor, action, target, detail FROM audit_log ORDER BY id DESC LIMIT 200').all();
     return json({ entries: results });
+  }
+  if (path === '/api/admin/usuarios' && method === 'GET') return json(await usersDetail(db));
+  let um: RegExpExecArray | null;
+  if ((um = /^\/api\/admin\/usuarios\/(\d+)\/(desconectar|excluir)$/.exec(path)) && method === 'POST') {
+    if (who.role !== 'dono') return err(403, 'Só o dono pode mexer em contas.');
+    const id = Number(um[1]);
+    const user = await db.prepare('SELECT id, email FROM users WHERE id = ?').bind(id).first<{ id: number; email: string }>();
+    if (!user) return err(404, 'Conta não encontrada.');
+    if (um[2] === 'desconectar') {
+      await db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id).run();
+      await audit(env, now, who.email, 'conta.desconectada_pelo_admin', `usuario:${id}`);
+      return json({ ok: true });
+    }
+    const body = (await req.json().catch(() => ({}))) as { confirmacao?: string };
+    if (body?.confirmacao !== 'EXCLUIR') return err(400, 'Para excluir, confirme digitando EXCLUIR.');
+    await deleteUser(env, id, user.email, now);
+    await audit(env, now, who.email, 'conta.excluida_pelo_admin', `usuario:${id}`);
+    return json({ ok: true });
   }
   if (path === '/api/admin/convites' && method === 'GET') return json(await invitesDetail(env, now));
   if (path === '/api/admin/convites' && method === 'POST') {
@@ -317,4 +335,20 @@ async function appCounts(db: D1Database) {
     )
     .first<{ users: number; trips: number; targets: number; alerts7d: number }>();
   return r ?? { users: 0, trips: 0, targets: 0, alerts7d: 0 };
+}
+
+// ---------- usuários ----------
+
+async function usersDetail(db: D1Database) {
+  const { results } = await db
+    .prepare(
+      `SELECT u.id, u.email, u.created_at, u.last_login_at,
+         (SELECT COUNT(*) FROM trips t WHERE t.user_id = u.id AND t.status = 'ativa') AS trips,
+         (SELECT COUNT(*) FROM push_subscriptions p WHERE p.user_id = u.id) AS devices,
+         (SELECT COUNT(*) FROM sessions s WHERE s.user_id = u.id) AS sessions,
+         (SELECT COUNT(*) FROM trip_alerts a WHERE a.user_id = u.id) AS alerts
+       FROM users u ORDER BY u.id DESC LIMIT 500`,
+    )
+    .all<any>();
+  return { users: results.map((u) => ({ ...u, email: maskEmail(u.email) })) };
 }

@@ -62,8 +62,11 @@ Etapas pequenas. Cada uma termina com `npm run check` passando, um resumo no `di
 5. Limites por usuário (viagens ativas, "pesquisar agora").
 
 ### Etapa 5 — Operação madura
-1. Admin: usuários e convites (com auditoria).
-2. Fila de avisos (Queues) se o volume pedir (ADR 0007).
-3. Backup semanal do D1 no R2 (Workflow oficial).
-4. Ambiente de staging (`env.staging`).
-5. Passkeys como opção de login.
+1. Admin: usuários (desconectar, excluir) e convites, com auditoria. **Feito.**
+2. Fila de avisos (Queues): **adiada** com gatilhos medidos (ADR 0007).
+3. Backup semanal do D1 no R2: workflow do GitHub `backup.yml`. **Feito**, depende do R2 habilitado.
+4. Ambiente de staging (`env.staging`, banco criado, workflow manual). **Feito.**
+5. Passkeys: **adiadas** até haver uso real do login (ADR 0004).
+
+### Situação
+Etapas 1 a 4 no ar em 30/11/2026; etapa 5 publicada na sequência. Detalhes e como testar em `diario.md`.

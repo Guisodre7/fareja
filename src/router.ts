@@ -68,7 +68,9 @@ let warnedNoAccess = false;
 export async function handleRequest(req: Request, env: Env, deps: RequestDeps = {}): Promise<Response> {
   const url = new URL(req.url);
   const path = url.pathname;
-  const role = hostRole(url.hostname);
+  const baseRole = hostRole(url.hostname);
+  // no staging (só workers.dev, sem dados reais) tudo responde, como no `wrangler dev`
+  const role: HostRole = baseRole === 'reserva' && env.STAGING === '1' ? 'local' : baseRole;
   const now = deps.now?.() ?? new Date();
   const doFetch = deps.fetch ?? fetch;
 

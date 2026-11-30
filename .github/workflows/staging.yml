@@ -1,0 +1,35 @@
+# Publica o ambiente de staging (radar-aereo-staging, só no workers.dev, sem cron, sem dados reais).
+# Manual: GitHub → Actions → "Publicar staging" → Run workflow (escolha a branch).
+name: Publicar staging
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: staging
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  checar-e-publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: b1acdc0c72acc76b658fad128674aa2c
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tipos e testes
+        run: npm run check
+      - name: Migrations do banco de staging
+        run: npx wrangler d1 migrations apply radar-aereo-staging --remote --env staging
+      - name: Publicar staging
+        run: npx wrangler deploy --env staging

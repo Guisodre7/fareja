@@ -89,6 +89,7 @@ const SECTIONS = {
   fase0: renderFase0,
   lista: renderLista,
   convites: renderConvites,
+  usuarios: renderUsuarios,
   cliques: renderCliques,
   fontes: renderFontes,
   agendador: renderAgendador,
@@ -387,6 +388,49 @@ async function renderConvites(main) {
       <h2>Convites enviados</h2>
       <div class="superficie rolagem"><table><caption>Os 200 mais recentes. Para convidar alguém, use a seção Lista de espera.</caption><thead><tr><th>E-mail</th><th class="n">Criado</th><th>Situação</th><th class="n">Vale até</th><th>Por</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="vazio-txt">Nenhum convite ainda.</td></tr>'}</tbody></table></div>
     </section>`;
+}
+
+async function renderUsuarios(main) {
+  const d = await api('/api/admin/usuarios');
+  const dono = state.me?.role === 'dono';
+  const rows = d.users
+    .map(
+      (u) => `<tr>
+        <td>${esc(u.email)}</td><td class="n">${fmtDataHora(u.created_at)}</td><td class="n">${fmtDataHora(u.last_login_at)}</td>
+        <td class="n">${fmtInt(u.trips)}</td><td class="n">${fmtInt(u.alerts)}</td><td class="n">${fmtInt(u.devices)}</td><td class="n">${fmtInt(u.sessions)}</td>
+        <td>${dono ? `<button class="btn pequeno" data-desconectar="${u.id}">Desconectar</button> <button class="btn pequeno" data-excluir="${u.id}">Excluir</button>` : ''}</td>
+      </tr>`,
+    )
+    .join('');
+  main.innerHTML = `
+    ${cabeca('Usuários', 'Contas do app. E-mails mascarados. Excluir apaga a conta, as viagens, os avisos, os aparelhos e a inscrição na lista de espera, e não dá para desfazer.')}
+    <div class="superficie rolagem"><table><caption>As 500 contas mais recentes</caption><thead><tr><th>E-mail</th><th class="n">Desde</th><th class="n">Último login</th><th class="n">Viagens ativas</th><th class="n">Avisos</th><th class="n">Aparelhos com aviso</th><th class="n">Sessões</th><th>Ações</th></tr></thead><tbody>${rows || '<tr><td colspan="8" class="vazio-txt">Ninguém criou conta ainda.</td></tr>'}</tbody></table></div>`;
+  main.querySelectorAll('[data-desconectar]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      b.disabled = true;
+      try {
+        await api(`/api/admin/usuarios/${b.dataset.desconectar}/desconectar`, { method: 'POST' });
+        route();
+      } catch (e) {
+        b.disabled = false;
+        b.insertAdjacentHTML('afterend', ` <span class="erro" role="alert">${esc(e.message)}</span>`);
+      }
+    }),
+  );
+  main.querySelectorAll('[data-excluir]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      const conf = prompt('Isto apaga a conta para sempre. Para confirmar, digite EXCLUIR.');
+      if (conf !== 'EXCLUIR') return;
+      b.disabled = true;
+      try {
+        await api(`/api/admin/usuarios/${b.dataset.excluir}/excluir`, { method: 'POST', body: { confirmacao: conf } });
+        route();
+      } catch (e) {
+        b.disabled = false;
+        b.insertAdjacentHTML('afterend', ` <span class="erro" role="alert">${esc(e.message)}</span>`);
+      }
+    }),
+  );
 }
 
 const PAGINA = { ofertas: 'Ofertas', alertas: 'Alertas', painel: 'Painel', outro: 'Outro' };

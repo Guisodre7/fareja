@@ -31,5 +31,24 @@
   // O intervalo REAL de cada fonte é decidido pelo agendador (cache, cotas e intervalo mínimo).
   "triggers": { "crons": ["*/5 * * * *"] },
   "observability": { "enabled": true },
-  "vars": {}
+  "vars": {},
+  // Staging (docs/arquitetura/0011): Worker e banco próprios, só no workers.dev, SEM cron (não gasta cota das fontes)
+  // e sem dados reais. Publicar: GitHub → Actions → "Publicar staging". Segredos próprios: `wrangler secret put X --env staging`.
+  "env": {
+    "staging": {
+      "name": "radar-aereo-staging",
+      "workers_dev": true,
+      "routes": [],
+      "triggers": { "crons": [] },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "radar-aereo-staging",
+          "database_id": "2e957084-e66f-4712-84a4-7e6acd2df933",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "vars": { "STAGING": "1" }
+    }
+  }
 }
