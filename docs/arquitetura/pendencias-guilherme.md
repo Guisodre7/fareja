@@ -9,15 +9,15 @@ O que só o dono pode fazer (o token desta sessão não tem DNS, Zero Trust, con
 - [x] Autorizar o agente a publicar as etapas sozinho (30/11/2026).
 - [ ] **AUD do admin:** Zero Trust → Access → Applications → aplicação do admin.raero.com.br → copiar o "Application Audience (AUD) Tag". Também o domínio da equipe (algo como `NOME.cloudflareaccess.com`, em Settings → Custom pages ou na própria URL do login). Esses valores não são segredo: podem ir no `wrangler.jsonc` (`vars`) ou por `npx wrangler secret put ACCESS_TEAM_DOMAIN` e `npx wrangler secret put ACCESS_AUD_ADMIN`.
 - [ ] **Aplicação do Access só para `app.raero.com.br/viagens`** (no campo de caminho da aplicação, coloque `viagens`), com política "só o meu e-mail". **Não proteja o app.raero.com.br inteiro:** desde a etapa 3, entrar, convite e conta são públicos e têm login próprio. Depois, o AUD dela em `ACCESS_AUD_APP`. Sem isso, /viagens responde "acesso restrito" (fechado de propósito) e as suas viagens continuam em admin.raero.com.br/painel/.
-- [ ] **Rota app.raero.com.br:** já está no `wrangler.jsonc`. Se o deploy pelo GitHub falhar por permissão de domínio, dar ao token do GitHub a permissão de "Workers Routes/Custom Domains" (e DNS da zona) ou fazer este deploy uma vez pelo Mac.
+- [x] **Rota app.raero.com.br** (no ar desde 30/11/2026): já está no `wrangler.jsonc`. Se o deploy pelo GitHub falhar por permissão de domínio, dar ao token do GitHub a permissão de "Workers Routes/Custom Domains" (e DNS da zona) ou fazer este deploy uma vez pelo Mac.
 
 ## Para a etapa 2
-- [ ] **Seu e-mail de dono no admin:** `npx wrangler secret put ADMIN_OWNER_EMAIL` (o mesmo e-mail com que você entra no Access). Na primeira entrada ele vira o papel "dono". Sem isso, com o Access ligado no Worker, o admin responde "este e-mail não tem acesso".
+- [x] **Seu e-mail de dono no admin** (cadastrado em 30/11/2026): `npx wrangler secret put ADMIN_OWNER_EMAIL` (o mesmo e-mail com que você entra no Access). Na primeira entrada ele vira o papel "dono". Sem isso, com o Access ligado no Worker, o admin responde "este e-mail não tem acesso".
 - [ ] Personalizar a tela de login do Access: Zero Trust → Reusable components → Custom pages → Access login page → logo (`https://raero.com.br/brand/raero-logo.svg`), fundo `#F7F8F6`, nome "Raero". Conferir o que o plano grátis permite.
 
 ## Para a etapa 3 (contas)
-- [ ] **Remetente na Brevo:** cadastrar e verificar `avisos@raero.com.br` como remetente (Brevo → Senders). Para usar outro, `EMAIL_FROM` em `wrangler.jsonc` → `vars`.
-- [ ] **Caixa contato@raero.com.br:** a política de privacidade manda pedidos para lá. Confira se esse endereço recebe e-mail (Cloudflare → Email Routing, encaminhando para o seu e-mail).
+- [ ] **Remetente na Brevo:** cadastrar e verificar `avisos@raero.com.br` como remetente (Brevo → Senders). Para a Brevo mandar o e-mail de verificação, crie no Email Routing uma regra para `avisos@` (hoje só existe a de `contato@`). Se preferir usar `contato@raero.com.br` como remetente, me avise: muda a variável `EMAIL_FROM`.
+- [x] **Caixa contato@raero.com.br:** já encaminhada pelo Email Routing.
 - [ ] Decidir sobre o Workers Paid (ADR 0008).
 - [ ] **Chave da Brevo:** importar os registros de `docs/dns/raero-brevo-registros.txt` (se ainda não fez), conferir a aprovação da conta para envio e cadastrar `npx wrangler secret put BREVO_API_KEY`. Sem ela, os convites ficam registrados como "e-mail não enviado" e a tela de entrar avisa que o e-mail está sendo ligado.
 - [ ] Testar a entrega de um e-mail para Gmail e Outlook (o DMARC já está em `p=quarantine`).
