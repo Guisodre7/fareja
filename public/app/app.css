@@ -103,3 +103,5 @@ fieldset.grade2 legend { grid-column: 1 / -1; }
 .lista-avisos li { display: grid; gap: 2px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .lista-avisos li:last-child { border-bottom: 0; }
 @media (max-width: 420px) { .grade3 { grid-template-columns: 1fr 1fr; } }
+.convidar { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 16px; }
+.convidar .btn { justify-self: start; }

@@ -85,3 +85,16 @@ export function inviteEmail(link: string): Omit<EmailMessage, 'to'> {
     ),
   };
 }
+
+/** Convite de quem já usa o Raero para outra pessoa acompanhar a mesma viagem. */
+export function tripInviteEmail(inviterEmail: string, tripSummary: string, link: string): Omit<EmailMessage, 'to'> {
+  return {
+    subject: `${inviterEmail} convidou você para acompanhar o preço de uma viagem`,
+    text: `${inviterEmail} está acompanhando no Raero o preço da viagem ${tripSummary} e convidou você para acompanhar junto.\n\nO Raero avisa no celular quando o preço cai. É grátis, e a compra é sempre no site oficial.\n\nPara aceitar, abra o link (vale por 7 dias):\n${link}\n\nSe você não conhece quem convidou, é só ignorar: não guardamos o seu e-mail depois de 30 dias.`,
+    html: layout(
+      [`${inviterEmail} está acompanhando no Raero o preço da viagem ${tripSummary} e convidou você para acompanhar junto.`, 'O Raero avisa no celular quando o preço cai. É grátis, e a compra é sempre no site oficial.'],
+      { href: link, label: 'Acompanhar junto' },
+      '<p style="margin:0;font-size:14px;color:#52635C">O convite vale por 7 dias. Se você não conhece quem convidou, é só ignorar: não guardamos o seu e-mail depois de 30 dias.</p>',
+    ),
+  };
+}

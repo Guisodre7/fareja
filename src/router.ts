@@ -31,7 +31,7 @@ export const ADMIN_HOST = 'admin.raero.com.br';
 export const APP_HOST = 'app.raero.com.br';
 const PUBLIC_API = ['/api/health', '/api/lista'];
 /** Páginas do app do público (uma página só, que decide o que mostrar pelo endereço). */
-const APP_PAGES = ['/', '/entrar', '/convite', '/conta'];
+const APP_PAGES = ['/', '/entrar', '/convite', '/junto', '/conta'];
 
 export type HostRole = 'site' | 'admin' | 'app' | 'reserva' | 'local';
 

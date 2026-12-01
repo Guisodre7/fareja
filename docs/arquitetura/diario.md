@@ -97,3 +97,16 @@ Uma entrada por etapa publicada: o que entrou no ar, como testar, o que vem depo
 - No ar: admin novo (só operação), contas por convite, viagens por pessoa com consultas compartilhadas, avisos por pessoa, auditoria, consentimento com versão, exportar e excluir dados.
 - Falta de você para as pessoas começarem a usar: **chave e remetente da Brevo** (sem isso, nenhum convite chega). Para o login do Access no Worker e o /viagens: os AUDs. Para backup: o R2. Lista completa em `pendencias-guilherme.md`.
 - Portão da Fase 0: Admin → Visão geral mostra a taxa medida contra a meta de 15%. Convidar é decisão sua.
+
+## Etapa 6 — aquisição medida (01/12/2026): pronta na branch `alfa-6`, esperando o "pode publicar" do dono
+
+**O que muda quando publicar**
+- Cadastro da lista guarda a campanha do link (utm_*) e o código do clique do anúncio (90 dias), sem cookie.
+- Admin → **Campanhas**: cadastros, contas, ativados e cliques por campanha e por criativo; números da indicação.
+- App: em cada viagem, "Quem mais vai nessa viagem? Convide para acompanhar o preço junto". Quem aceita (página /junto) ganha a conta e a mesma viagem.
+- Política de privacidade atualizada (origem do cadastro e convite para acompanhar junto).
+- Migration 0009 (aditiva): colunas utm_*/gclid/fbclid em `waitlist`; tabela `trip_invites`.
+
+**Verificação:** 111 testes; axe-core sem violações nas telas novas.
+
+**Como usar nos anúncios:** todo link com `?utm_source=instagram&utm_medium=paid_social&utm_campaign=sao-joao&utm_content=video-1` (minúsculas, sem espaço).

@@ -70,6 +70,7 @@ export async function handleAdmin(req: Request, env: Env, now: Date, actor: stri
     const { results } = await db.prepare('SELECT id, at, actor, action, target, detail FROM audit_log ORDER BY id DESC LIMIT 200').all();
     return json({ entries: results });
   }
+  if (path === '/api/admin/campanhas' && method === 'GET') return json(await campaignStats(db));
   if (path === '/api/admin/usuarios' && method === 'GET') return json(await usersDetail(db));
   let um: RegExpExecArray | null;
   if ((um = /^\/api\/admin\/usuarios\/(\d+)\/(desconectar|excluir)$/.exec(path)) && method === 'POST') {
@@ -351,4 +352,45 @@ async function usersDetail(db: D1Database) {
     )
     .all<any>();
   return { users: results.map((u) => ({ ...u, email: maskEmail(u.email) })) };
+}
+
+// ---------- aquisição: campanhas e indicação ----------
+
+/** "Ativou" = tem pelo menos 1 viagem e o aviso no celular ligado (docs/marketing/aquisicao.md). */
+export async function campaignStats(db: D1Database) {
+  const { results: campanhas } = await db
+    .prepare(
+      `SELECT COALESCE(w.utm_source, '') AS source, COALESCE(w.utm_medium, '') AS medium, COALESCE(w.utm_campaign, '') AS campaign,
+         COUNT(*) AS cadastros,
+         SUM(CASE WHEN EXISTS (SELECT 1 FROM invites i WHERE i.email = w.email) THEN 1 ELSE 0 END) AS convidados,
+         SUM(CASE WHEN u.id IS NOT NULL THEN 1 ELSE 0 END) AS contas,
+         SUM(CASE WHEN u.id IS NOT NULL AND EXISTS (SELECT 1 FROM trips t WHERE t.user_id = u.id)
+                   AND EXISTS (SELECT 1 FROM push_subscriptions p WHERE p.user_id = u.id) THEN 1 ELSE 0 END) AS ativados,
+         SUM(CASE WHEN u.id IS NOT NULL THEN (SELECT COUNT(*) FROM offer_clicks c WHERE c.user_id = u.id) ELSE 0 END) AS cliques,
+         SUM(CASE WHEN w.gclid IS NOT NULL THEN 1 ELSE 0 END) AS com_gclid,
+         SUM(CASE WHEN w.fbclid IS NOT NULL THEN 1 ELSE 0 END) AS com_fbclid
+       FROM waitlist w LEFT JOIN users u ON u.email = w.email
+       GROUP BY source, medium, campaign ORDER BY cadastros DESC LIMIT 100`,
+    )
+    .all();
+  const { results: conteudos } = await db
+    .prepare(
+      `SELECT COALESCE(utm_campaign, '') AS campaign, utm_content AS content, COUNT(*) AS cadastros
+       FROM waitlist WHERE utm_content IS NOT NULL GROUP BY campaign, content ORDER BY cadastros DESC LIMIT 100`,
+    )
+    .all();
+  const indicacao = await db
+    .prepare(
+      `SELECT COUNT(*) AS enviados,
+         SUM(CASE WHEN accepted_at IS NOT NULL THEN 1 ELSE 0 END) AS aceitos,
+         SUM(CASE WHEN accepted_at IS NOT NULL AND EXISTS (SELECT 1 FROM push_subscriptions p WHERE p.user_id = trip_invites.invitee_user_id) THEN 1 ELSE 0 END) AS ativados,
+         COUNT(DISTINCT inviter_user_id) AS quem_convidou
+       FROM trip_invites`,
+    )
+    .first<{ enviados: number; aceitos: number | null; ativados: number | null; quem_convidou: number }>();
+  return {
+    campanhas,
+    conteudos,
+    indicacao: { enviados: indicacao?.enviados ?? 0, aceitos: indicacao?.aceitos ?? 0, ativados: indicacao?.ativados ?? 0, quemConvidou: indicacao?.quem_convidou ?? 0 },
+  };
 }

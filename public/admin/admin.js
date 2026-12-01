@@ -89,6 +89,7 @@ const SECTIONS = {
   fase0: renderFase0,
   lista: renderLista,
   convites: renderConvites,
+  campanhas: renderCampanhas,
   usuarios: renderUsuarios,
   cliques: renderCliques,
   fontes: renderFontes,
@@ -387,6 +388,37 @@ async function renderConvites(main) {
     <section class="secao">
       <h2>Convites enviados</h2>
       <div class="superficie rolagem"><table><caption>Os 200 mais recentes. Para convidar alguém, use a seção Lista de espera.</caption><thead><tr><th>E-mail</th><th class="n">Criado</th><th>Situação</th><th class="n">Vale até</th><th>Por</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="vazio-txt">Nenhum convite ainda.</td></tr>'}</tbody></table></div>
+    </section>`;
+}
+
+const taxa = (a, b) => (b ? fmtPct(a / b) : '—');
+
+async function renderCampanhas(main) {
+  const d = await api('/api/admin/campanhas');
+  const nome = (v) => (v ? esc(v) : '<span class="muted">sem campanha</span>');
+  const rows = d.campanhas
+    .map(
+      (c) => `<tr><td>${nome(c.source)}</td><td>${nome(c.medium)}</td><td>${nome(c.campaign)}</td>
+        <td class="n">${fmtInt(c.cadastros)}</td><td class="n">${fmtInt(c.convidados)}</td><td class="n">${fmtInt(c.contas)}</td>
+        <td class="n">${fmtInt(c.ativados)}</td><td class="n">${taxa(c.ativados, c.cadastros)}</td><td class="n">${fmtInt(c.cliques)}</td></tr>`,
+    )
+    .join('');
+  const cont = d.conteudos.map((c) => `<tr><td>${nome(c.campaign)}</td><td>${esc(c.content)}</td><td class="n">${fmtInt(c.cadastros)}</td></tr>`).join('');
+  const i = d.indicacao;
+  main.innerHTML = `
+    ${cabeca('Campanhas', 'De onde veio cada cadastro, pelos parâmetros utm_* do link. Ativou = criou pelo menos 1 viagem e ligou o aviso no celular. O custo de cada campanha fica no painel do anúncio: divida pelo número de ativados.')}
+    <section class="superficie rolagem"><table><caption>Por campanha (as 100 maiores)</caption><thead><tr><th>Origem</th><th>Meio</th><th>Campanha</th><th class="n">Cadastros</th><th class="n">Convidados</th><th class="n">Contas</th><th class="n">Ativados</th><th class="n">Ativados / cadastros</th><th class="n">Cliques em ofertas</th></tr></thead><tbody>${rows || '<tr><td colspan="9" class="vazio-txt">Nenhum cadastro ainda.</td></tr>'}</tbody></table></section>
+    <section class="secao">
+      <h2>Por criativo (utm_content)</h2>
+      <div class="superficie rolagem"><table><thead><tr><th>Campanha</th><th>Criativo</th><th class="n">Cadastros</th></tr></thead><tbody>${cont || '<tr><td colspan="3" class="vazio-txt">Nenhum link com utm_content ainda.</td></tr>'}</tbody></table></div>
+    </section>
+    <section class="secao">
+      <h2>Indicação dentro do app</h2>
+      <div class="numeros">
+        <div class="numero"><b>${fmtInt(i.enviados)}</b><span>convites "acompanhar junto" enviados, por ${fmtInt(i.quemConvidou)} pessoa(s)</span></div>
+        <div class="numero"><b>${fmtInt(i.aceitos)}</b><span>aceitos (${taxa(i.aceitos, i.enviados)})</span></div>
+        <div class="numero"><b>${fmtInt(i.ativados)}</b><span>dos que aceitaram ligaram o aviso no celular</span></div>
+      </div>
     </section>`;
 }
 

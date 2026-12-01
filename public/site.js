@@ -1,9 +1,20 @@
-/* Raero — página pública: lista de espera e botões de compartilhar. Sem rastreio. */
+/* Raero — página pública: lista de espera e botões de compartilhar. Sem rastreio de terceiros: só lemos os
+   parâmetros de campanha do próprio link (utm_*, gclid, fbclid) e os mandamos junto com o cadastro. */
 (() => {
   const $ = (s) => document.querySelector(s);
   const form = $('#form-lista');
   const msg = $('#lista-msg');
   const say = (el, text, isErr) => { el.textContent = text; el.classList.toggle('err', Boolean(isErr)); };
+
+  // campanha do link de chegada; guardada só nesta aba (sessionStorage), para sobreviver a uma navegação no site
+  const CAMPOS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'gclid', 'fbclid'];
+  let campanha = {};
+  try {
+    const qs = new URLSearchParams(location.search);
+    const daUrl = Object.fromEntries(CAMPOS.filter((k) => qs.get(k)).map((k) => [k, qs.get(k).slice(0, 200)]));
+    if (Object.keys(daUrl).length) sessionStorage.setItem('raero_campanha', JSON.stringify(daUrl));
+    campanha = JSON.parse(sessionStorage.getItem('raero_campanha') || '{}');
+  } catch { campanha = {}; }
 
   if (form) {
     form.addEventListener('submit', async (e) => {
@@ -18,7 +29,7 @@
         const r = await fetch('/api/lista', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ email, route: $('#route').value.trim(), consent: true, site: $('#site').value }),
+          body: JSON.stringify({ email, route: $('#route').value.trim(), consent: true, site: $('#site').value, campanha }),
         });
         const data = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(data.error || 'Não deu para salvar agora. Tente de novo em alguns minutos.');

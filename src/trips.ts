@@ -1,7 +1,9 @@
 /**
  * Viagens de cada pessoa no app (ADR 0005, 0006, 0012). Toda consulta filtra pelo user_id da sessão.
  */
-import type { AppDeps } from './accounts';
+import { normalizeEmail, randomToken, sha256, validEmail, type AppDeps } from './accounts';
+import { audit } from './audit';
+import { brevoSender, tripInviteEmail } from './email';
 import type { Env } from './env';
 import { withSubId } from './links';
 import { CITIES, cityName } from './places';
@@ -12,6 +14,19 @@ import { localDate } from './time';
 /** Limite de viagens ativas por pessoa na Alfa (ADR 0012, decidido por padrão). */
 export const MAX_ACTIVE_TRIPS = 3;
 const MONTHS_AHEAD = 11;
+/** Indicação: no máximo 5 convites por viagem e 10 por pessoa por dia; o link vale 7 dias. */
+export const MAX_INVITES_PER_TRIP = 5;
+export const MAX_INVITES_PER_DAY = 10;
+export const TRIP_INVITE_TTL_DAYS = 7;
+/** Convite não aceito: o e-mail de quem foi convidado sai do banco depois de 30 dias. */
+export const TRIP_INVITE_PURGE_DAYS = 30;
+
+const nomeMesBr = (m: string) => new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(new Date(`${m}-15T12:00:00Z`));
+/** "Salvador → São Paulo, dezembro de 2026" (para o e-mail de convite). */
+export function tripSummary(t: Pick<TripRow, 'origin' | 'destination' | 'month' | 'day_from' | 'day_to'>): string {
+  const dias = t.day_from || t.day_to ? (t.day_from && t.day_to ? `, dias ${t.day_from} a ${t.day_to}` : t.day_from ? `, a partir do dia ${t.day_from}` : `, até o dia ${t.day_to}`) : '';
+  return `${cityName(t.origin).replace(/\s*\(.*\)$/, '')} → ${cityName(t.destination).replace(/\s*\(.*\)$/, '')}, ${nomeMesBr(t.month)}${dias}`;
+}
 
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const err = (status: number, error: string) => json({ error }, status);
@@ -109,6 +124,11 @@ export async function handleTripsApi(req: Request, env: Env, deps: AppDeps, me: 
       .bind(me.id)
       .all();
     const devices = await db.prepare('SELECT COUNT(*) AS n FROM push_subscriptions WHERE user_id = ?').bind(me.id).first<{ n: number }>();
+    const { results: convites } = await db
+      .prepare('SELECT trip_id, COUNT(*) AS enviados, SUM(CASE WHEN accepted_at IS NOT NULL THEN 1 ELSE 0 END) AS aceitos FROM trip_invites WHERE inviter_user_id = ? GROUP BY trip_id')
+      .bind(me.id)
+      .all<{ trip_id: number; enviados: number; aceitos: number }>();
+    const convitesPorViagem = new Map(convites.map((c) => [c.trip_id, c]));
     return json({
       limite: MAX_ACTIVE_TRIPS,
       meses: allowedMonths(now),
@@ -138,6 +158,7 @@ export async function handleTripsApi(req: Request, env: Env, deps: AppDeps, me: 
             : null,
           inicioPorPessoa: t.baseline_per_pax,
           ultimaConsulta: tgt?.last_success_at ?? null,
+          convites: { enviados: convitesPorViagem.get(t.id)?.enviados ?? 0, aceitos: convitesPorViagem.get(t.id)?.aceitos ?? 0, limite: MAX_INVITES_PER_TRIP },
           criadaEm: t.created_at,
         };
       }),
@@ -177,7 +198,11 @@ export async function handleTripsApi(req: Request, env: Env, deps: AppDeps, me: 
     const trip = await db.prepare('SELECT id, status FROM trips WHERE id = ? AND user_id = ?').bind(id, me.id).first<{ id: number; status: string }>();
     if (!trip) return err(404, 'Viagem não encontrada.');
     if (m[2] === 'apagar') {
-      await db.batch([db.prepare('DELETE FROM trip_alerts WHERE trip_id = ? AND user_id = ?').bind(id, me.id), db.prepare('DELETE FROM trips WHERE id = ? AND user_id = ?').bind(id, me.id)]);
+      await db.batch([
+        db.prepare('DELETE FROM trip_alerts WHERE trip_id = ? AND user_id = ?').bind(id, me.id),
+        db.prepare('DELETE FROM trip_invites WHERE trip_id = ? AND inviter_user_id = ? AND accepted_at IS NULL').bind(id, me.id),
+        db.prepare('DELETE FROM trips WHERE id = ? AND user_id = ?').bind(id, me.id),
+      ]);
       return json({ ok: true });
     }
     if (m[2] === 'retomar') {
@@ -185,6 +210,41 @@ export async function handleTripsApi(req: Request, env: Env, deps: AppDeps, me: 
       if (trip.status !== 'ativa' && (active?.n ?? 0) >= MAX_ACTIVE_TRIPS) return err(400, `No teste, cada pessoa acompanha até ${MAX_ACTIVE_TRIPS} viagens ao mesmo tempo.`);
     }
     await db.prepare('UPDATE trips SET status = ?, updated_at = ? WHERE id = ? AND user_id = ?').bind(m[2] === 'pausar' ? 'pausada' : 'ativa', ts, id, me.id).run();
+    return json({ ok: true });
+  }
+
+  // ---------- indicação: "quem mais vai nessa viagem?" ----------
+  if ((m = /^\/api\/app\/viagens\/(\d+)\/convidar$/.exec(path)) && method === 'POST') {
+    const trip = await db.prepare('SELECT * FROM trips WHERE id = ? AND user_id = ?').bind(Number(m[1]), me.id).first<TripRow>();
+    if (!trip) return err(404, 'Viagem não encontrada.');
+    const email = normalizeEmail(body?.email);
+    if (!validEmail(email)) return err(400, 'Confira o e-mail: ele parece incompleto.');
+    if (email === me.email) return err(400, 'Esse é o seu próprio e-mail.');
+    const [porViagem, porDia, repetido] = await Promise.all([
+      db.prepare('SELECT COUNT(*) AS n FROM trip_invites WHERE trip_id = ?').bind(trip.id).first<{ n: number }>(),
+      db.prepare('SELECT COUNT(*) AS n FROM trip_invites WHERE inviter_user_id = ? AND created_at >= ?').bind(me.id, new Date(now.getTime() - 86_400_000).toISOString()).first<{ n: number }>(),
+      db.prepare('SELECT id FROM trip_invites WHERE trip_id = ? AND email = ? AND accepted_at IS NULL AND expires_at > ?').bind(trip.id, email, ts).first(),
+    ]);
+    if (repetido) return err(400, 'Você já convidou essa pessoa para esta viagem. O convite vale por 7 dias.');
+    if ((porViagem?.n ?? 0) >= MAX_INVITES_PER_TRIP) return err(400, `Cada viagem aceita até ${MAX_INVITES_PER_TRIP} convites.`);
+    if ((porDia?.n ?? 0) >= MAX_INVITES_PER_DAY) return err(429, 'Você já mandou muitos convites hoje. Tente amanhã.');
+    const token = randomToken();
+    await db.batch([
+      // convites não aceitos há mais de 30 dias: o e-mail de quem foi convidado sai do banco
+      db.prepare('DELETE FROM trip_invites WHERE accepted_at IS NULL AND expires_at < ?').bind(new Date(now.getTime() - (TRIP_INVITE_PURGE_DAYS - TRIP_INVITE_TTL_DAYS) * 86_400_000).toISOString()),
+      db
+        .prepare('INSERT INTO trip_invites (trip_id, inviter_user_id, email, token_hash, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)')
+        .bind(trip.id, me.id, email, await sha256(token), ts, new Date(now.getTime() + TRIP_INVITE_TTL_DAYS * 86_400_000).toISOString()),
+    ]);
+    const mailer = deps.mailer ?? brevoSender(env, deps.fetch);
+    const sent = await mailer.send({ to: email, ...tripInviteEmail(me.email, tripSummary(trip), `https://app.raero.com.br/junto#t=${token}`) });
+    if (!sent.ok) {
+      // sem e-mail não há convite: apaga o registro para a pessoa poder tentar de novo
+      await db.prepare('DELETE FROM trip_invites WHERE token_hash = ?').bind(await sha256(token)).run();
+      return err(503, 'Não foi possível enviar o convite agora. Tente de novo mais tarde.');
+    }
+    await db.prepare('UPDATE trip_invites SET sent_at = ? WHERE token_hash = ?').bind(ts, await sha256(token)).run();
+    await audit(env, now, `usuario:${me.id}`, 'indicacao.enviada', `viagem:${trip.id}`);
     return json({ ok: true });
   }
 

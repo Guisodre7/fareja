@@ -10,7 +10,9 @@ import { loginRateLimited } from './auth';
 import { brevoSender, emailConfigured, inviteEmail, loginEmail, type EmailSender } from './email';
 import type { Env } from './env';
 import { logEvent } from './log';
-import { handleTripsApi } from './trips';
+import { bestForTrip, type TripRow } from './targets';
+import { localDate } from './time';
+import { handleTripsApi, MAX_ACTIVE_TRIPS, tripSummary } from './trips';
 
 export const APP_ORIGIN = 'https://app.raero.com.br';
 export const SESSION_COOKIE = '__Host-raero_sessao';
@@ -148,7 +150,7 @@ export async function createInvite(env: Env, waitlistId: number, actor: string, 
 
 export async function exportUserData(db: D1Database, userId: number) {
   const user = await db.prepare('SELECT id, email, created_at, last_login_at FROM users WHERE id = ?').bind(userId).first();
-  const [consents, sessions, invites, trips, alerts, devices, clicks] = await Promise.all([
+  const [consents, sessions, invites, trips, alerts, devices, clicks, sent] = await Promise.all([
     db.prepare('SELECT purpose, version, granted_at, revoked_at FROM consents WHERE user_id = ? ORDER BY id').bind(userId).all(),
     db.prepare('SELECT created_at, last_seen_at, expires_at, device FROM sessions WHERE user_id = ? ORDER BY created_at').bind(userId).all(),
     db.prepare('SELECT created_at, accepted_at FROM invites WHERE user_id = ?').bind(userId).all(),
@@ -156,6 +158,7 @@ export async function exportUserData(db: D1Database, userId: number) {
     db.prepare('SELECT created_at, title, body FROM trip_alerts WHERE user_id = ? ORDER BY id').bind(userId).all(),
     db.prepare('SELECT user_agent, created_at, last_success_at FROM push_subscriptions WHERE user_id = ?').bind(userId).all(),
     db.prepare('SELECT created_at, sub_id FROM offer_clicks WHERE user_id = ? ORDER BY id').bind(userId).all(),
+    db.prepare('SELECT email, created_at, accepted_at FROM trip_invites WHERE inviter_user_id = ? ORDER BY id').bind(userId).all<{ email: string; created_at: string; accepted_at: string | null }>(),
   ]);
   return {
     gerado_em: new Date().toISOString(),
@@ -168,6 +171,7 @@ export async function exportUserData(db: D1Database, userId: number) {
     avisos: alerts.results,
     aparelhos_com_notificacao: devices.results,
     cliques_em_ofertas: clicks.results,
+    convites_para_acompanhar_junto: sent.results.map((c) => ({ para: `${c.email.slice(0, 1)}•••@${c.email.split('@')[1] ?? ''}`, enviado_em: c.created_at, aceito_em: c.accepted_at })),
   };
 }
 
@@ -175,6 +179,8 @@ export async function exportUserData(db: D1Database, userId: number) {
 export async function deleteUser(env: Env, userId: number, email: string, now: Date): Promise<void> {
   const db = env.DB;
   await db.batch([
+    db.prepare('DELETE FROM trip_invites WHERE inviter_user_id = ? OR email = ?').bind(userId, email),
+    db.prepare('UPDATE trip_invites SET invitee_user_id = NULL, invitee_trip_id = NULL WHERE invitee_user_id = ?').bind(userId),
     db.prepare('DELETE FROM trip_alerts WHERE user_id = ?').bind(userId),
     db.prepare('DELETE FROM trips WHERE user_id = ?').bind(userId),
     db.prepare('DELETE FROM push_subscriptions WHERE user_id = ?').bind(userId),
@@ -292,6 +298,51 @@ export async function handleAppApi(req: Request, env: Env, deps: AppDeps): Promi
     await audit(env, now, `usuario:${user.id}`, 'conta.criada', `usuario:${user.id}`, `convite:${inv.id}`);
     const session = await createSession(db, user.id, now, deviceLabel(req));
     return json({ ok: true }, 200, { 'set-cookie': sessionCookie(session) });
+  }
+
+  // indicação: ver de quem é o convite e aceitar (cria a conta, se precisar, e copia a viagem)
+  if ((path === '/api/app/junto/info' || path === '/api/app/junto/aceitar') && method === 'POST') {
+    const token = String(body?.token ?? '');
+    const inv = token.length >= 20
+      ? await db
+          .prepare(
+            `SELECT i.id, i.email, i.trip_id, i.inviter_user_id, u.email AS inviter_email, t.*
+             FROM trip_invites i JOIN users u ON u.id = i.inviter_user_id JOIN trips t ON t.id = i.trip_id
+             WHERE i.token_hash = ? AND i.accepted_at IS NULL AND i.expires_at > ?`,
+          )
+          .bind(await sha256(token), now.toISOString())
+          .first<any>()
+      : null;
+    if (!inv) return err(400, 'Este convite não vale mais (já foi usado, passou de 7 dias ou a viagem foi apagada).');
+    if (path === '/api/app/junto/info') return json({ de: inv.inviter_email, viagem: tripSummary(inv) });
+    if (body?.termos !== true) return err(400, 'Para aceitar, marque que concorda com os termos e a política de privacidade.');
+    const ts = now.toISOString();
+    await db.prepare('INSERT OR IGNORE INTO users (email, created_at) VALUES (?, ?)').bind(inv.email, ts).run();
+    const user = (await db.prepare('SELECT id FROM users WHERE email = ?').bind(inv.email).first<{ id: number }>())!;
+    await grantConsent(db, user.id, 'termos', now);
+    if (body?.novidades === true) await grantConsent(db, user.id, 'novidades', now);
+    // copia a viagem (mesma rota, mês, dias e grupo), se a pessoa ainda tiver espaço
+    const ativas = await db.prepare("SELECT COUNT(*) AS n FROM trips WHERE user_id = ? AND status = 'ativa'").bind(user.id).first<{ n: number }>();
+    let newTripId: number | null = null;
+    if ((ativas?.n ?? 0) < MAX_ACTIVE_TRIPS) {
+      const r = await db
+        .prepare(
+          `INSERT INTO trips (user_id, target_key, origin, destination, month, day_from, day_to, adults, children, infants, direct_only, max_per_pax, baseline_per_pax, created_at, updated_at)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        )
+        .bind(user.id, inv.target_key, inv.origin, inv.destination, inv.month, inv.day_from, inv.day_to, inv.adults, inv.children, inv.infants, inv.direct_only, inv.max_per_pax, null, ts, ts)
+        .run();
+      newTripId = Number(r.meta.last_row_id);
+      // ponto de partida: o menor preço atual, se o alvo já tem preço
+      const { results: prices } = await db.prepare('SELECT depart_date, price_per_pax FROM target_prices WHERE target_key = ?').bind(inv.target_key).all<{ depart_date: string; price_per_pax: number }>();
+      const copia = (await db.prepare('SELECT * FROM trips WHERE id = ?').bind(newTripId).first<TripRow>())!;
+      const best = bestForTrip(copia, prices, localDate(now));
+      if (best) await db.prepare('UPDATE trips SET baseline_per_pax = ? WHERE id = ?').bind(best.price_per_pax, newTripId).run();
+    }
+    await db.prepare('UPDATE trip_invites SET accepted_at = ?, invitee_user_id = ?, invitee_trip_id = ? WHERE id = ?').bind(ts, user.id, newTripId, inv.id).run();
+    await audit(env, now, `usuario:${user.id}`, 'indicacao.aceita', `usuario:${user.id}`, `de usuario:${inv.inviter_user_id}`);
+    const session = await createSession(db, user.id, now, deviceLabel(req));
+    return json({ ok: true, viagemCopiada: newTripId !== null }, 200, { 'set-cookie': sessionCookie(session) });
   }
 
   // daqui para baixo, só com sessão

@@ -135,6 +135,48 @@ async function entrarComLink(token) {
 
 // ---------- convite ----------
 
+async function telaJunto(token) {
+  document.title = 'Raero — acompanhar junto';
+  if (!token) {
+    main.innerHTML = '<h1>Convite</h1><p class="aviso" role="status">Abra o link direto do e-mail que você recebeu.</p>';
+    return;
+  }
+  let info;
+  try {
+    info = await api('/api/app/junto/info', { method: 'POST', body: { token } });
+  } catch (e) {
+    main.innerHTML = `<h1>Convite</h1><p class="aviso" role="alert">${esc(e.message)}</p>`;
+    return;
+  }
+  main.innerHTML = `
+    <h1>Acompanhar o preço junto</h1>
+    <p>${esc(info.de)} convidou você para acompanhar a viagem <strong>${esc(info.viagem)}</strong>. O Raero avisa quando o preço cair.</p>
+    <form class="bloco" id="f-junto" novalidate>
+      <label class="check"><input type="checkbox" id="termos" required><span>${esc(TEXTO_TERMOS)} <a href="https://raero.com.br/privacidade" target="_blank" rel="noopener">Ler a política de privacidade</a>.</span></label>
+      <label class="check"><input type="checkbox" id="novidades"><span>${esc(TEXTO_NOVIDADES)}</span></label>
+      <p class="erro" id="erro-junto" role="alert"></p>
+      <button class="btn primario largo" type="submit">Acompanhar esta viagem</button>
+    </form>`;
+  $('#f-junto').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const btn = ev.submitter ?? $('#f-junto button');
+    $('#erro-junto').textContent = '';
+    if (!$('#termos').checked) {
+      $('#erro-junto').textContent = 'Para aceitar, marque a primeira caixa.';
+      $('#termos').focus();
+      return;
+    }
+    ocupado(btn, true, 'Entrando…');
+    try {
+      await api('/api/app/junto/aceitar', { method: 'POST', body: { token, termos: true, novidades: $('#novidades').checked } });
+      ir('/conta');
+    } catch (e) {
+      $('#erro-junto').textContent = e.message;
+      ocupado(btn, false, 'Acompanhar esta viagem');
+    }
+  });
+}
+
 function telaConvite(token) {
   document.title = 'Raero — criar conta';
   if (!token) {
@@ -307,6 +349,15 @@ function cartaoViagem(v) {
         <button class="btn" data-acao="${v.situacao === 'ativa' ? 'pausar' : 'retomar'}" data-id="${v.id}">${v.situacao === 'ativa' ? 'Pausar' : 'Retomar'}</button>
         <button class="btn" data-acao="apagar" data-id="${v.id}">Apagar</button>
       </div>
+      ${v.situacao === 'ativa' && v.convites.enviados < v.convites.limite ? `
+      <form class="convidar" data-convidar="${v.id}" novalidate>
+        <label class="campo">Quem mais vai nessa viagem? Convide para acompanhar o preço junto
+          <input type="email" name="email" autocomplete="off" inputmode="email" spellcheck="false" placeholder="E-mail da pessoa">
+        </label>
+        <button class="btn" type="submit">Convidar</button>
+        <p class="small muted">A pessoa recebe um e-mail com o seu endereço e um link para acompanhar esta viagem.${v.convites.enviados ? ` Você já convidou ${plural(v.convites.enviados, 'pessoa', 'pessoas')}; ${plural(v.convites.aceitos, 'aceitou', 'aceitaram')}.` : ''}</p>
+        <p class="erro" role="alert"></p>
+      </form>` : ''}
     </article>`;
 }
 
@@ -371,6 +422,28 @@ async function carregarViagens() {
       } catch (e) {
         b.disabled = false;
         b.insertAdjacentHTML('afterend', `<span class="erro" role="alert">${esc(e.message)}</span>`);
+      }
+    }),
+  );
+  alvo.querySelectorAll('form[data-convidar]').forEach((fc) =>
+    fc.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const btn = fc.querySelector('button');
+      const erro = fc.querySelector('.erro');
+      const email = fc.email.value.trim();
+      erro.textContent = '';
+      if (!email) {
+        erro.textContent = 'Digite o e-mail de quem vai na viagem.';
+        fc.email.focus();
+        return;
+      }
+      ocupado(btn, true, 'Enviando…');
+      try {
+        await api(`/api/app/viagens/${fc.dataset.convidar}/convidar`, { method: 'POST', body: { email } });
+        fc.outerHTML = `<p class="feito" role="status">Convite enviado para ${esc(email)}.</p>`;
+      } catch (e) {
+        erro.textContent = e.message;
+        ocupado(btn, false, 'Convidar');
       }
     }),
   );
@@ -478,6 +551,7 @@ async function render() {
   const path = location.pathname.replace(/\/+$/, '') || '/';
   try {
     if (path === '/convite') return telaConvite(tokenDoEndereco());
+    if (path === '/junto') return telaJunto(tokenDoEndereco());
     if (path === '/entrar') {
       const token = tokenDoEndereco();
       if (token) return entrarComLink(token);

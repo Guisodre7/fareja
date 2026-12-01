@@ -459,6 +459,20 @@ export async function dashboard(env: Env, now: Date) {
   };
 }
 
+/** Parâmetros de campanha aceitos, já limpos: texto curto, só caracteres comuns de URL. Nada além disso é guardado. */
+export function campaignFrom(raw: unknown): Record<'utm_source' | 'utm_medium' | 'utm_campaign' | 'utm_content' | 'gclid' | 'fbclid', string | null> {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const utm = (k: string) => {
+    const v = String(o[k] ?? '').trim().toLowerCase().replace(/[^a-z0-9._~+-]/g, '').slice(0, 80);
+    return v || null;
+  };
+  const clid = (k: string) => {
+    const v = String(o[k] ?? '').trim();
+    return /^[A-Za-z0-9_-]{8,200}$/.test(v) ? v : null;
+  };
+  return { utm_source: utm('utm_source'), utm_medium: utm('utm_medium'), utm_campaign: utm('utm_campaign'), utm_content: utm('utm_content'), gclid: clid('gclid'), fbclid: clid('fbclid') };
+}
+
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i;
 
 /** Lista de espera da página pública. Sem sessão; limitada por IP; nunca diz se o e-mail já estava na lista. */
@@ -476,8 +490,16 @@ async function joinWaitlist(req: Request, env: Env, now: Date): Promise<Response
   const route = String(body?.route ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 80) || null;
   await ensureSeed(env.DB, now);
   const ts = now.toISOString();
-  await env.DB.prepare('INSERT OR IGNORE INTO waitlist (email, route, created_at, consent_version, consent_at) VALUES (?, ?, ?, ?, ?)')
-    .bind(email, route, ts, WAITLIST_CONSENT_VERSION, ts)
+  const c = campaignFrom(body?.campanha);
+  await env.DB.prepare(
+    `INSERT OR IGNORE INTO waitlist (email, route, created_at, consent_version, consent_at, utm_source, utm_medium, utm_campaign, utm_content, gclid, fbclid)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  )
+    .bind(email, route, ts, WAITLIST_CONSENT_VERSION, ts, c.utm_source, c.utm_medium, c.utm_campaign, c.utm_content, c.gclid, c.fbclid)
+    .run();
+  // identificador de clique de anúncio só vale para medir conversão por 90 dias; depois disso, sai
+  await env.DB.prepare('UPDATE waitlist SET gclid = NULL, fbclid = NULL WHERE (gclid IS NOT NULL OR fbclid IS NOT NULL) AND created_at < ?')
+    .bind(new Date(now.getTime() - 90 * 86_400_000).toISOString())
     .run();
   return json({ ok: true });
 }
