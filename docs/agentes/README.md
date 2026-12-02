@@ -1,5 +1,7 @@
 # Time de agentes do Raero
 
+> **Substituído pela estrutura da companhia:** `docs/empresa/estrutura.md` (cargos, hierarquia, alçadas, ritos) e `docs/empresa/sala-de-gestao.md` (conversa pelo admin). Os briefings abaixo continuam valendo como descrição do trabalho de cada **operador**.
+
 Atualizado em 01/12/2026. Cada agente é uma sessão do Claude Code na nuvem (ambiente "fareja", repositório Guisodre7/fareja) com uma função fixa. Os que trabalham sozinhos são **tarefas agendadas**; os que você aciona são **sessões de conversa**. Todos leem primeiro `docs/agentes/contexto-raero.md`, `CLAUDE.md` e `DESIGN.md`.
 
 **Custo:** entra no limite de uso do seu plano do Claude, sem ferramenta paga. Se o time inteiro rodar todo dia, o limite pode apertar; por isso cada agente tem uma cadência mínima.
