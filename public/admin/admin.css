@@ -179,5 +179,52 @@ tbody th[scope="row"] { font-size: 15px; font-weight: 600; color: var(--text); }
 .secao-nota { margin-top: 12px; }
 .superficie .fonte-titulo { font-size: 17px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 6px; }
 .superficie table caption { padding-top: 16px; }
-@media (min-width: 861px) { .lateral { min-height: 100vh; } }
+@media (min-width: 861px) { .lateral { min-height: 100vh; overflow-y: auto; gap: 24px; } .nav a { padding: 8px 12px; } }
 .barras .rotulos-x { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-top: 6px; }
+
+/* ---------- Sala de Gestão ---------- */
+.nav-grupo { color: var(--muted); font-size: 13px; font-weight: 600; padding: 16px 12px 4px; }
+.nav-grupo:first-child { padding-top: 0; }
+.contador { margin-left: 8px; min-width: 22px; padding: 0 7px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 800; display: inline-flex; justify-content: center; }
+.texto-agente { white-space: pre-wrap; overflow-wrap: anywhere; }
+.pedido { display: grid; gap: 10px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.pedido:last-child { border-bottom: 0; }
+.pedido-meta { color: var(--muted); font-size: 13px; }
+.decisao { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.decisao textarea, .campo-texto { width: 100%; min-height: 72px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--field); background: var(--panel); color: var(--text); font: inherit; resize: vertical; }
+.btn.aprovar { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.recusar { color: var(--bad); border-color: var(--bad); }
+.fios { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; align-items: start; }
+.fios-lista { list-style: none; margin: 0; padding: 8px; display: grid; gap: 2px; }
+.fios-lista a { display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px; color: var(--text); text-decoration: none; }
+.fios-lista a:hover { background: var(--panel-2); }
+.fios-lista a[aria-current="true"] { background: var(--ok-bg); }
+.fios-lista .area { color: var(--muted); font-size: 13px; }
+.fio { display: grid; gap: 12px; }
+.balao { max-width: 82%; padding: 12px 14px; border-radius: 14px; background: var(--panel-2); }
+.balao.ceo { justify-self: end; background: var(--ok-bg); }
+.balao .quem { font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+.escrever { display: grid; gap: 8px; margin-top: 16px; }
+.escrever .btn { justify-self: start; }
+.colunas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.coluna { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 8px; }
+.coluna h2 { font-size: 15px; display: flex; justify-content: space-between; }
+.cartao-tarefa { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 4px; background: var(--bg); }
+.cartao-tarefa select { min-height: 36px; border-radius: 8px; border: 1px solid var(--field); background: var(--panel); color: var(--text); font: inherit; font-size: 13px; }
+.atrasada { color: var(--bad); font-weight: 700; }
+.org-area { margin-top: 24px; }
+.org-cargos { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.org-cargo { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 4px; }
+.org-cargo.inativo { border-style: dashed; background: var(--bg); }
+.form-grade { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; align-items: end; }
+.form-grade label { display: grid; gap: 6px; font-weight: 600; font-size: 13px; }
+.form-grade input, .form-grade select { min-height: 44px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--field); background: var(--panel); color: var(--text); font: inherit; }
+details.boletim { border-bottom: 1px solid var(--line); padding: 12px 0; }
+details.boletim summary { cursor: pointer; font-weight: 700; }
+@media (max-width: 860px) {
+  .nav-grupo { display: none; }
+  .fios { grid-template-columns: minmax(0, 1fr); }
+  .colunas { grid-template-columns: minmax(0, 1fr); }
+  .form-grade { grid-template-columns: minmax(0, 1fr); }
+  .balao { max-width: 100%; }
+}

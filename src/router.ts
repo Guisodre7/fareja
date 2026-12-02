@@ -1,6 +1,8 @@
 import { verifyAccessJwt } from './access';
 import { handleAppApi } from './accounts';
 import { handleApi } from './api';
+import { loginRateLimited } from './auth';
+import { handleAgentApi } from './mesa';
 import type { Env } from './env';
 import { logEvent } from './log';
 
@@ -29,16 +31,19 @@ export function withHeaders(res: Response): Response {
 export const PUBLIC_HOSTS = ['raero.com.br', 'www.raero.com.br'];
 export const ADMIN_HOST = 'admin.raero.com.br';
 export const APP_HOST = 'app.raero.com.br';
+/** API dos agentes da companhia (Sala de Gestão): só /api/mesa/agente/*, com token próprio, sem Access. */
+export const AGENTS_HOST = 'agentes.raero.com.br';
 const PUBLIC_API = ['/api/health', '/api/lista'];
 /** Páginas do app do público (uma página só, que decide o que mostrar pelo endereço). */
 const APP_PAGES = ['/', '/entrar', '/convite', '/junto', '/conta'];
 
-export type HostRole = 'site' | 'admin' | 'app' | 'reserva' | 'local';
+export type HostRole = 'site' | 'admin' | 'app' | 'agentes' | 'reserva' | 'local';
 
 export function hostRole(hostname: string): HostRole {
   if (PUBLIC_HOSTS.includes(hostname)) return 'site';
   if (hostname === ADMIN_HOST) return 'admin';
   if (hostname === APP_HOST) return 'app';
+  if (hostname === AGENTS_HOST) return 'agentes';
   if (hostname.endsWith('.workers.dev')) return 'reserva';
   return 'local';
 }
@@ -75,6 +80,17 @@ export async function handleRequest(req: Request, env: Env, deps: RequestDeps = 
   const doFetch = deps.fetch ?? fetch;
 
   if (url.hostname === 'www.raero.com.br') return redirect(`https://raero.com.br${path}${url.search}`, 301);
+
+  // ---------- API dos agentes: endereço próprio, só esta API, token conferido aqui ----------
+  if (role === 'agentes' || (role === 'local' && path.startsWith('/api/mesa/agente/'))) {
+    if (!path.startsWith('/api/mesa/agente/')) return jsonError(404, 'Rota não encontrada.');
+    const ip = req.headers.get('cf-connecting-ip') ?? 'local';
+    if (await loginRateLimited(env, `agente:${ip}`, now, false)) return jsonError(429, 'Muitas tentativas com token inválido. Aguarde 15 minutos.');
+    const res = await handleAgentApi(req, env, now, doFetch);
+    if (res.status === 401) await loginRateLimited(env, `agente:${ip}`, now, true);
+    return res;
+  }
+  if (path.startsWith('/api/mesa/agente/')) return jsonError(404, 'Rota não encontrada.');
 
   // ---------- site público e endereço reserva ----------
   if (role === 'site' || role === 'reserva') {

@@ -6,6 +6,7 @@
 import { createInvite, deleteUser } from './accounts';
 import { audit } from './audit';
 import { emailConfigured } from './email';
+import { handleMesaAdmin } from './mesa';
 import { verifySession } from './auth';
 import { ensureSeed, getActiveConfig, getState, getUsage } from './db';
 import type { Env } from './env';
@@ -59,6 +60,7 @@ export async function handleAdmin(req: Request, env: Env, now: Date, actor: stri
   await ensureSeed(env.DB, now);
   const db = env.DB;
 
+  if (path.startsWith('/api/admin/mesa/')) return handleMesaAdmin(req, env, now, who, path, method);
   if (path === '/api/admin/me') return json({ email: who.email, role: who.role, via: who.via, accessEnforced: Boolean(env.ACCESS_AUD_ADMIN && env.ACCESS_TEAM_DOMAIN), appReady: Boolean(env.ACCESS_AUD_APP && env.ACCESS_TEAM_DOMAIN) });
   if (path === '/api/admin/visao-geral' && method === 'GET') return json(await overview(env, now));
   if (path === '/api/admin/fase0' && method === 'GET') return json(await phase0Detail(db, now));

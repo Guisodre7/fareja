@@ -110,3 +110,13 @@ Uma entrada por etapa publicada: o que entrou no ar, como testar, o que vem depo
 **Verificação:** 111 testes; axe-core sem violações nas telas novas.
 
 **Como usar nos anúncios:** todo link com `?utm_source=instagram&utm_medium=paid_social&utm_campaign=sao-joao&utm_content=video-1` (minúsculas, sem espaço).
+
+## Sala de Gestão, etapas 1 e 2 (02/12/2026): pronta na branch `sala-gestao`, esperando o "pode publicar" do dono
+
+**O que muda quando publicar**
+- Admin ganha o grupo **Sala de Gestão**: Hoje (abre direto aqui), Conversas, Quadro, Organograma, Atas e boletins.
+- **API dos agentes** em `https://agentes.raero.com.br/api/mesa/agente/...`, com `Authorization: Bearer <AGENT_API_TOKEN>`. Fica desligada (503) até o secret existir.
+- Migration 0010 (aditiva): `org_roles` (22 cargos), `mesa_messages`, `tasks`, `approvals`, `mesa_reports`.
+- Push para você a cada novo pedido de "sim".
+
+**Verificação:** 118 testes (token, isolamento do endereço, "só o botão do CEO aprova", texto não aprova, auditoria); axe-core sem violações nas telas novas, no celular e no computador, claro e escuro.

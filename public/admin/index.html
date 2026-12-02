@@ -43,8 +43,15 @@
 
   <div id="app" class="app" hidden>
     <aside class="lateral">
-      <a class="marca" href="#visao-geral"><picture><source srcset="/brand/raero-logo-dark.svg" media="(prefers-color-scheme: dark)"><img src="/brand/raero-logo.svg" alt="Raero" width="119" height="32"></picture><span class="marca-sub" translate="no">admin</span></a>
+      <a class="marca" href="#hoje"><picture><source srcset="/brand/raero-logo-dark.svg" media="(prefers-color-scheme: dark)"><img src="/brand/raero-logo.svg" alt="Raero" width="119" height="32"></picture><span class="marca-sub" translate="no">admin</span></a>
       <nav aria-label="Seções do admin" class="nav" id="nav">
+        <span class="nav-grupo" aria-hidden="true">Sala de Gestão</span>
+        <a href="#hoje">Hoje<span class="contador" id="cont-sim" hidden></span></a>
+        <a href="#conversas">Conversas<span class="contador" id="cont-msg" hidden></span></a>
+        <a href="#quadro">Quadro</a>
+        <a href="#organograma">Organograma</a>
+        <a href="#atas">Atas e boletins</a>
+        <span class="nav-grupo" aria-hidden="true">Operação</span>
         <a href="#visao-geral">Visão geral</a>
         <a href="#fase0">Fase 0</a>
         <a href="#lista">Lista de espera</a>

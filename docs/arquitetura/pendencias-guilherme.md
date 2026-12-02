@@ -27,5 +27,10 @@ O que só o dono pode fazer (o token desta sessão não tem DNS, Zero Trust, con
 - [ ] **Backup no R2:** Cloudflare → R2 → habilitar (o plano grátis tem 10 GB) → criar o bucket privado `raero-backups` → (opcional) regra de ciclo de vida apagando arquivos com mais de 90 dias. Dar ao token do GitHub a permissão "R2 Storage: editar" e "D1: editar" (para exportar). Depois, GitHub → Actions → "Backup do banco" → Run workflow para testar.
 - [ ] **Staging (opcional):** cadastrar os secrets do staging, diferentes dos de produção: `npx wrangler secret put ADMIN_PASSWORD --env staging` e `npx wrangler secret put SESSION_SECRET --env staging`. Publicar pelo GitHub → Actions → "Publicar staging". O endereço fica em `radar-aereo-staging.<subdomínio>.workers.dev`. Não cadastre lá os tokens das fontes nem a chave da Brevo, a não ser para testar algo específico.
 
+## Para a Sala de Gestão (API dos agentes)
+- [ ] **Criar o token dos agentes** (uma vez, no Mac): `openssl rand -base64 48` gera um valor; cadastre com `npx wrangler secret put AGENT_API_TOKEN` (cole o valor). Não mande esse valor por chat.
+- [ ] **Cadastrar o mesmo valor como credencial do ambiente "fareja"** para o host `agentes.raero.com.br`, no formulário seguro do Claude (tipo Bearer). A sessão principal pede isso ao criar as tarefas agendadas.
+- [ ] **Zero Trust:** nada a fazer, **desde que** não exista aplicação do Access cobrindo `*.raero.com.br` inteiro. Se existir, crie uma aplicação para `agentes.raero.com.br` com política **Bypass** (o próprio Worker confere o token).
+
 ## Rotina
 - [ ] Uma vez por mês, até o backup automático existir: `npx wrangler d1 export radar-aereo --remote --output=backup-AAAA-MM.sql` (guardar fora do repositório: o arquivo tem e-mails da lista de espera).

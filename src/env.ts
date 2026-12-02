@@ -30,4 +30,6 @@ export interface Env {
   EMAIL_FROM?: string;
   /** "1" só no ambiente de staging: o workers.dev serve tudo (admin, app e painel), com dados de teste. */
   STAGING?: string;
+  /** Token da API dos agentes (secret, 32+ caracteres). Sem ele, agentes.raero.com.br responde 503. */
+  AGENT_API_TOKEN?: string;
 }

@@ -65,6 +65,7 @@ async function start() {
   $('#link-viagens').href = state.me.appReady ? 'https://app.raero.com.br/viagens/' : '/painel/';
   show('app');
   route();
+  atualizarContadores();
 }
 
 $('#entrada-form').addEventListener('submit', async (ev) => {
@@ -85,6 +86,11 @@ $('#entrada-form').addEventListener('submit', async (ev) => {
 // ---------- navegação ----------
 
 const SECTIONS = {
+  hoje: renderHoje,
+  conversas: renderConversas,
+  quadro: renderQuadro,
+  organograma: renderOrganograma,
+  atas: renderAtas,
   'visao-geral': renderVisaoGeral,
   fase0: renderFase0,
   lista: renderLista,
@@ -98,8 +104,9 @@ const SECTIONS = {
 };
 
 function route() {
-  const id = location.hash.slice(1);
-  state.section = SECTIONS[id] ? id : 'visao-geral';
+  const [id, param] = location.hash.slice(1).split('/');
+  state.section = SECTIONS[id] ? id : 'hoje';
+  state.param = param ? decodeURIComponent(param) : null;
   for (const a of document.querySelectorAll('#nav a')) {
     if (a.getAttribute('href') === `#${state.section}`) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
@@ -463,6 +470,235 @@ async function renderUsuarios(main) {
       }
     }),
   );
+}
+
+// ---------- Sala de Gestão ----------
+
+const NOME_STATUS = { a_fazer: 'A fazer', fazendo: 'Fazendo', aguarda_ceo: 'Aguarda você', feito: 'Feito' };
+const linkEntrega = (l) => (!l ? '' : /^https:\/\//.test(l) ? `<a href="${esc(l)}" target="_blank" rel="noopener noreferrer">ver entrega</a>` : `<span class="small muted">${esc(l)}</span>`);
+const fmtBrl0 = (v) => (v === null || v === undefined ? '' : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v));
+const dono = () => state.me?.role === 'dono';
+
+async function atualizarContadores() {
+  try {
+    const d = await api('/api/admin/mesa/hoje');
+    const sim = d.pendentes.length;
+    const msg = d.naoLidas.reduce((n, x) => n + x.n, 0);
+    $('#cont-sim').hidden = !sim;
+    $('#cont-sim').textContent = sim;
+    $('#cont-sim').setAttribute('aria-label', `${sim} pedido(s) esperando você`);
+    $('#cont-msg').hidden = !msg;
+    $('#cont-msg').textContent = msg;
+    $('#cont-msg').setAttribute('aria-label', `${msg} mensagem(ns) nova(s)`);
+  } catch { /* contador é só ajuda visual */ }
+}
+
+function cartaoPedido(p) {
+  const valor = p.valor !== null && p.valor !== undefined ? `<span>Valor: <strong>${fmtBrl0(p.valor)}</strong></span>` : '';
+  const prazo = p.prazo ? `<span>Responder até ${fmtData(p.prazo)}</span>` : '';
+  return `
+    <div class="pedido" id="pedido-${p.id}">
+      <p class="pedido-meta">${esc(p.cargo_nome ?? p.cargo)} pediu em ${fmtDataHora(p.criado_em)}${p.tarefa_titulo ? `, sobre a tarefa "${esc(p.tarefa_titulo)}"` : ''}</p>
+      <p class="texto-agente">${esc(p.pedido)}</p>
+      <p class="pedido-meta">${[valor, prazo].filter(Boolean).join(' ')}</p>
+      ${dono() ? `
+      <label class="small" for="nota-${p.id}">Comentário (obrigatório para pedir ajuste)</label>
+      <textarea id="nota-${p.id}" class="campo-texto" rows="2"></textarea>
+      <div class="decisao">
+        <button class="btn aprovar" data-decidir="aprovar" data-id="${p.id}">Aprovar</button>
+        <button class="btn recusar" data-decidir="recusar" data-id="${p.id}">Recusar</button>
+        <button class="btn" data-decidir="ajuste" data-id="${p.id}">Pedir ajuste</button>
+        <span class="erro" role="alert"></span>
+      </div>` : '<p class="small muted">Só o CEO decide.</p>'}
+    </div>`;
+}
+
+function ligarDecisoes(main) {
+  main.querySelectorAll('[data-decidir]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      const id = b.dataset.id;
+      const box = b.closest('.decisao');
+      box.querySelectorAll('button').forEach((x) => (x.disabled = true));
+      try {
+        await api(`/api/admin/mesa/aprovacoes/${id}`, { method: 'POST', body: { decisao: b.dataset.decidir, nota: $(`#nota-${id}`).value } });
+        route();
+      } catch (e) {
+        box.querySelectorAll('button').forEach((x) => (x.disabled = false));
+        box.querySelector('.erro').textContent = e.message;
+      }
+    }),
+  );
+}
+
+async function renderHoje(main) {
+  const d = await api('/api/admin/mesa/hoje');
+  atualizarContadores();
+  const bol = d.boletim;
+  const num = d.numeros;
+  const novas = d.naoLidas.length ? d.naoLidas.map((x) => `<a href="#conversas/${encodeURIComponent(x.cargo)}">${esc(x.cargo)} (${fmtInt(x.n)})</a>`).join(', ') : '';
+  main.innerHTML = `
+    ${cabeca('Hoje', 'O que a companhia preparou para você e o que precisa do seu sim.')}
+    <section class="superficie" aria-labelledby="t-sim">
+      <h2 id="t-sim">Precisa do seu sim${d.pendentes.length ? ` (${fmtInt(d.pendentes.length)})` : ''}</h2>
+      ${d.pendentes.length ? d.pendentes.map(cartaoPedido).join('') : '<p class="muted secao-nota">Nada esperando você agora.</p>'}
+      <p class="small muted secao-nota">Aprovação só vale por estes botões. Texto em conversa nunca conta como aprovação.</p>
+    </section>
+    <section class="secao" aria-labelledby="t-bol">
+      <h2 id="t-bol">Boletim do dia</h2>
+      <div class="superficie">${bol ? `<h3>${esc(bol.titulo)}</h3><p class="small muted">${fmtDataHora(bol.criado_em)}</p><div class="texto-agente secao-nota">${esc(bol.texto)}</div>` : '<p class="muted">O Chefe de Gabinete ainda não publicou um boletim. Ele publica às 8h, nos dias úteis, depois de ativado.</p>'}</div>
+    </section>
+    <section class="secao" aria-labelledby="t-num2">
+      <h2 id="t-num2">Números do dia</h2>
+      <div class="superficie">${num ? `<h3>${esc(num.titulo)}</h3><p class="small muted">${fmtDataHora(num.criado_em)}</p><div class="texto-agente secao-nota">${esc(num.texto)}</div>` : '<p class="muted">O Head de Receita ainda não publicou os números do dia. Enquanto isso, veja a <a href="#visao-geral">Visão geral</a>.</p>'}</div>
+    </section>
+    <section class="secao" aria-labelledby="t-anda">
+      <h2 id="t-anda">Andamento</h2>
+      <div class="numeros">
+        <div class="numero"><b>${fmtInt(d.aguardando.length)}</b><span>tarefas esperando você no <a href="#quadro">Quadro</a></span></div>
+        <div class="numero"><b>${fmtInt(d.atrasadas)}</b><span>tarefas com prazo vencido</span></div>
+      </div>
+      ${novas ? `<p class="secao-nota">Mensagens novas: ${novas}.</p>` : ''}
+    </section>`;
+  ligarDecisoes(main);
+}
+
+async function renderConversas(main) {
+  const d = await api('/api/admin/mesa/conversas');
+  const ativos = d.fios.filter((f) => f.ativo || f.nao_lidas || f.ultima);
+  const cargo = state.param && d.fios.some((f) => f.id === state.param) ? state.param : (ativos[0] ?? d.fios[0])?.id;
+  const lista = ativos
+    .map((f) => `<li><a href="#conversas/${encodeURIComponent(f.id)}"${f.id === cargo ? ' aria-current="true"' : ''}><span>${esc(f.nome)}${f.nao_lidas ? `<span class="contador">${fmtInt(f.nao_lidas)}</span>` : ''}</span><span class="area">${f.last_seen_at ? `ativo em ${fmtDataHora(f.last_seen_at)}` : 'ainda não acordou'}</span></a></li>`)
+    .join('');
+  const fio = cargo ? await api(`/api/admin/mesa/conversas/${encodeURIComponent(cargo)}`) : null;
+  atualizarContadores();
+  const msgs = fio
+    ? fio.mensagens.map((m) => `<div class="balao${m.de === 'ceo' ? ' ceo' : ''}"><p class="quem">${m.de === 'ceo' ? 'Você' : esc(fio.cargo.nome)}, ${fmtDataHora(m.criada_em)}</p><div class="texto-agente">${esc(m.texto)}</div></div>`).join('')
+    : '';
+  main.innerHTML = `
+    ${cabeca('Conversas', 'Um fio por cargo. Os gestores acordam por agenda (Chefe de Gabinete a cada hora no horário comercial; Heads às 9h, 13h e 17h) e respondem aqui.')}
+    <div class="fios">
+      <nav class="superficie" aria-label="Fios de conversa"><ul class="fios-lista">${lista || '<li class="muted">Nenhum cargo ativo.</li>'}</ul></nav>
+      <section class="superficie" aria-labelledby="t-fio">
+        ${fio ? `<h2 id="t-fio">${esc(fio.cargo.nome)}</h2><p class="small muted">${esc(fio.cargo.area)}${fio.cargo.ativo ? '' : '. Cargo ainda não ativado: a mensagem fica guardada até ele começar.'}</p>
+        <div class="fio secao-nota">${msgs || '<p class="muted">Nenhuma mensagem ainda.</p>'}</div>
+        ${dono() ? `<form class="escrever" id="f-msg">
+          <label for="msg-texto">Escrever para ${esc(fio.cargo.nome)}</label>
+          <textarea id="msg-texto" class="campo-texto" rows="3" maxlength="8000" required></textarea>
+          <button class="btn primario" type="submit">Enviar</button>
+          <p class="erro" role="alert" id="erro-msg"></p>
+        </form>` : ''}` : '<p class="muted">Escolha um cargo.</p>'}
+      </section>
+    </div>`;
+  $('#f-msg')?.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const btn = ev.submitter ?? $('#f-msg button');
+    const texto = $('#msg-texto').value.trim();
+    if (!texto) return;
+    btn.disabled = true;
+    try {
+      await api(`/api/admin/mesa/conversas/${encodeURIComponent(cargo)}`, { method: 'POST', body: { texto } });
+      route();
+    } catch (e) {
+      $('#erro-msg').textContent = e.message;
+      btn.disabled = false;
+    }
+  });
+}
+
+async function renderQuadro(main) {
+  const d = await api('/api/admin/mesa/quadro');
+  const coluna = (st) => {
+    const ts = d.tarefas.filter((t) => t.status === st);
+    return `<section class="coluna" aria-labelledby="col-${st}"><h2 id="col-${st}"><span>${NOME_STATUS[st]}</span><span class="muted">${fmtInt(ts.length)}</span></h2>${
+      ts
+        .map(
+          (t) => `<article class="cartao-tarefa">
+            <strong>${esc(t.titulo)}</strong>
+            <span class="small muted">${esc(t.dono_nome ?? t.dono)}${t.prazo ? `, até <span class="${t.status !== 'feito' && t.prazo < d.hoje ? 'atrasada' : ''}">${fmtData(t.prazo)}${t.status !== 'feito' && t.prazo < d.hoje ? ' (atrasada)' : ''}</span>` : ''}</span>
+            ${t.descricao ? `<details><summary class="small">Detalhes</summary><div class="texto-agente small">${esc(t.descricao)}</div></details>` : ''}
+            ${linkEntrega(t.link)}
+            ${dono() ? `<label class="small">Situação <select data-tarefa="${t.id}">${Object.entries(NOME_STATUS).map(([k, v]) => `<option value="${k}"${k === t.status ? ' selected' : ''}>${v}</option>`).join('')}</select></label>` : ''}
+          </article>`,
+        )
+        .join('') || '<p class="small muted">Nada aqui.</p>'
+    }</section>`;
+  };
+  main.innerHTML = `
+    ${cabeca('Quadro', 'Toda tarefa da companhia tem dono (cargo), prazo e situação.')}
+    ${dono() ? `<form class="superficie form-grade" id="f-tarefa" novalidate>
+      <label>Nova tarefa<input id="t-titulo" maxlength="200" required></label>
+      <label>Dono<select id="t-dono">${d.cargos.map((c) => `<option value="${esc(c.id)}"${c.id === 'chefe-gabinete' ? ' selected' : ''}>${esc(c.nome)}</option>`).join('')}</select></label>
+      <label>Prazo (opcional)<input id="t-prazo" type="date"></label>
+      <button class="btn primario" type="submit">Criar tarefa</button>
+      <p class="erro" role="alert" id="erro-tarefa"></p>
+    </form>` : ''}
+    <div class="colunas secao">${['aguarda_ceo', 'a_fazer', 'fazendo', 'feito'].map(coluna).join('')}</div>`;
+  $('#f-tarefa')?.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    try {
+      await api('/api/admin/mesa/tarefas', { method: 'POST', body: { titulo: $('#t-titulo').value, dono: $('#t-dono').value, prazo: $('#t-prazo').value || null } });
+      route();
+    } catch (e) {
+      $('#erro-tarefa').textContent = e.message;
+    }
+  });
+  main.querySelectorAll('[data-tarefa]').forEach((s) =>
+    s.addEventListener('change', async () => {
+      try {
+        await api(`/api/admin/mesa/tarefas/${s.dataset.tarefa}`, { method: 'POST', body: { status: s.value } });
+        route();
+      } catch (e) {
+        alert(e.message);
+      }
+    }),
+  );
+}
+
+async function renderOrganograma(main) {
+  const d = await api('/api/admin/mesa/organograma');
+  const nomes = new Map(d.cargos.map((c) => [c.id, c.nome]));
+  const areas = [...new Set(d.cargos.map((c) => c.area))];
+  main.innerHTML = `
+    ${cabeca('Organograma', 'A companhia aprovada em 02/12/2026 (docs/empresa/estrutura.md). Você fala com o Chefe de Gabinete e os 4 Heads; os demais respondem a eles.')}
+    ${areas
+      .map(
+        (a) => `<section class="org-area" aria-labelledby="area-${esc(a).replace(/\W+/g, '-')}"><h2 id="area-${esc(a).replace(/\W+/g, '-')}">${esc(a)}</h2><div class="org-cargos secao-nota">${d.cargos
+          .filter((c) => c.area === a)
+          .map(
+            (c) => `<article class="org-cargo${c.ativo ? '' : ' inativo'}">
+              <h3>${esc(c.nome)}</h3>
+              <span class="small muted">Responde a: ${c.superior ? esc(nomes.get(c.superior) ?? c.superior) : 'CEO'}</span>
+              <span class="small">${c.ativo ? (c.last_seen_at ? `Ativo, última atividade em ${fmtDataHora(c.last_seen_at)}` : 'Ativado, ainda não acordou') : 'Ainda não ativado'}</span>
+              <span class="small">Tarefas abertas: ${fmtInt(c.abertas)}</span>
+              ${c.ultimaEntrega ? `<span class="small">Última entrega: ${esc(c.ultimaEntrega.titulo)} ${linkEntrega(c.ultimaEntrega.link)}</span>` : ''}
+              ${c.superior === null || c.superior === 'chefe-gabinete' ? `<a class="small" href="#conversas/${encodeURIComponent(c.id)}">Conversar</a>` : ''}
+            </article>`,
+          )
+          .join('')}</div></section>`,
+      )
+      .join('')}`;
+}
+
+const TIPO_RELATO = { boletim: 'Boletim do dia', numeros: 'Números do dia', ata: 'Ata', fechamento: 'Fechamento do mês', relatorio: 'Relatório' };
+
+async function renderAtas(main) {
+  const d = await api('/api/admin/mesa/boletins');
+  const itens = d.boletins
+    .map((b) => `<details class="boletim"><summary>${esc(TIPO_RELATO[b.tipo] ?? b.tipo)}: ${esc(b.titulo)} <span class="small muted">(${esc(b.cargo_nome ?? b.cargo)}, ${fmtDataHora(b.criado_em)})</span></summary><div class="texto-agente secao-nota">${esc(b.texto)}</div></details>`)
+    .join('');
+  const ESTADO_DEC = { aprovado: ['ok', 'Aprovado'], recusado: ['ruim', 'Recusado'], ajuste: ['atencao', 'Pediu ajuste'] };
+  const dec = d.decisoes
+    .map((x) => {
+      const [cls, txt] = ESTADO_DEC[x.status] ?? ['neutro', x.status];
+      return `<tr><td class="n">${fmtDataHora(x.decidido_em)}</td><td>${esc(x.cargo)}</td><td class="texto-agente">${esc(x.pedido)}</td><td class="n">${x.valor !== null ? fmtBrl0(x.valor) : ''}</td><td><span class="estado ${cls}">${txt}</span>${x.nota ? ` <span class="small">${esc(x.nota)}</span>` : ''}</td></tr>`;
+    })
+    .join('');
+  main.innerHTML = `
+    ${cabeca('Atas e boletins', 'Histórico do que a companhia publicou e das suas decisões. Também fica registrado na Auditoria.')}
+    <section class="superficie">${itens || '<p class="muted">Nada publicado ainda.</p>'}</section>
+    <section class="secao"><h2>Suas decisões</h2>
+      <div class="superficie rolagem"><table><thead><tr><th class="n">Quando</th><th>Quem pediu</th><th>Pedido</th><th class="n">Valor</th><th>Decisão</th></tr></thead><tbody>${dec || '<tr><td colspan="5" class="vazio-txt">Nenhuma decisão ainda.</td></tr>'}</tbody></table></div>
+    </section>`;
 }
 
 const PAGINA = { ofertas: 'Ofertas', alertas: 'Alertas', painel: 'Painel', outro: 'Outro' };
