@@ -19,7 +19,7 @@ O que só o dono pode fazer (o token desta sessão não tem DNS, Zero Trust, con
 - [ ] **Remetente na Brevo:** cadastrar e verificar `avisos@raero.com.br` como remetente (Brevo → Senders). Para a Brevo mandar o e-mail de verificação, crie no Email Routing uma regra para `avisos@` (hoje só existe a de `contato@`). Se preferir usar `contato@raero.com.br` como remetente, me avise: muda a variável `EMAIL_FROM`.
 - [x] **Caixa contato@raero.com.br:** já encaminhada pelo Email Routing.
 - [ ] Decidir sobre o Workers Paid (ADR 0008).
-- [ ] **Chave da Brevo:** importar os registros de `docs/dns/raero-brevo-registros.txt` (se ainda não fez), conferir a aprovação da conta para envio e cadastrar `npx wrangler secret put BREVO_API_KEY`. Sem ela, os convites ficam registrados como "e-mail não enviado" e a tela de entrar avisa que o e-mail está sendo ligado.
+- [x] **Chave da Brevo** (cadastrada; convite chegou de avisos@ em 02/12): importar os registros de `docs/dns/raero-brevo-registros.txt` (se ainda não fez), conferir a aprovação da conta para envio e cadastrar `npx wrangler secret put BREVO_API_KEY`. Sem ela, os convites ficam registrados como "e-mail não enviado" e a tela de entrar avisa que o e-mail está sendo ligado.
 - [ ] Testar a entrega de um e-mail para Gmail e Outlook (o DMARC já está em `p=quarantine`).
 - [ ] Rever a política de privacidade atualizada em 30/11 (contas, Cloudflare e Brevo, prazos) e, se quiser, a Resolução CD/ANPD nº 2/2022 com um advogado.
 
@@ -28,8 +28,14 @@ O que só o dono pode fazer (o token desta sessão não tem DNS, Zero Trust, con
 - [ ] **Staging (opcional):** cadastrar os secrets do staging, diferentes dos de produção: `npx wrangler secret put ADMIN_PASSWORD --env staging` e `npx wrangler secret put SESSION_SECRET --env staging`. Publicar pelo GitHub → Actions → "Publicar staging". O endereço fica em `radar-aereo-staging.<subdomínio>.workers.dev`. Não cadastre lá os tokens das fontes nem a chave da Brevo, a não ser para testar algo específico.
 
 ## Para a Sala de Gestão (API dos agentes)
-- [ ] **Criar o token dos agentes** (uma vez, no Mac): `openssl rand -base64 48` gera um valor; cadastre com `npx wrangler secret put AGENT_API_TOKEN` (cole o valor). Não mande esse valor por chat.
-- [ ] **Cadastrar o mesmo valor como credencial do ambiente "fareja"** para o host `agentes.raero.com.br`, no formulário seguro do Claude (tipo Bearer). A sessão principal pede isso ao criar as tarefas agendadas.
+- [ ] **Token dos agentes (1 minuto, você mesmo; não use o Chrome para isto).** Não fica em pasta nem em arquivo: vai direto para a Cloudflare e para o formulário seguro do Claude.
+  1. No Terminal do Mac, entre na pasta do projeto Raero (a mesma de onde você já rodou `npx wrangler deploy`) e rode:
+     `openssl rand -base64 48 | tr -d '\n' | pbcopy`
+     Isso gera uma senha longa e copia para a área de transferência, sem mostrar na tela.
+  2. Na mesma pasta: `npx wrangler secret put AGENT_API_TOKEN` → quando pedir o valor, Cmd+V → Enter.
+  3. Quando aparecer o formulário seguro do Claude pedindo a credencial de `agentes.raero.com.br` (tipo Bearer), Cmd+V de novo → Salvar.
+  4. Copie qualquer outra coisa para limpar a área de transferência.
+- [ ] **O resto das pendências da Cloudflare pelo Claude in Chrome:** roteiro pronto em `docs/prompt-claude-chrome-pendencias.md` (R2 e backup, permissões do token do GitHub, Access do admin e do /viagens). Cole o resumo final na sessão de arquitetura.
 - [ ] **Zero Trust:** nada a fazer, **desde que** não exista aplicação do Access cobrindo `*.raero.com.br` inteiro. Se existir, crie uma aplicação para `agentes.raero.com.br` com política **Bypass** (o próprio Worker confere o token).
 
 ## Rotina
