@@ -98,7 +98,7 @@ Uma entrada por etapa publicada: o que entrou no ar, como testar, o que vem depo
 - Falta de você para as pessoas começarem a usar: **chave e remetente da Brevo** (sem isso, nenhum convite chega). Para o login do Access no Worker e o /viagens: os AUDs. Para backup: o R2. Lista completa em `pendencias-guilherme.md`.
 - Portão da Fase 0: Admin → Visão geral mostra a taxa medida contra a meta de 15%. Convidar é decisão sua.
 
-## Etapa 6 — aquisição medida (01/12/2026): pronta na branch `alfa-6`, esperando o "pode publicar" do dono
+## Etapa 6 — aquisição medida: NO AR desde 02/12/2026, 20:03 UTC (autorizada pelo dono; cron confirmado às 20:05:57)
 
 **O que muda quando publicar**
 - Cadastro da lista guarda a campanha do link (utm_*) e o código do clique do anúncio (90 dias), sem cookie.
