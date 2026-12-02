@@ -1,6 +1,6 @@
 # Sala de Gestão — conversar com a companhia dentro do admin
 
-Versão 1, 02/12/2026. Especificação para o Head de Produto (sessão de arquitetura) construir **depois** de o CEO aprovar `docs/empresa/estrutura.md` e escolher o modo de conversa (seção 2).
+Versão 1, 02/12/2026. Especificação para o Head de Produto (sessão de arquitetura). **Aprovada pelo CEO em 02/12/2026, modo A.** Construir as etapas 1 e 2 da seção 5.
 
 ## 1. O que o CEO vê em admin.raero.com.br → Sala de Gestão
 

@@ -1,6 +1,6 @@
 # Raero — estrutura da companhia (agentes)
 
-Versão 1, 02/12/2026. **Rascunho para aprovação do CEO.** Nenhum agente é criado antes de o Guilherme aprovar este arquivo.
+Versão 1, **aprovada pelo CEO em 02/12/2026**. Modo de conversa escolhido: **A (assíncrono, sem custo extra)**.
 
 Substitui a lista solta de `docs/agentes/README.md`. Os agentes continuam lendo `docs/agentes/contexto-raero.md`, `CLAUDE.md` e `DESIGN.md`.
 
