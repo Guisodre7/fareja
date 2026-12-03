@@ -11,6 +11,9 @@ export interface Env {
   TRAVELPAYOUTS_MARKER?: string;
   /** Projeto (trs) na Travelpayouts, para a API de links oficiais (não é segredo; ADR 0017). */
   TRAVELPAYOUTS_TRS?: string;
+  /** Awin (ADR 0018): nosso ID de afiliado e, por companhia, o ID do anunciante (JSON, ex.: {"G3":"12345"}). Vazio = link direto. */
+  AWIN_AFFILIATE_ID?: string;
+  AWIN_MIDS?: string;
   /** Chave da SerpApi — Google Flights API (secret). */
   SERPAPI_KEY?: string;
   /** Bot do Telegram para alertas externos (secrets, opcionais). */

@@ -500,6 +500,32 @@ function resumoViagem(v) {
   return partes.join(' · ');
 }
 
+function grupoTexto(v) {
+  const pax = [plural(v.adultos, 'adulto', 'adultos')];
+  if (v.criancas) pax.push(plural(v.criancas, 'criança', 'crianças'));
+  if (v.bebes) pax.push(plural(v.bebes, 'bebê no colo', 'bebês no colo'));
+  return pax.length > 1 ? `${pax.slice(0, -1).join(', ')} e ${pax.at(-1)}` : pax[0];
+}
+
+/**
+ * Onde comprar (ADR 0018). Voo de companhia brasileira: o botão principal leva ao site dela (português,
+ * reais, Pix, parcelado), com o que preencher. O preço visto na Aviasales nunca some: fica no botão ao lado.
+ */
+function botoesCompra(v, b) {
+  const aviasales = `/api/app/ir/${v.id}?d=${b.data}`;
+  if (!b.siteCompanhia) {
+    return `<a class="btn primario largo" href="${aviasales}" target="_blank" rel="noopener">Ver no site de compra</a>
+      <p class="small muted">Abre a Aviasales, que compara vendedores. O site é em inglês e alguns vendedores cobram em dólar.</p>`;
+  }
+  const cia = esc(b.siteCompanhia);
+  const rota = `${esc(v.origem.cidade ?? v.origem.nome)} → ${esc(v.destino.cidade ?? v.destino.nome)}`;
+  return `
+      <a class="btn primario largo" href="/api/app/cia/${v.id}?d=${b.data}" target="_blank" rel="noopener">Comprar no site da ${cia}</a>
+      <p class="small muted como-preencher">O site da ${cia} abre na página inicial: escolha <strong>${rota}</strong>, só ida, <strong>${diaMes(b.data)}</strong>, <strong>${esc(grupoTexto(v))}</strong>. Lá o preço é em reais e pode ser diferente do visto aqui.</p>
+      <a class="btn secundario largo" href="${aviasales}" target="_blank" rel="noopener">Ver o preço de ${brl(b.porPessoa)} na Aviasales</a>
+      <p class="small muted">A Aviasales compara vendedores; o site é em inglês e alguns vendedores cobram em dólar (com IOF e câmbio).</p>`;
+}
+
 function cartaoViagem(v) {
   let preco;
   if (!v.melhor) {
@@ -517,7 +543,7 @@ function cartaoViagem(v) {
       ${voo ? `<p class="small muted">${esc(voo)}</p>` : ''}
       <p class="small muted">Preço indicativo (${esc(v.fonte)}). Pode mudar: confira no site antes de pagar.</p>
       ${historicoViagem(v)}
-      <a class="btn primario largo" href="/api/app/ir/${v.id}?d=${b.data}" target="_blank" rel="noopener">Ver no site de compra</a>`;
+      ${botoesCompra(v, b)}`;
   }
   return `
     <article class="bloco viagem" id="viagem-${v.id}" aria-labelledby="tv-${v.id}">

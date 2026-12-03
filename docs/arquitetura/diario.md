@@ -250,3 +250,10 @@ Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entr
 - "Ver no site de compra" agora passa pelo **rastreador oficial da Travelpayouts** (`tp.media/r`, criado pela API de links com `trs` 608860, marker e `sub_id` da viagem). O rastreador registra o clique e leva ao mesmo bilhete na Aviasales, com o marker e o identificador do clique.
 - Conferido com chamadas reais: o destino final mantém a rota, a data, os passageiros, o bilhete (`t=`), a moeda e o idioma (`currency=brl&locale=pt`).
 - Reserva: se a API falhar ou demorar mais de 1,5 s, vale o link direto de antes. O e2e exige o link oficial; os testes de unidade cobrem a reserva. ADR 0017.
+
+## Decisão do CEO: vendedores na ordem certa, fase 1 — publicada (03/12/2026)
+
+- O CEO viu a Aviasales em inglês e em dólar. A aviasales.com só tem inglês e russo; o link pede `currency=brl` (o servidor dela reconhece), mas a preferência salva no navegador pode vencer.
+- Voo da **GOL, Azul ou LATAM**: o botão principal agora é "Comprar no site da GOL". Nenhuma companhia documenta link com rota e data, então o site abre na página inicial e o cartão diz o que preencher (rota, só ida, data, grupo).
+- O preço da Aviasales continua à mostra, no botão "Ver o preço de R$ X na Aviasales", com o aviso de inglês e dólar. Link da Awin pronto atrás de configuração.
+- ADR 0018: fase 2 (SerpApi em reais para confirmar e provar o preço, os dois preços às claras, limite de 8% ou R$ 50 por pessoa para o mais barato ir para o destaque) e o custo, levado ao CEO em aprovações.

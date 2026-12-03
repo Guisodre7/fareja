@@ -424,7 +424,7 @@ export async function handleAppApi(req: Request, env: Env, deps: AppDeps): Promi
   const me = await currentUser(req, db, now);
   if (!me) return err(401, 'Você saiu da conta. Entre de novo para continuar.');
 
-  if (path.startsWith('/api/app/viagens') || path.startsWith('/api/app/avisos') || path.startsWith('/api/app/push/') || path.startsWith('/api/app/ir/')) {
+  if (path.startsWith('/api/app/viagens') || path.startsWith('/api/app/avisos') || path.startsWith('/api/app/push/') || path.startsWith('/api/app/ir/') || path.startsWith('/api/app/cia/')) {
     return handleTripsApi(req, env, deps, me, body);
   }
 

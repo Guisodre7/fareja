@@ -7,6 +7,7 @@ import { brevoSender, tripInviteEmail } from './email';
 import type { Env } from './env';
 import { aviasalesLink, emReais, officialPartnerLink } from './links';
 import { logEvent } from './log';
+import { airline, airlineLink, brazilianAirline } from './airlines';
 import { CITIES, PLACES, cityName, isInternational, shortCity } from './places';
 import { getVapid } from './push';
 import { bestForTrip, nextConsultAt, payingPax, pushToUser, targetKey, tripSeries, type TripRow } from './targets';
@@ -160,7 +161,7 @@ export async function handleTripsApi(req: Request, env: Env, deps: AppDeps, me: 
           situacao: t.status,
           pessoasPagantes: n,
           melhor: best
-            ? { data: best.depart_date, porPessoa: best.price_per_pax, totalEstimado: Math.round(best.price_per_pax * n), companhia: best.airline, horario: best.depart_time, paradas: best.stops, vistoEm: best.observed_at }
+            ? { data: best.depart_date, porPessoa: best.price_per_pax, totalEstimado: Math.round(best.price_per_pax * n), companhia: airline(best.airline)?.nome ?? null, companhiaCodigo: best.airline, siteCompanhia: brazilianAirline(best.airline)?.nome ?? null, horario: best.depart_time, paradas: best.stops, vistoEm: best.observed_at }
             : null,
           inicioPorPessoa: t.baseline_per_pax,
           ultimaConsulta: tgt?.last_success_at ?? null,
@@ -303,6 +304,24 @@ export async function handleTripsApi(req: Request, env: Env, deps: AppDeps, me: 
     await db
       .prepare('INSERT INTO offer_clicks (offer_id, offer_key, source, sub_id, from_page, created_at, user_id) VALUES (?,?,?,?,?,?,?)')
       .bind(0, `${trip.target_key}|${date}`, 'alvos', env.TRAVELPAYOUTS_MARKER ? subId : null, 'app', ts, me.id)
+      .run();
+    return new Response(null, { status: 302, headers: { location: target, 'cache-control': 'no-store' } });
+  }
+
+  // ---------- ir para o site da companhia brasileira (ADR 0018; registra o clique) ----------
+  if ((m = /^\/api\/app\/cia\/(\d+)$/.exec(path)) && method === 'GET') {
+    const id = Number(m[1]);
+    const date = url.searchParams.get('d') ?? '';
+    const trip = await db.prepare('SELECT * FROM trips WHERE id = ? AND user_id = ?').bind(id, me.id).first<TripRow>();
+    if (!trip || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !date.startsWith(trip.month)) return Response.redirect(`${url.origin}/conta`, 302);
+    const preco = await db.prepare('SELECT airline FROM target_prices WHERE target_key = ? AND depart_date = ?').bind(trip.target_key, date).first<{ airline: string | null }>();
+    const cia = brazilianAirline(preco?.airline);
+    if (!cia) return Response.redirect(`${url.origin}/api/app/ir/${trip.id}?d=${date}`, 302);
+    const subId = `c${trip.id}`;
+    const { url: target, via } = airlineLink(cia, env, subId);
+    await db
+      .prepare('INSERT INTO offer_clicks (offer_id, offer_key, source, sub_id, from_page, created_at, user_id) VALUES (?,?,?,?,?,?,?)')
+      .bind(0, `${trip.target_key}|${date}|${cia.code}`, via === 'awin' ? 'cia-awin' : 'cia', via === 'awin' ? subId : null, 'app', ts, me.id)
       .run();
     return new Response(null, { status: 302, headers: { location: target, 'cache-control': 'no-store' } });
   }
