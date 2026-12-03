@@ -201,7 +201,7 @@ describe('agendador', () => {
     await runCycle(env, 'manual', { now: NOW, fetch: make(905).fn });
     expect(lows()).toHaveLength(1);
     expect(lows()[0].title).toMatch(/Melhor preço atual/);
-    expect(lows()[0].message).toMatch(/Abrir: https:\/\/search\.aviasales\.com/);
+    expect(lows()[0].message).toMatch(/Abrir: https:\/\/www\.aviasales\.com\/search\//);
     await runCycle(env, 'manual', { now: minutesLater(NOW, 20), fetch: make(900).fn }); // melhora < R$ 10
     expect(lows()).toHaveLength(1);
     await runCycle(env, 'manual', { now: minutesLater(NOW, 40), fetch: make(850).fn });

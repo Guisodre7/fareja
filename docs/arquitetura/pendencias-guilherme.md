@@ -38,5 +38,8 @@ O que só o dono pode fazer (o token desta sessão não tem DNS, Zero Trust, con
 - [x] (feito em 02/12/2026) **O resto das pendências da Cloudflare pelo Claude in Chrome:** roteiro pronto em `docs/prompt-claude-chrome-pendencias.md` (R2 e backup, permissões do token do GitHub, Access do admin e do /viagens). Cole o resumo final na sessão de arquitetura.
 - [x] **Zero Trust:** nada a fazer (conferido: só admin e app/viagens têm Access), **desde que** não exista aplicação do Access cobrindo `*.raero.com.br` inteiro. Se existir, crie uma aplicação para `agentes.raero.com.br` com política **Bypass** (o próprio Worker confere o token).
 
+## Testes manuais (só um aparelho de verdade faz)
+- [ ] **Link de compra (1 min):** no celular, app.raero.com.br → numa viagem com preço → "Ver no site de compra" → deve abrir a Aviasales na rota e na data da viagem, com o voo daquele preço e o botão de compra (não a página inicial).
+
 ## Rotina
 - [ ] Uma vez por mês, até o backup automático existir: `npx wrangler d1 export radar-aereo --remote --output=backup-AAAA-MM.sql` (guardar fora do repositório: o arquivo tem e-mails da lista de espera).

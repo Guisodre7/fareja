@@ -51,7 +51,7 @@ describe('validação da viagem', () => {
 
   it('lê a resposta da fonte: menor preço por data, sem datas passadas', () => {
     const body = { success: true, data: [{ departure_at: '2026-12-10T10:00:00-03:00', price: 600 }, { departure_at: '2026-12-10T18:00:00-03:00', price: 520, airline: 'AD' }, { departure_at: '2026-10-01T10:00:00-03:00', price: 100 }] };
-    expect(minByDate(body, '2026-10-30')).toEqual([{ date: '2026-12-10', price: 520, airline: 'AD', departTime: '18:00', stops: null, durationMin: null }]);
+    expect(minByDate(body, '2026-10-30')).toEqual([{ date: '2026-12-10', price: 520, airline: 'AD', departTime: '18:00', stops: null, durationMin: null, link: null }]);
   });
 });
 

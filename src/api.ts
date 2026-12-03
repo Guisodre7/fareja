@@ -18,7 +18,7 @@ import {
   saveConfig,
 } from './db';
 import type { Env } from './env';
-import { manualLinks, withSubId } from './links';
+import { fixLegacyAviasalesLink, manualLinks, withSubId } from './links';
 import { phase0Metrics } from './metrics';
 import { redact } from './log';
 import { broadcastPush, getVapid } from './push';
@@ -299,7 +299,8 @@ export async function handleApi(req: Request, env: Env, deps: ApiDeps = {}): Pro
       const offer = await db.prepare('SELECT id, offer_key, source, deep_link FROM offers WHERE id = ?').bind(Number(m[1])).first<{ id: number; offer_key: string; source: string; deep_link: string | null }>();
       if (!offer?.deep_link || !/^https:\/\//.test(offer.deep_link)) return Response.redirect(`${url.origin}/painel/#ofertas`, 302);
       const subId = `o${offer.id}`;
-      const target = withSubId(offer.deep_link, env.TRAVELPAYOUTS_MARKER, subId);
+      // links antigos gravados antes de 03/12/2026 abriam a página inicial: converte na hora
+      const target = withSubId(fixLegacyAviasalesLink(offer.deep_link), env.TRAVELPAYOUTS_MARKER, subId);
       const from = ['ofertas', 'alertas', 'painel'].includes(url.searchParams.get('from') ?? '') ? url.searchParams.get('from')! : 'outro';
       await db
         .prepare('INSERT INTO offer_clicks (offer_id, offer_key, source, sub_id, from_page, created_at) VALUES (?,?,?,?,?,?)')

@@ -20,7 +20,8 @@ describe('cálculo de preços e totais (dados sintéticos)', () => {
     expect(o.feesStatus).toBe('unknown');
     // data fora da configuração é descartada
     expect(offers.some((x) => x.departDate === '2026-11-20')).toBe(false);
-    expect(o.deepLink).toContain('adults=4');
+    // abre o bilhete daquele preço (t=...) na data exata, para o grupo de 4
+    expect(o.deepLink).toBe('https://www.aviasales.com/search/SSA0911GRU4?t=SYN');
   });
 
   it('SerpApi: com preço do grupo, divide por 4; com preço por pessoa, multiplica por 4', () => {

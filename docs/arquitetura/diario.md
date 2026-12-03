@@ -137,3 +137,18 @@ Uma entrada por etapa publicada: o que entrou no ar, como testar, o que vem depo
 - Lista de cidades ampliada (37 opções, com aeroportos de São Paulo, Rio e BH separados).
 
 **Verificação:** 122 testes; Playwright com iPhone 13 emulado, claro e escuro: conta, formulário vazio, erros, sugestões e preenchido; axe-core sem violações; sem erros nem avisos no console; sem rolagem lateral.
+
+## Correção urgente: link de compra abria a página inicial da Aviasales — publicada (03/12/2026)
+
+**O problema.** "Ver no site de compra" montava `search.aviasales.com/flights/?origin_iata=…`, formato antigo que hoje redireciona (301) para `https://www.aviasales.com/`, sem destino, data nem voo. Conferido com `curl -IL` em 03/12.
+
+**A correção.**
+- O clique abre o **bilhete daquele preço**: o link que a Data API manda em cada registro (`/search/SSA0912SAO1?t=…`, já com `expected_price_currency=brl`), com o número de passageiros trocado para o grupo da viagem (adultos, crianças, bebês: "2", "21", "201"). Guardado por data em `target_prices.link` (migration 0011) e nas ofertas do painel.
+- Sem bilhete (ou se o bilhete for de outra rota ou data), abre a **busca da data exata**: `www.aviasales.com/search/ORIGEMDDMMDESTINO<pax>`.
+- O marker com SubID continua (`marker=ID.t<viagem>` no app, `ID.o<oferta>` no painel), sem perder o `t=`.
+- Ofertas antigas já gravadas no banco são convertidas na hora do clique.
+- Moeda: o próprio bilhete já vem em BRL. Não acrescentei parâmetros de moeda ou idioma que não pude confirmar.
+
+**Verificação:** `test/links.test.ts` falha se algum link virar página inicial ou perder rota, data ou grupo. 127 testes. Links gerados a partir de bilhetes reais seguidos com `curl -L`: HTTP 200, e a URL final mantém tudo.
+
+**Teste manual (1 minuto, no celular):** em app.raero.com.br, numa viagem com preço, toque em "Ver no site de compra" e confira se abre a busca daquela rota e data, com o voo daquele preço e o botão de compra.

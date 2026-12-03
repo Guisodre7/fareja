@@ -114,7 +114,7 @@ describe('API e segurança', () => {
     expect(d.offers.every((o: any) => o.status === 'INDICATIVO')).toBe(true);
     expect(d.summary.bestConfirmed).toBeNull();
     const o = d.offers[0];
-    expect(o.deep_link).toMatch(/^https:\/\/search\.aviasales\.com\/flights\//);
+    expect(o.deep_link).toMatch(/^https:\/\/www\.aviasales\.com\/search\/SSA\d{4}CGH\d/);
     expect((await call(env, cookie, `/api/offers/${o.id}/confirm`, 'POST', { total: o.price_total, note: 'conferido no site' })).status).toBe(200);
     const d2: any = await (await call(env, cookie, '/api/dashboard')).json();
     expect(d2.summary.bestConfirmed.id).toBe(o.id);

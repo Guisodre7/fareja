@@ -134,7 +134,8 @@ export function parseTravelpayouts(body: any, cfg: SearchConfig, marker?: string
       baggageNote: 'A fonte não informa franquia de bagagem.',
       evidenceLevel: 'single_pax_cached',
       evidenceNote: `Preço de 1 adulto em cache da Aviasales; total = ${pax} × preço unitário (estimativa). Disponibilidade para o grupo não verificada.`,
-      deepLink: aviasalesSearchLink(cfg, origin, destination, departDate, marker),
+      // o link do bilhete (row.link, com o parâmetro t) abre aquele voo com aquele preço; sem ele, a busca da data exata
+      deepLink: aviasalesSearchLink(cfg, origin, destination, departDate, marker, typeof row.link === 'string' ? row.link : null),
       sourceLink: typeof row.link === 'string' && row.link.startsWith('/') ? `https://www.aviasales.com${row.link}` : null,
     });
   }

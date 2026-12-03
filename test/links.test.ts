@@ -1,0 +1,66 @@
+/**
+ * Links de compra (correção urgente de 03/12/2026): nunca a página inicial, sempre rota + data + grupo,
+ * o bilhete daquele preço quando a fonte manda, e o marker com SubID. Dados sintéticos.
+ */
+import { describe, expect, it } from 'vitest';
+import { aviasalesLink, fixLegacyAviasalesLink, paxCode, withSubId } from '../src/links';
+import { handleApi } from '../src/api';
+import { PASSWORD, NOW, testEnv } from './helpers/env';
+
+/** Regra que nenhum link de compra pode quebrar. */
+function linkDeCompraValido(url: string, origem: string, destino: string, data: string) {
+  const u = new URL(url);
+  expect(u.hostname).toBe('www.aviasales.com');
+  expect(u.pathname).not.toBe('/');
+  const ddmm = `${data.slice(8, 10)}${data.slice(5, 7)}`;
+  expect(u.pathname).toMatch(new RegExp(`^/search/${origem}${ddmm}${destino}\\d{1,3}$`));
+}
+
+describe('link de compra da Aviasales', () => {
+  it('passageiros: adultos, crianças e bebês', () => {
+    expect(paxCode({ adults: 1, children: 0, infants: 0 })).toBe('1');
+    expect(paxCode({ adults: 2, children: 1, infants: 0 })).toBe('21');
+    expect(paxCode({ adults: 2, children: 0, infants: 1 })).toBe('201');
+  });
+
+  it('usa o bilhete daquele preço (t=...) com o grupo da viagem e mantém o marker', () => {
+    const url = aviasalesLink({ origin: 'SSA', destination: 'SAO', date: '2026-12-09', pax: { adults: 2, children: 1, infants: 0 }, ticketPath: '/search/SSA0912SAO1?t=G3_sintetico_123', marker: '12345' });
+    expect(url).toBe('https://www.aviasales.com/search/SSA0912SAO21?t=G3_sintetico_123&marker=12345');
+    linkDeCompraValido(url, 'SSA', 'SAO', '2026-12-09');
+    // SubID entra no marker sem perder o bilhete
+    const comSub = withSubId(url, '12345', 't7');
+    expect(comSub).toContain('t=G3_sintetico_123');
+    expect(new URL(comSub).searchParams.get('marker')).toBe('12345.t7');
+    linkDeCompraValido(comSub, 'SSA', 'SAO', '2026-12-09');
+  });
+
+  it('sem bilhete (ou bilhete de outra rota/data), abre a busca da data exata', () => {
+    const sem = aviasalesLink({ origin: 'REC', destination: 'GRU', date: '2027-01-05', pax: { adults: 1, children: 0, infants: 0 } });
+    expect(sem).toBe('https://www.aviasales.com/search/REC0501GRU1');
+    const outro = aviasalesLink({ origin: 'REC', destination: 'GRU', date: '2027-01-05', pax: { adults: 1, children: 0, infants: 0 }, ticketPath: '/search/REC0601GRU1?t=outro' });
+    expect(outro).toBe('https://www.aviasales.com/search/REC0501GRU1');
+  });
+
+  it('links antigos gravados no banco são convertidos (o formato antigo abre a página inicial)', () => {
+    const velho = 'https://search.aviasales.com/flights/?origin_iata=SSA&destination_iata=GRU&depart_date=2026-12-09&one_way=true&adults=2&children=2&infants=0&trip_class=0&marker=12345';
+    const novo = fixLegacyAviasalesLink(velho);
+    expect(novo).toBe('https://www.aviasales.com/search/SSA0912GRU22?marker=12345');
+    linkDeCompraValido(novo, 'SSA', 'GRU', '2026-12-09');
+    expect(fixLegacyAviasalesLink('https://www.google.com/travel/flights?q=x')).toBe('https://www.google.com/travel/flights?q=x');
+  });
+
+  it('o clique do painel (/api/go) converte oferta antiga e leva SubID', async () => {
+    const env = testEnv({ TRAVELPAYOUTS_MARKER: '12345' });
+    await env.DB.prepare(
+      `INSERT INTO offers (offer_key, fare_key, source, origin, destination, depart_date, cabin, pax_signature, paying_pax, currency, price_total, price_per_pax, price_basis, fees_status, evidence_level, deep_link, first_seen_at, last_seen_at, last_price_change_at)
+       VALUES ('k1','f1','travelpayouts','SSA','GRU','2026-12-09','economy','a2',2,'BRL',700,350,'per_pax_extrapolated','unknown','single_pax_cached',
+       'https://search.aviasales.com/flights/?origin_iata=SSA&destination_iata=GRU&depart_date=2026-12-09&one_way=true&adults=2&children=0&infants=0&trip_class=0&marker=12345','t','t','t')`,
+    ).run();
+    const login = await handleApi(new Request('https://radar.test/api/login', { method: 'POST', body: JSON.stringify({ password: PASSWORD }) }), env, { now: () => NOW });
+    const cookie = login.headers.get('set-cookie')!.split(';')[0];
+    const r = await handleApi(new Request('https://radar.test/api/go/1?from=alertas', { headers: { cookie } }), env, { now: () => NOW });
+    const loc = r.headers.get('location')!;
+    linkDeCompraValido(loc, 'SSA', 'GRU', '2026-12-09');
+    expect(new URL(loc).searchParams.get('marker')).toBe('12345.o1');
+  });
+});

@@ -40,6 +40,8 @@ export interface DatePrice {
   departTime: string | null;
   stops: number | null;
   durationMin: number | null;
+  /** Caminho do bilhete na Aviasales, como a Data API manda (ex.: /search/SSA0912SAO1?t=...). */
+  link: string | null;
 }
 
 /** Menor preço por data de partida (a partir de hoje), com os detalhes do voo mais barato. */
@@ -61,6 +63,7 @@ export function minByDate(body: any, today: string): DatePrice[] {
       departTime: /T(\d{2}:\d{2})/.exec(at)?.[1] ?? null,
       stops: Number.isFinite(Number(row.transfers)) ? Number(row.transfers) : null,
       durationMin: Number.isFinite(dur) ? dur : null,
+      link: typeof row.link === 'string' && /^\/search\//.test(row.link) ? row.link.slice(0, 600) : null,
     });
   }
   return [...out.values()].sort((a, b) => a.date.localeCompare(b.date));
@@ -182,8 +185,8 @@ export async function runTargets(env: Env, now: Date, doFetch: typeof fetch): Pr
       for (const p of prices) {
         stmts.push(
           db
-            .prepare('INSERT INTO target_prices (target_key, depart_date, price_per_pax, airline, depart_time, stops, duration_min, observed_at) VALUES (?,?,?,?,?,?,?,?)')
-            .bind(t.key, p.date, p.price, p.airline, p.departTime, p.stops, p.durationMin, ts),
+            .prepare('INSERT INTO target_prices (target_key, depart_date, price_per_pax, airline, depart_time, stops, duration_min, observed_at, link) VALUES (?,?,?,?,?,?,?,?,?)')
+            .bind(t.key, p.date, p.price, p.airline, p.departTime, p.stops, p.durationMin, ts, p.link),
         );
       }
       stmts.push(

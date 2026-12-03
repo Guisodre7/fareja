@@ -7,23 +7,71 @@ export interface ManualLink {
   kind: 'documented' | 'unofficial' | 'home';
 }
 
-const TRIP_CLASS: Record<string, number> = { economy: 0, premium_economy: 0, business: 1, first: 2 };
 
-/** Link de busca da Aviasales no formato documentado pela Travelpayouts (search.aviasales.com/flights/?...). */
-export function aviasalesSearchLink(cfg: SearchConfig, origin: string, destination: string, date: string, marker?: string): string {
-  const t = cfg.trip;
-  const qs = new URLSearchParams({
-    origin_iata: origin,
-    destination_iata: destination,
-    depart_date: date,
-    one_way: 'true',
-    adults: String(t.adults),
-    children: String(t.children),
-    infants: String(t.infantsOnLap + t.infantsInSeat),
-    trip_class: String(TRIP_CLASS[t.cabin] ?? 0),
+export interface Pax {
+  adults: number;
+  children: number;
+  infants: number;
+}
+
+const AVIASALES = 'https://www.aviasales.com';
+
+/** Passageiros no formato da Aviasales: adultos, crianças e bebês como dígitos ("2", "21", "211"). */
+export function paxCode(p: Pax): string {
+  const a = Math.min(9, Math.max(1, p.adults));
+  const c = Math.min(9, Math.max(0, p.children));
+  const i = Math.min(9, Math.max(0, p.infants));
+  return i ? `${a}${c}${i}` : c ? `${a}${c}` : `${a}`;
+}
+
+/**
+ * Link de compra na Aviasales que abre a BUSCA DA DATA EXATA (e, quando a Data API manda, o BILHETE daquele preço,
+ * pelo parâmetro t). Formato atual: www.aviasales.com/search/ORIGEMDDMMDESTINO<pax>?t=...&marker=...
+ * O formato antigo (search.aviasales.com/flights/?origin_iata=...) redireciona para a página inicial e perde tudo:
+ * nunca mais é gerado (correção de 03/12/2026).
+ */
+export function aviasalesLink(o: { origin: string; destination: string; date: string; pax: Pax; ticketPath?: string | null; marker?: string }): string {
+  const ddmm = `${o.date.slice(8, 10)}${o.date.slice(5, 7)}`;
+  let path = `/search/${o.origin}${ddmm}${o.destination}${paxCode(o.pax)}`;
+  let query = new URLSearchParams();
+  const m = o.ticketPath ? /^\/search\/([A-Z]{3})(\d{4})([A-Z]{3})\d{0,3}(\?.*)?$/.exec(o.ticketPath) : null;
+  // só usa o link do bilhete se ele for da mesma rota e data (nunca troca o voo da pessoa)
+  if (m && m[1] === o.origin && m[2] === ddmm && m[3] === o.destination) {
+    path = `/search/${m[1]}${m[2]}${m[3]}${paxCode(o.pax)}`;
+    query = new URLSearchParams(m[4] ? m[4].slice(1) : '');
+  }
+  if (o.marker) query.set('marker', o.marker);
+  const qs = query.toString();
+  return `${AVIASALES}${path}${qs ? `?${qs}` : ''}`;
+}
+
+/** Converte um link antigo (search.aviasales.com/flights/?...) já gravado no banco para o formato atual. */
+export function fixLegacyAviasalesLink(url: string): string {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return url;
+  }
+  if (u.hostname !== 'search.aviasales.com' || !u.pathname.startsWith('/flights')) return url;
+  const q = u.searchParams;
+  const origin = q.get('origin_iata') ?? '';
+  const destination = q.get('destination_iata') ?? '';
+  const date = q.get('depart_date') ?? '';
+  if (!/^[A-Z]{3}$/.test(origin) || !/^[A-Z]{3}$/.test(destination) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return url;
+  return aviasalesLink({
+    origin,
+    destination,
+    date,
+    pax: { adults: Number(q.get('adults') ?? 1) || 1, children: Number(q.get('children') ?? 0) || 0, infants: Number(q.get('infants') ?? 0) || 0 },
+    marker: q.get('marker') ?? undefined,
   });
-  if (marker) qs.set('marker', marker);
-  return `https://search.aviasales.com/flights/?${qs}`;
+}
+
+/** Link da Aviasales para uma data da configuração do painel pessoal. */
+export function aviasalesSearchLink(cfg: SearchConfig, origin: string, destination: string, date: string, marker?: string, ticketPath?: string | null): string {
+  const t = cfg.trip;
+  return aviasalesLink({ origin, destination, date, pax: { adults: t.adults, children: t.children, infants: t.infantsOnLap + t.infantsInSeat }, ticketPath, marker });
 }
 
 /**
