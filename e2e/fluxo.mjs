@@ -109,7 +109,7 @@ export async function fluxo({ base, mock }) {
     const u = new URL(aba.url());
     confere(u.hostname === 'www.aviasales.com', 'abre a Aviasales');
     confere(/^\/search\/SSA15\d{2}LIS\d{1,3}$/.test(u.pathname), `na rota e na data da viagem (${u.pathname})`);
-    confere(u.searchParams.get('t') === 'SINTETICO_E2E', 'com o bilhete daquele preço');
+    confere(u.searchParams.get('t') === 'SINTETICO_E2E', `com o bilhete daquele preço (${u.search})`);
     confere(/^12345\.t\d+$/.test(u.searchParams.get('marker') ?? ''), `com o marcador de afiliado e SubID (${u.searchParams.get('marker')})`);
     await aba.close();
 
