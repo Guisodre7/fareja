@@ -7,6 +7,7 @@
  * sem resposta da fonte, não há preço nem aviso.
  */
 import { confirmPrice, ondeEsta } from './confirm';
+import { talvezAvisarPorEmail } from './avisoEmail';
 import type { SourceSettings } from './config';
 import { acquireLock, releaseLock, reserveCall } from './db';
 import type { Env } from './env';
@@ -263,6 +264,8 @@ export async function evaluateTrips(env: Env, key: string, now: Date, doFetch: t
       pushed += sent;
       await db.prepare('UPDATE trip_alerts SET pushed = 1 WHERE id = ?').bind(Number(ins.meta.last_row_id)).run();
     }
+    // também por e-mail, se a pessoa escolheu (desligado até o sim do CEO; no máximo 1 por viagem a cada 12 h)
+    await talvezAvisarPorEmail(env, t as TripRow & { last_emailed_at?: string | null }, a, now, doFetch).catch((e) => logEvent(env, 'aviso_email_erro', { msg: String(e) }));
   }
   return { alerts, pushed };
 }

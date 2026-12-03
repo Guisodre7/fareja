@@ -419,6 +419,7 @@ async function telaConta() {
       <p class="small muted">No Raero desde ${fmtData(eu.desde)}.</p>
       <h3>E-mails</h3>
       <label class="check"><input type="checkbox" id="novidades" ${eu.novidades ? 'checked' : ''}><span>Receber e-mails com novidades do Raero</span></label>
+      ${eu.avisoEmailDisponivel ? `<label class="check"><input type="checkbox" id="aviso-email" ${eu.avisoEmail ? 'checked' : ''}><span>Receber também por e-mail os avisos de queda de preço (no máximo 1 e-mail por viagem a cada 12 horas)</span></label>` : ''}
       <p class="small muted">E-mails de entrada e de convite sempre chegam, porque fazem parte da conta.</p>
       <p class="feito" id="ok-novidades" role="status" hidden>Preferência salva.</p>
       <h3>Aparelhos conectados</h3>
@@ -443,6 +444,17 @@ async function telaConta() {
   ligarTempoReal();
   montarNotificacoes().then((ligado) => {
     if (acabouDeCriar && !ligado) $('#bloco-notif')?.classList.add('destaque');
+  });
+  $('#aviso-email')?.addEventListener('change', async (ev) => {
+    $('#ok-novidades').hidden = true;
+    try {
+      await api('/api/app/aviso-email', { method: 'POST', body: { ativo: ev.target.checked } });
+      $('#ok-novidades').textContent = ev.target.checked ? 'Pronto: os avisos também chegam por e-mail.' : 'Pronto: sem avisos por e-mail.';
+    } catch (e) {
+      ev.target.checked = !ev.target.checked;
+      $('#ok-novidades').textContent = e.message;
+    }
+    $('#ok-novidades').hidden = false;
   });
   $('#novidades').addEventListener('change', async (ev) => {
     $('#ok-novidades').hidden = true;

@@ -16,6 +16,8 @@ export interface Env {
   AWIN_MIDS?: string;
   /** Companhias cuja busca preenchida já foi conferida num navegador de verdade (ex.: "G3,AD,LA"). ADR 0018. */
   CIAS_VERIFICADAS?: string;
+  /** "1" liga o aviso de preço por e-mail (pedido 13). Só depois do sim do CEO à mudança na política de privacidade. */
+  AVISO_EMAIL?: string;
   /** Chave da SerpApi — Google Flights API (secret). */
   SERPAPI_KEY?: string;
   /** Bot do Telegram para alertas externos (secrets, opcionais). */

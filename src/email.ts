@@ -10,6 +10,8 @@ export interface EmailMessage {
   subject: string;
   text: string;
   html: string;
+  /** Cabeçalhos extras (ex.: List-Unsubscribe no aviso de preço por e-mail). */
+  headers?: Record<string, string>;
 }
 
 export interface EmailSender {
@@ -40,6 +42,7 @@ export function brevoSender(env: Env, doFetch: typeof fetch): EmailSender {
             textContent: msg.text,
             htmlContent: msg.html,
             tags: ['transacional'],
+            ...(msg.headers ? { headers: msg.headers } : {}),
           }),
           signal: AbortSignal.timeout(10_000),
         });

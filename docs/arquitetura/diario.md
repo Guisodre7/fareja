@@ -281,3 +281,11 @@ Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entr
 - Bloqueado: passo a passo para liberar no Safari do Mac, no Firefox, ou no Chrome/Edge (ícone ao lado do endereço).
 - "Enviar um teste" agora diz o que conferir se não chegar: no Mac, Ajustes do Sistema → Notificações → navegador e o modo Foco; no Windows, Configurações → Sistema → Notificações e o Não incomodar.
 - No computador, o aviso só chega com o navegador aberto (pode estar minimizado); a tela diz isso.
+
+## Pedido 13: aviso de preço por e-mail — pronto e DESLIGADO (03/12/2026)
+
+- Muda a política de privacidade (uso novo do e-mail), então só liga com o sim do CEO: texto proposto em aprovações #3. Chave `AVISO_EMAIL` (desligada).
+- Com a chave ligada: em "Sua conta", a opção "Receber também por e-mail os avisos de queda de preço". A escolha vira um consentimento (`aviso_email`, versão `aviso-email-v1`), com registro na auditoria.
+- No máximo 1 e-mail por viagem a cada 12 horas (migration 0015, `trips.last_emailed_at`). O e-mail segue o modelo leve do ADR 0009 e leva `List-Unsubscribe` de um clique (RFC 8058).
+- "Parar de receber" sem login: link assinado (HMAC). Ao abrir o link, a página só mostra o botão, para robôs que abrem links não desligarem nada; o clique no botão, ou o "um clique" do cliente de e-mail, desliga.
+- **Para ligar:** o sim do CEO no pedido #3 → atualizar a política (data e texto) → avisar quem já tem conta → `"AVISO_EMAIL": "1"` em `wrangler.jsonc → vars`.

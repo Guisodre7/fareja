@@ -6,6 +6,7 @@
  * - Toda leitura passa pelo user_id da sessão; ele nunca vem do navegador.
  */
 import { audit } from './audit';
+import { avisoEmailLigado, definirAvisoEmail, handlePararAvisos } from './avisoEmail';
 import { loginRateLimited } from './auth';
 import { brevoSender, emailConfigured, inviteEmail, loginEmail, verifyEmail, welcomeEmail, type EmailSender } from './email';
 import type { Env } from './env';
@@ -212,6 +213,8 @@ export async function handleAppApi(req: Request, env: Env, deps: AppDeps): Promi
   const method = req.method.toUpperCase();
   const db = env.DB;
   const now = deps.now;
+  // "parar de receber" dos e-mails de aviso: link assinado, sem login, aceita o POST de um clique do cliente de e-mail
+  if (path === '/api/app/parar-avisos') return handlePararAvisos(req, env, now);
   // anti-CSRF além do SameSite=Lax: só o nosso JavaScript manda este cabeçalho
   if (method !== 'GET' && req.headers.get('x-raero') !== '1') return err(403, 'Requisição recusada.');
   const body: any = method === 'GET' ? {} : await req.json().catch(() => ({}));
@@ -438,6 +441,8 @@ export async function handleAppApi(req: Request, env: Env, deps: AppDeps): Promi
       email: user!.email,
       desde: user!.created_at,
       novidades: consents.results.some((c) => c.purpose === 'novidades'),
+      avisoEmailDisponivel: avisoEmailLigado(env),
+      avisoEmail: consents.results.some((c) => c.purpose === 'aviso_email'),
       aparelhos: sessions.results.map((s) => ({ aparelho: s.device, vistoEm: s.last_seen_at, desde: s.created_at, este: s.id_hash === me.sessionHash })),
     });
   }
@@ -446,6 +451,12 @@ export async function handleAppApi(req: Request, env: Env, deps: AppDeps): Promi
     if (body?.ativo === true) await grantConsent(db, me.id, 'novidades', now);
     else await db.prepare("UPDATE consents SET revoked_at = ? WHERE user_id = ? AND purpose = 'novidades' AND revoked_at IS NULL").bind(now.toISOString(), me.id).run();
     return json({ ok: true, novidades: body?.ativo === true });
+  }
+
+  if (path === '/api/app/aviso-email' && method === 'POST') {
+    if (!avisoEmailLigado(env)) return err(404, 'Rota não encontrada.');
+    await definirAvisoEmail(env, me.id, body?.ativo === true, now, 'sua conta');
+    return json({ ok: true, avisoEmail: body?.ativo === true });
   }
 
   if (path === '/api/app/sair' && method === 'POST') {
