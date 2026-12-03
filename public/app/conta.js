@@ -35,8 +35,11 @@ function tokenDoEndereco() {
   return m ? m[1] : null;
 }
 
-function ir(path) {
-  history.pushState(null, '', path);
+/** Muda de tela. `trocar` = redirecionamento automático (sem clique): substitui a entrada do histórico,
+ *  senão o botão Voltar cai num endereço que só redireciona de novo (e o Chrome avisa no console). */
+function ir(path, trocar = false) {
+  if (trocar) history.replaceState(null, '', path);
+  else history.pushState(null, '', path);
   render();
 }
 window.addEventListener('popstate', render);
@@ -386,7 +389,7 @@ async function telaConta() {
   try {
     eu = await api('/api/app/eu');
   } catch (e) {
-    if (e.status === 401) return ir('/entrar');
+    if (e.status === 401) return ir('/entrar', true);
     throw e;
   }
   const aparelhos = eu.aparelhos
@@ -735,7 +738,7 @@ async function telaNovaViagem() {
     try {
       d = dadosViagens = await api('/api/app/viagens');
     } catch (e) {
-      if (e.status === 401) return ir('/entrar');
+      if (e.status === 401) return ir('/entrar', true);
       throw e;
     }
   }
@@ -989,9 +992,9 @@ async function render() {
       if (token) return entrarComLink(token);
     }
     const estado = await api('/api/app/estado');
-    if (estado.entrou && path !== '/conta' && path !== '/nova-viagem') return ir('/conta');
+    if (estado.entrou && path !== '/conta' && path !== '/nova-viagem') return ir('/conta', true);
     if (!estado.entrou && path === '/criar') return telaCriar(estado);
-    if (!estado.entrou && path !== '/entrar') return ir('/entrar');
+    if (!estado.entrou && path !== '/entrar') return ir('/entrar', true);
     if (path === '/nova-viagem') return telaNovaViagem();
     if (path === '/conta') return telaConta();
     return telaEntrar(estado);

@@ -17,6 +17,13 @@ const SECURITY_HEADERS: Record<string, string> = {
 export function withHeaders(res: Response): Response {
   const out = new Response(res.body, res);
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) out.headers.set(k, v);
+  // Páginas: "no-transform" pede à Cloudflare que não injete scripts próprios (o beacon do Web Analytics),
+  // que a CSP bloquearia e virariam erro no console. A política de privacidade não prevê esse rastreamento.
+  if ((out.headers.get('content-type') ?? '').startsWith('text/html')) {
+    const cc = out.headers.get('cache-control');
+    if (!cc) out.headers.set('cache-control', 'no-transform');
+    else if (!/no-transform/i.test(cc)) out.headers.set('cache-control', `${cc}, no-transform`);
+  }
   return out;
 }
 

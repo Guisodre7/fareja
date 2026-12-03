@@ -181,3 +181,13 @@ Uma entrada por etapa publicada: o que entrou no ar, como testar, o que vem depo
 - **Para abrir (decisão do CEO):** revisar a política de privacidade (hoje diz "conta só para quem recebeu convite") e pôr `"CADASTRO_ABERTO": "1"` em `wrangler.jsonc` → `vars`.
 
 **Verificação:** 137 testes (fechado por padrão; código, link, tentativas, conta existente); tela verificada com a chave ligada só no ambiente local, axe-core sem violações.
+
+## Backlog do CEO, item 7: console limpo no app — publicado (03/12/2026)
+
+Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entrar e raero.com.br:
+
+- **Erro:** a Cloudflare injeta sozinha o script do Web Analytics (`static.cloudflareinsights.com/beacon.min.js`) e a nossa CSP o bloqueia. Não liberamos na CSP: a política de privacidade não prevê esse rastreamento. Correção: as páginas agora saem com `Cache-Control: ... no-transform`, que pede à Cloudflare para não mexer no HTML.
+- **Issue:** "NavigationEntryMarkedSkippable" — o app empilhava no histórico um redirecionamento automático (/conta → /entrar). Agora redirecionamento sem clique substitui a entrada (o botão Voltar não cai num endereço que só redireciona de novo).
+- **Aviso:** `apple-mobile-web-app-capable` está obsoleto sozinho; a meta atual `mobile-web-app-capable` foi acrescentada (a da Apple fica para iPhones antigos).
+
+**Verificação:** 140 testes; console local sem erros. Conferência em produção depois do deploy: ver abaixo.
