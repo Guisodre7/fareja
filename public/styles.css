@@ -41,8 +41,7 @@
 }
 
 /* Logo: a versão clara do desenho só no tema escuro escolhido pela pessoa */
-.so-escuro { display: none !important; }
-:root[data-tema="escuro"] .so-escuro { display: block !important; }
+:root:not([data-tema="escuro"]) .so-escuro { display: none !important; }
 :root[data-tema="escuro"] .so-claro { display: none !important; }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 "Nunito Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }

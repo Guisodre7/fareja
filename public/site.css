@@ -32,8 +32,7 @@
 }
 
 /* Logo: a versão clara do desenho só no tema escuro escolhido pela pessoa */
-.so-escuro { display: none !important; }
-:root[data-tema="escuro"] .so-escuro { display: block !important; }
+:root:not([data-tema="escuro"]) .so-escuro { display: none !important; }
 :root[data-tema="escuro"] .so-claro { display: none !important; }
 
 * { box-sizing: border-box; }
