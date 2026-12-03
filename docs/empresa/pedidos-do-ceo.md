@@ -34,6 +34,9 @@ Atualizado em 03/12/2026.
 - [x] 03/12 · **Erros do console** em app.raero.com.br/conta: beacon injetado, histórico e meta (3a17358); conferido em produção sem erros.
 - [x] 03/12 · **Testes de ponta a ponta** no CI (todo push e antes de publicar) + conferência da produção depois de publicar (e2fb6f8); primeiro deploy com os dois, verde.
 - [x] 03/12 · Sala de Gestão com Markdown formatado (ecc430a).
+- [ ] 03/12 · **Link de afiliado oficial** (receita, prioridade alta): botão de compra pelo rastreador da Travelpayouts (Links API, com sub_id), destino no bilhete com marker, pt/BRL se a Aviasales aceitar, e o formato atual como reserva. Dono: engenheiro (sessão de arquitetura).
+- [ ] 03/12 · **Vendedores na ordem certa para o Brasil** (decisão do CEO, "sim" dado à sessão principal): botão "Comprar no site da <companhia>" para voo de companhia brasileira (deep link com rota, data e passageiros; link Awin pronto atrás de configuração); mostrar os dois preços com a diferença às claras, sem nunca esconder o mais barato (o vendedor estrangeiro vai para o destaque se a economia for grande, com aviso de cobrança em dólar); SerpApi (Google Flights, BRL) para confirmar e provar o preço dentro da cota; custo para cobrir todos os avisos levado ao CEO em aprovações. ADR a escrever. Dono: engenheiro.
+- [ ] 03/12 · **UX/UI de verdade no app** (prioridade alta, depois do link): tema claro como padrão; primeira tela que mostra o valor; cartões ricos; criação de viagem em etapas; deixar claro por que o Raero e não a Aviasales. Antes, 3 direções visuais para o CEO escolher pela Sala de Gestão. Dono: engenheiro.
 - [ ] **App nativo** (Google Play, como app empacotado do site) — a avaliar depois da Alfa; até lá, o app instalado pelo navegador.
 
 ## Companhia de agentes (dono: sessão principal)
