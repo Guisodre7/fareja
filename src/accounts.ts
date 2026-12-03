@@ -7,7 +7,7 @@
  */
 import { audit } from './audit';
 import { loginRateLimited } from './auth';
-import { brevoSender, emailConfigured, inviteEmail, loginEmail, type EmailSender } from './email';
+import { brevoSender, emailConfigured, inviteEmail, loginEmail, welcomeEmail, type EmailSender } from './email';
 import type { Env } from './env';
 import { logEvent } from './log';
 import { bestForTrip, type TripRow } from './targets';
@@ -119,6 +119,12 @@ async function grantConsent(db: D1Database, userId: number, purpose: 'termos' | 
     .prepare('INSERT INTO consents (user_id, purpose, version, granted_at) VALUES (?, ?, ?, ?)')
     .bind(userId, purpose, purpose === 'termos' ? TERMS_VERSION : NEWS_VERSION, now.toISOString())
     .run();
+}
+
+/** Boas-vindas depois de criar a conta. Falha no envio não impede a conta (fica no log). */
+async function sendWelcome(env: Env, deps: AppDeps, email: string) {
+  const r = await (deps.mailer ?? brevoSender(env, deps.fetch)).send({ to: email, ...welcomeEmail(`${APP_ORIGIN}/nova-viagem`) });
+  if (!r.ok) logEvent(env, 'welcome_email_error', { msg: r.error });
 }
 
 // ---------- convites (chamado pelo admin) ----------
@@ -296,6 +302,7 @@ export async function handleAppApi(req: Request, env: Env, deps: AppDeps): Promi
     await grantConsent(db, user.id, 'termos', now);
     if (body?.novidades === true) await grantConsent(db, user.id, 'novidades', now);
     await audit(env, now, `usuario:${user.id}`, 'conta.criada', `usuario:${user.id}`, `convite:${inv.id}`);
+    await sendWelcome(env, deps, inv.email);
     const session = await createSession(db, user.id, now, deviceLabel(req));
     return json({ ok: true }, 200, { 'set-cookie': sessionCookie(session) });
   }
@@ -317,8 +324,9 @@ export async function handleAppApi(req: Request, env: Env, deps: AppDeps): Promi
     if (path === '/api/app/junto/info') return json({ de: inv.inviter_email, viagem: tripSummary(inv) });
     if (body?.termos !== true) return err(400, 'Para aceitar, marque que concorda com os termos e a política de privacidade.');
     const ts = now.toISOString();
-    await db.prepare('INSERT OR IGNORE INTO users (email, created_at) VALUES (?, ?)').bind(inv.email, ts).run();
+    const novo = await db.prepare('INSERT OR IGNORE INTO users (email, created_at) VALUES (?, ?)').bind(inv.email, ts).run();
     const user = (await db.prepare('SELECT id FROM users WHERE email = ?').bind(inv.email).first<{ id: number }>())!;
+    if (novo.meta.changes) await sendWelcome(env, deps, inv.email);
     await grantConsent(db, user.id, 'termos', now);
     if (body?.novidades === true) await grantConsent(db, user.id, 'novidades', now);
     // copia a viagem (mesma rota, mês, dias e grupo), se a pessoa ainda tiver espaço

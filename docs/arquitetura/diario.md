@@ -162,3 +162,13 @@ Uma entrada por etapa publicada: o que entrou no ar, como testar, o que vem depo
 - Nada de urgência inventada: tudo vem do agendador e dos preços registrados.
 
 **Verificação:** 130 testes (próxima consulta, série só nas datas da viagem, histórico só quando muda); capturas no iPhone emulado, claro e escuro; axe-core sem violações.
+
+## Backlog do CEO, item 3: e-mails transacionais com a marca — publicado (03/12/2026)
+
+- Base única (`renderEmail` em `src/email.ts`): estrutura em tabela (funciona no Outlook), logo em PNG hospedado em `raero.com.br/brand/raero-logo-email.png` (gerado do SVG oficial; o Gmail não mostra SVG), botão com fundo verde, link alternativo caso o botão falhe, texto de prévia, versão em **texto puro** com o mesmo conteúdo, rodapé com contato, motivo do e-mail e política de privacidade; cartão claro com texto escuro, para o modo escuro não quebrar o contraste.
+- Modelos: código e link de entrada, convite da lista, "acompanhar junto", **boas-vindas** (novo: enviado ao criar a conta, com os 3 passos) e **confirmação de e-mail** (pronto para o item 4).
+- **Admin → Convites → "Enviar e-mails de teste para mim"**: manda os 5 modelos, com "[TESTE]" no assunto, para o seu e-mail (no máximo uma vez a cada 10 minutos).
+
+**Verificação:** 134 testes (logo, botão, texto puro, contato e motivo em todos; código no texto; escape de HTML); capturas na largura de celular.
+
+**Teste manual:** Admin → Convites → "Enviar e-mails de teste para mim" → abra no Gmail do celular (claro e escuro) e, se tiver, no Outlook.

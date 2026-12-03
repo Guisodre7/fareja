@@ -52,49 +52,147 @@ export function brevoSender(env: Env, doFetch: typeof fetch): EmailSender {
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-/** Corpo simples e legível em qualquer cliente de e-mail, com a cor da marca só no botão. */
-function layout(paragraphs: string[], button: { href: string; label: string } | null, extra: string | null): string {
-  const ps = paragraphs.map((p) => `<p style="margin:0 0 16px;font-size:16px;line-height:1.5;color:#172722">${esc(p)}</p>`).join('');
-  const btn = button
-    ? `<p style="margin:24px 0"><a href="${esc(button.href)}" style="display:inline-block;background:#176B57;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px">${esc(button.label)}</a></p>`
+export const LOGO_URL = 'https://raero.com.br/brand/raero-logo-email.png';
+export const CONTATO = 'contato@raero.com.br';
+
+interface Modelo {
+  /** Texto curto que aparece na caixa de entrada ao lado do assunto. */
+  previa: string;
+  titulo: string;
+  paragrafos: string[];
+  botao?: { href: string; label: string };
+  /** Código grande, em destaque (ex.: código de entrada). */
+  codigo?: string;
+  observacao?: string;
+  /** Por que a pessoa recebeu este e-mail (rodapé). */
+  motivo: string;
+}
+
+/**
+ * Base de todos os e-mails: tabela (funciona no Outlook), largura de 560 px, fonte do sistema com Nunito Sans
+ * quando houver, logo em PNG hospedado em raero.com.br, botão "à prova de bala" (link com fundo), versão em
+ * texto puro com o mesmo conteúdo, e cores que aguentam o modo escuro (cartão claro com texto escuro; o
+ * cliente que inverte cores mantém o contraste). Sem imagens obrigatórias: tudo se lê com imagens bloqueadas.
+ */
+export function renderEmail(m: Modelo): { html: string; text: string } {
+  const p = (t: string) => `<p style="margin:0 0 16px;font-size:16px;line-height:1.55;color:#172722">${esc(t)}</p>`;
+  const botao = m.botao
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px"><tr><td bgcolor="#176B57" style="border-radius:10px">
+         <a href="${esc(m.botao.href)}" style="display:inline-block;padding:14px 24px;font-size:16px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;font-family:'Nunito Sans',Arial,Helvetica,sans-serif">${esc(m.botao.label)}</a>
+       </td></tr></table>`
     : '';
-  const ex = extra ?? '';
-  return `<!doctype html><html lang="pt-BR"><body style="margin:0;background:#F7F8F6;font-family:'Nunito Sans',Arial,sans-serif"><div style="max-width:520px;margin:0 auto;padding:32px 20px"><p style="margin:0 0 24px;font-size:22px;font-weight:800;color:#176B57">Raero</p>${ps}${btn}${ex}<p style="margin:32px 0 0;font-size:13px;color:#52635C">Raero, o radar das passagens. Você recebeu este e-mail porque ele foi pedido com este endereço em raero.com.br. Se não foi você, é só ignorar.</p></div></body></html>`;
+  const codigo = m.codigo
+    ? `<p style="margin:8px 0 20px;font-size:34px;line-height:1.2;font-weight:800;letter-spacing:.18em;color:#172722;font-family:'Nunito Sans',Arial,Helvetica,sans-serif">${esc(m.codigo)}</p>`
+    : '';
+  const obs = m.observacao ? `<p style="margin:0 0 8px;font-size:14px;line-height:1.5;color:#52635C">${esc(m.observacao)}</p>` : '';
+  const linkTexto = m.botao ? `<p style="margin:0 0 8px;font-size:13px;line-height:1.5;color:#52635C">Se o botão não funcionar, copie este endereço no navegador:<br><a href="${esc(m.botao.href)}" style="color:#176B57;word-break:break-all">${esc(m.botao.href)}</a></p>` : '';
+  const html = `<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${esc(m.titulo)}</title></head>
+<body style="margin:0;padding:0;background:#F7F8F6;font-family:'Nunito Sans',Arial,Helvetica,sans-serif">
+<span style="display:none;max-height:0;overflow:hidden;opacity:0;color:#F7F8F6">${esc(m.previa)}</span>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F7F8F6"><tr><td align="center" style="padding:24px 12px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px">
+    <tr><td style="padding:8px 8px 20px"><img src="${LOGO_URL}" width="148" height="40" alt="Raero" style="display:block;border:0;height:40px;width:148px"></td></tr>
+    <tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;border:1px solid #DCE4DF;border-radius:14px;padding:28px 24px">
+      <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:800;color:#172722">${esc(m.titulo)}</h1>
+      ${m.paragrafos.map(p).join('')}
+      ${codigo}${botao}${obs}${linkTexto}
+    </td></tr>
+    <tr><td style="padding:20px 8px 0;font-size:13px;line-height:1.5;color:#52635C">
+      <p style="margin:0 0 8px">${esc(m.motivo)}</p>
+      <p style="margin:0">Raero, o radar das passagens. Dúvidas: <a href="mailto:${CONTATO}" style="color:#176B57">${CONTATO}</a>. <a href="https://raero.com.br/privacidade" style="color:#176B57">Política de privacidade</a>.</p>
+    </td></tr>
+  </table>
+</td></tr></table>
+</body></html>`;
+  const text = [
+    'Raero',
+    '',
+    m.titulo,
+    '',
+    ...m.paragrafos.flatMap((t) => [t, '']),
+    ...(m.codigo ? [`Código: ${m.codigo}`, ''] : []),
+    ...(m.botao ? [`${m.botao.label}: ${m.botao.href}`, ''] : []),
+    ...(m.observacao ? [m.observacao, ''] : []),
+    '--',
+    m.motivo,
+    `Raero, o radar das passagens. Dúvidas: ${CONTATO}. Política de privacidade: https://raero.com.br/privacidade`,
+  ].join('\n');
+  return { html, text };
 }
 
 export function loginEmail(link: string, code: string): Omit<EmailMessage, 'to'> {
-  return {
-    subject: `Seu código de entrada no Raero: ${code}`,
-    text: `Para entrar no Raero, toque no link abaixo ou digite o código ${code} no app.\n\n${link}\n\nO link e o código valem por 15 minutos e só uma vez. Se você não pediu, ignore este e-mail.`,
-    html: layout(
-      ['Para entrar no Raero, toque no botão abaixo ou digite este código no app:'],
-      { href: link, label: 'Entrar no Raero' },
-      `<p style="margin:0 0 16px;font-size:30px;font-weight:800;letter-spacing:.12em;color:#172722">${esc(code)}</p><p style="margin:0;font-size:14px;color:#52635C">O link e o código valem por 15 minutos e só uma vez.</p>`,
-    ),
-  };
+  const r = renderEmail({
+    previa: `Seu código é ${code}. Vale por 15 minutos.`,
+    titulo: 'Seu código para entrar no Raero',
+    paragrafos: ['Toque no botão para entrar, ou digite este código no app:'],
+    codigo: code,
+    botao: { href: link, label: 'Entrar no Raero' },
+    observacao: 'O link e o código valem por 15 minutos e só uma vez. Se você não pediu para entrar, é só ignorar: ninguém entra sem este código.',
+    motivo: 'Você recebeu este e-mail porque alguém pediu para entrar no Raero com este endereço.',
+  });
+  return { subject: `Seu código de entrada no Raero: ${code}`, ...r };
 }
 
 export function inviteEmail(link: string): Omit<EmailMessage, 'to'> {
-  return {
-    subject: 'Sua vaga no Raero abriu',
-    text: `Você entrou na lista de espera do Raero e a sua vaga abriu.\n\nPara criar a sua conta, abra o link abaixo (vale por 7 dias):\n${link}\n\nO Raero acompanha o preço das passagens que você escolher e avisa no celular quando aparece uma oportunidade. A compra é sempre no site oficial.`,
-    html: layout(
-      ['Você entrou na lista de espera do Raero e a sua vaga abriu.', 'O Raero acompanha o preço das passagens que você escolher e avisa no celular quando aparece uma oportunidade. A compra é sempre no site oficial.'],
-      { href: link, label: 'Criar minha conta' },
-      '<p style="margin:0;font-size:14px;color:#52635C">O convite vale por 7 dias.</p>',
-    ),
-  };
+  const r = renderEmail({
+    previa: 'Você estava na lista de espera. Crie a sua conta em 1 minuto.',
+    titulo: 'Sua vaga no Raero abriu',
+    paragrafos: [
+      'Você entrou na lista de espera do Raero e a sua vaga abriu.',
+      'O Raero acompanha o preço das passagens que você escolher e avisa no celular quando aparece uma oportunidade. A compra é sempre no site oficial.',
+    ],
+    botao: { href: link, label: 'Criar minha conta' },
+    observacao: 'O convite vale por 7 dias.',
+    motivo: 'Você recebeu este e-mail porque se inscreveu na lista de espera em raero.com.br.',
+  });
+  return { subject: 'Sua vaga no Raero abriu', ...r };
 }
 
 /** Convite de quem já usa o Raero para outra pessoa acompanhar a mesma viagem. */
 export function tripInviteEmail(inviterEmail: string, tripSummary: string, link: string): Omit<EmailMessage, 'to'> {
-  return {
-    subject: `${inviterEmail} convidou você para acompanhar o preço de uma viagem`,
-    text: `${inviterEmail} está acompanhando no Raero o preço da viagem ${tripSummary} e convidou você para acompanhar junto.\n\nO Raero avisa no celular quando o preço cai. É grátis, e a compra é sempre no site oficial.\n\nPara aceitar, abra o link (vale por 7 dias):\n${link}\n\nSe você não conhece quem convidou, é só ignorar: não guardamos o seu e-mail depois de 30 dias.`,
-    html: layout(
-      [`${inviterEmail} está acompanhando no Raero o preço da viagem ${tripSummary} e convidou você para acompanhar junto.`, 'O Raero avisa no celular quando o preço cai. É grátis, e a compra é sempre no site oficial.'],
-      { href: link, label: 'Acompanhar junto' },
-      '<p style="margin:0;font-size:14px;color:#52635C">O convite vale por 7 dias. Se você não conhece quem convidou, é só ignorar: não guardamos o seu e-mail depois de 30 dias.</p>',
-    ),
-  };
+  const r = renderEmail({
+    previa: `${inviterEmail} quer que você acompanhe o preço desta viagem.`,
+    titulo: 'Convite para acompanhar o preço de uma viagem',
+    paragrafos: [
+      `${inviterEmail} está acompanhando no Raero o preço da viagem ${tripSummary} e convidou você para acompanhar junto.`,
+      'O Raero avisa no celular quando o preço cai. É grátis, e a compra é sempre no site oficial.',
+    ],
+    botao: { href: link, label: 'Acompanhar junto' },
+    observacao: 'O convite vale por 7 dias. Se você não conhece quem convidou, é só ignorar: não guardamos o seu e-mail depois de 30 dias.',
+    motivo: `Você recebeu este e-mail porque ${inviterEmail} pediu ao Raero para convidar você. Foi um envio único.`,
+  });
+  return { subject: `${inviterEmail} convidou você para acompanhar o preço de uma viagem`, ...r };
+}
+
+/** Boas-vindas, depois que a conta é criada. */
+export function welcomeEmail(appLink: string): Omit<EmailMessage, 'to'> {
+  const r = renderEmail({
+    previa: 'Três passos para o Raero começar a vigiar o preço por você.',
+    titulo: 'Boas-vindas ao Raero',
+    paragrafos: [
+      'Sua conta está pronta. Para o Raero começar a trabalhar:',
+      '1. Cadastre a viagem: de onde, para onde, o mês e quem vai.',
+      '2. Ligue os avisos no celular. No iPhone, primeiro adicione o Raero à Tela de Início pelo Safari.',
+      '3. Quando o preço cair, você recebe o aviso e confere no site de compra.',
+      'Os preços que o Raero mostra são indicativos e podem mudar: confira sempre antes de pagar.',
+    ],
+    botao: { href: appLink, label: 'Cadastrar minha viagem' },
+    motivo: 'Você recebeu este e-mail porque criou uma conta no Raero.',
+  });
+  return { subject: 'Boas-vindas ao Raero', ...r };
+}
+
+/** Confirmação de e-mail na criação de conta sem convite (backlog item 4). */
+export function verifyEmail(link: string, code: string): Omit<EmailMessage, 'to'> {
+  const r = renderEmail({
+    previa: `Confirme o seu e-mail com o código ${code}.`,
+    titulo: 'Confirme o seu e-mail',
+    paragrafos: ['Para criar a sua conta no Raero, confirme que este e-mail é seu. Toque no botão ou digite o código no app:'],
+    codigo: code,
+    botao: { href: link, label: 'Confirmar meu e-mail' },
+    observacao: 'O link e o código valem por 15 minutos e só uma vez. Se você não pediu, é só ignorar: a conta não é criada.',
+    motivo: 'Você recebeu este e-mail porque alguém começou a criar uma conta no Raero com este endereço.',
+  });
+  return { subject: `Confirme o seu e-mail no Raero: ${code}`, ...r };
 }

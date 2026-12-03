@@ -5,7 +5,7 @@
  */
 import { createInvite, deleteUser } from './accounts';
 import { audit } from './audit';
-import { emailConfigured } from './email';
+import { brevoSender, emailConfigured, inviteEmail, loginEmail, tripInviteEmail, verifyEmail, welcomeEmail } from './email';
 import { handleMesaAdmin } from './mesa';
 import { verifySession } from './auth';
 import { ensureSeed, getActiveConfig, getState, getUsage } from './db';
@@ -90,6 +90,26 @@ export async function handleAdmin(req: Request, env: Env, now: Date, actor: stri
     await deleteUser(env, id, user.email, now);
     await audit(env, now, who.email, 'conta.excluida_pelo_admin', `usuario:${id}`);
     return json({ ok: true });
+  }
+  if (path === '/api/admin/emails/teste' && method === 'POST') {
+    if (who.role !== 'dono') return err(403, 'Só o dono pode mandar e-mails de teste.');
+    const para = (who.via === 'access' ? who.email : env.ADMIN_OWNER_EMAIL ?? '').trim().toLowerCase();
+    if (!para) return err(400, 'Defina ADMIN_OWNER_EMAIL para receber os testes.');
+    const recente = await db.prepare("SELECT 1 FROM audit_log WHERE action = 'emails.teste' AND at > ?").bind(new Date(now.getTime() - 10 * 60_000).toISOString()).first();
+    if (recente) return err(429, 'Os e-mails de teste já foram enviados há pouco. Espere 10 minutos.');
+    const exemplo = 'https://app.raero.com.br/entrar';
+    const modelos = [
+      loginEmail(`${exemplo}#t=EXEMPLO`, '123456'),
+      verifyEmail(`${exemplo}#t=EXEMPLO`, '654321'),
+      inviteEmail('https://app.raero.com.br/convite#t=EXEMPLO'),
+      welcomeEmail('https://app.raero.com.br/nova-viagem'),
+      tripInviteEmail('alguem@exemplo.com', 'Salvador → São Paulo, dezembro de 2026', 'https://app.raero.com.br/junto#t=EXEMPLO'),
+    ];
+    const mailer = brevoSender(env, doFetch);
+    let enviados = 0;
+    for (const m of modelos) if ((await mailer.send({ ...m, to: para, subject: `[TESTE] ${m.subject}` })).ok) enviados++;
+    await audit(env, now, who.email, 'emails.teste', null, `${enviados} de ${modelos.length}`);
+    return json({ ok: enviados > 0, enviados, total: modelos.length, para });
   }
   if (path === '/api/admin/convites' && method === 'GET') return json(await invitesDetail(env, now));
   if (path === '/api/admin/convites' && method === 'POST') {

@@ -113,7 +113,7 @@ describe('entrar por link ou código', () => {
     const { mailer, caixa } = await pessoaComConta(env, 'dani@exemplo.com');
     await call(env, mailer, '/api/app/entrar', { email: 'DANI@exemplo.com' });
     const msg = caixa.at(-1)!;
-    const code = /código (\d{6})/.exec(msg.text)![1];
+    const code = /Código: (\d{6})/.exec(msg.text)![1];
     expect(msg.subject).toContain(code);
     const errado = code === '000000' ? '111111' : '000000';
     for (let i = 0; i < LOGIN_MAX_ATTEMPTS; i++) expect((await call(env, mailer, '/api/app/entrar/confirmar', { email: 'dani@exemplo.com', code: errado })).status).toBe(400);

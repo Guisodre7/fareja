@@ -389,6 +389,7 @@ async function renderConvites(main) {
   main.innerHTML = `
     ${cabeca('Convites', 'A Alfa é só por convite. Convide pela lista de espera; a pessoa recebe um link por e-mail, cria a conta e já entra.')}
     ${d.emailConfigured ? '' : '<p class="aviso" role="status">O envio de e-mail ainda não está ligado (falta a chave da Brevo). Convites criados agora ficam registrados como "e-mail não enviado".</p>'}
+    ${d.emailConfigured && state.me?.role === 'dono' ? `<section class="superficie secao-nota"><h2>Conferir os e-mails</h2><p class="small muted">Manda para o seu e-mail os 5 modelos (entrada, confirmação, convite, boas-vindas e "acompanhar junto"), com "[TESTE]" no assunto, para você ver no Gmail, no Outlook e no modo escuro.</p><p class="secao-nota"><button class="btn" id="emails-teste">Enviar e-mails de teste para mim</button> <span id="emails-teste-msg" class="small" role="status"></span></p></section>` : ''}
     <div class="numeros secao-nota">
       <div class="numero"><b>${fmtInt(d.users)}</b><span>pessoas com conta</span></div>
       <div class="numero"><b>${fmtInt(d.invites.filter((i) => i.status === 'enviado').length)}</b><span>convites esperando resposta</span></div>
@@ -397,6 +398,7 @@ async function renderConvites(main) {
       <h2>Convites enviados</h2>
       <div class="superficie rolagem"><table><caption>Os 200 mais recentes. Para convidar alguém, use a seção Lista de espera.</caption><thead><tr><th>E-mail</th><th class="n">Criado</th><th>Situação</th><th class="n">Vale até</th><th>Por</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="vazio-txt">Nenhum convite ainda.</td></tr>'}</tbody></table></div>
     </section>`;
+  ligarEmailsTeste(main);
 }
 
 const taxa = (a, b) => (b ? fmtPct(a / b) : '—');
@@ -428,6 +430,19 @@ async function renderCampanhas(main) {
         <div class="numero"><b>${fmtInt(i.ativados)}</b><span>dos que aceitaram ligaram o aviso no celular</span></div>
       </div>
     </section>`;
+}
+
+function ligarEmailsTeste(main) {
+  main.querySelector('#emails-teste')?.addEventListener('click', async (ev) => {
+    ev.target.disabled = true;
+    try {
+      const r = await api('/api/admin/emails/teste', { method: 'POST' });
+      $('#emails-teste-msg').textContent = `Enviados ${r.enviados} de ${r.total} para ${r.para}.`;
+    } catch (e) {
+      $('#emails-teste-msg').textContent = e.message;
+      ev.target.disabled = false;
+    }
+  });
 }
 
 async function renderUsuarios(main) {
