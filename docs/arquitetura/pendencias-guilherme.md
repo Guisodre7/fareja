@@ -42,7 +42,7 @@ O que só o dono pode fazer (o token desta sessão não tem DNS, Zero Trust, con
 - [ ] **Foto de perfil (item 5):** o avatar com as iniciais já está no app. Enviar foto exige guardar imagens (R2, já ativo para backups, mas num bucket separado) **e mudar a política de privacidade** (foto é dado pessoal). Me diga "pode fazer a foto" se quiser; até lá, ficam as iniciais.
 - [ ] **Abrir o cadastro ao público** (item 4 pronto e desligado): exige revisar a política de privacidade e ligar `CADASTRO_ABERTO`. Me diga "pode abrir" quando quiser.
 
-- [ ] **Aviso de preço por e-mail (pedido 13):** pronto e desligado. Muda a política de privacidade; o texto proposto está em "Precisa do seu sim" (#3). Com o seu sim, eu atualizo a política, aviso quem já tem conta e ligo.
+- [x] **Aviso de preço por e-mail (pedido 13):** aprovado em 03/12 (#3) e ligado. Muda a política de privacidade; o texto proposto está em "Precisa do seu sim" (#3). Com o seu sim, eu atualizo a política, aviso quem já tem conta e ligo.
 
 ## Testes manuais (só um aparelho de verdade faz)
 - [ ] **Busca preenchida nas companhias (3 min, você ou o Claude in Chrome):** abra os 3 links abaixo no navegador de sempre e diga, para cada um, se caiu **na lista de voos de Salvador → São Paulo (Congonhas) em 20/12, 1 adulto** (e não na página inicial ou num erro). Os sites bloqueiam robôs, por isso só um navegador de verdade confere. A companhia que funcionar vira o botão principal ("Comprar no site da GOL").

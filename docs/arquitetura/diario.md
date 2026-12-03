@@ -294,3 +294,9 @@ Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entr
 
 - **Tema claro em todas as telas** (site, app, admin, painel, política, acesso restrito), mesmo com o celular ou o computador no modo escuro. O escuro só entra se a pessoa escolher em "Sua conta → Aparência", guardado no aparelho (`public/tema.js` roda antes de pintar a tela, sem piscar). Logo clara e escura trocam junto. Essa parte do pedido de UX vale para qualquer das 3 direções.
 - **Desde o aviso:** no cartão, "↓ R$ 13 mais barato do que no aviso de 03/12 às 14:02" ou "↑ Subiu…", comparando o preço da mesma data. Se a data sumiu da consulta, o cartão diz isso.
+
+## Decisões do CEO na Sala (03/12/2026, 19h01–19h04 UTC) e processo novo
+
+- Lidas pela API da Sala: #1 aprovado (SerpApi dentro da cota grátis, já no ar), **#3 aprovado** (política para o aviso por e-mail) e #2 "ajuste: direção b" (**Direção B, Bilhete da família**).
+- **#3 executado:** política atualizada em 03/12/2026 com o texto aprovado; `AVISO_EMAIL` ligado em `wrangler.jsonc`; quem já tem conta recebe, uma única vez, o e-mail "Mudamos a política de privacidade do Raero" (tarefa única do agendador, marcada em `app_state` e registrada na auditoria).
+- **Processo (falha corrigida):** ninguém lia as decisões dos pedidos feitos em nome de `engenheiro` e `designer-produto`. A partir de agora, a cada retomada ou fim de item, esta sessão consulta `GET /api/mesa/agente/aprovacoes` e `GET /api/mesa/agente/mensagens` para **engenheiro, designer-produto e head-produto**, e responde ou executa.

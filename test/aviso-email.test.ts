@@ -62,3 +62,20 @@ describe('aviso por e-mail', () => {
     expect(await env.DB.prepare("SELECT 1 FROM audit_log WHERE action = 'aviso_email.desligado'").first()).toBeTruthy();
   });
 });
+
+describe('aviso da mudança na política', () => {
+  it('manda uma vez a quem tem conta, registra e nunca repete; desligado não manda', async () => {
+    const { avisarMudancaPolitica } = await import('../src/avisoEmail');
+    const off = testEnv();
+    expect(await avisarMudancaPolitica(off, NOW, fetch, mailer)).toBe(0);
+    const env = testEnv({ AVISO_EMAIL: '1' });
+    await pessoa(env, 'p1@exemplo.com');
+    await pessoa(env, 'p2@exemplo.com');
+    const antes = caixa.length;
+    expect(await avisarMudancaPolitica(env, NOW, fetch, mailer)).toBe(2);
+    expect(caixa.slice(antes).map((m) => m.to).sort()).toEqual(['p1@exemplo.com', 'p2@exemplo.com']);
+    expect(caixa.at(-1)!.subject).toBe('Mudamos a política de privacidade do Raero');
+    expect(await avisarMudancaPolitica(env, NOW, fetch, mailer)).toBe(0);
+    expect(await env.DB.prepare("SELECT detail FROM audit_log WHERE action = 'politica.aviso_enviado'").first()).toMatchObject({ detail: '2 de 2 contas' });
+  });
+});

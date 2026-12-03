@@ -113,3 +113,42 @@ export async function talvezAvisarPorEmail(
   await db.prepare('UPDATE trips SET last_emailed_at = ? WHERE id = ?').bind(now.toISOString(), trip.id).run();
   return true;
 }
+
+// ---------- aviso da mudança na política (03/12/2026), como a política promete ----------
+
+export const AVISO_POLITICA_CHAVE = 'aviso_politica_2026_12_03';
+
+/**
+ * Uma única vez: avisa por e-mail quem já tem conta que a política mudou (aviso de preço por e-mail, opcional).
+ * Marca no banco antes de mandar (nunca repete) e registra na auditoria quantos foram.
+ */
+export async function avisarMudancaPolitica(env: Env, now: Date, doFetch: typeof fetch, mailer?: EmailSender): Promise<number> {
+  if (!avisoEmailLigado(env)) return 0;
+  const db = env.DB;
+  const marcado = await db
+    .prepare('INSERT OR IGNORE INTO app_state (key, value) VALUES (?, ?)')
+    .bind(AVISO_POLITICA_CHAVE, now.toISOString())
+    .run();
+  if (!marcado.meta.changes) return 0; // já foi
+  const { results } = await db.prepare('SELECT email FROM users ORDER BY id LIMIT 280').all<{ email: string }>();
+  const enviar = mailer ?? brevoSender(env, doFetch);
+  let ok = 0;
+  for (const u of results) {
+    const r = renderEmail({
+      previa: 'Agora dá para receber os avisos de queda de preço também por e-mail, se você quiser.',
+      titulo: 'Mudamos a política de privacidade',
+      paragrafos: [
+        'Agora você pode escolher receber por e-mail os avisos de queda de preço das suas viagens, além das notificações. É opcional: nada muda se você não ligar.',
+        'Se ligar (em "Sua conta"), mandamos no máximo 1 e-mail por viagem a cada 12 horas, e dá para parar em um clique.',
+        'O texto completo está em raero.com.br/privacidade, atualizada em 3 de dezembro de 2026.',
+      ],
+      botao: { href: `${APP}/conta`, label: 'Abrir Sua conta' },
+      motivo: 'Você recebeu este e-mail porque tem conta no Raero e a nossa política promete avisar antes quando muda o uso do seu e-mail.',
+    });
+    const res = await enviar.send({ to: u.email, subject: 'Mudamos a política de privacidade do Raero', ...r });
+    if (res.ok) ok++;
+    else logEvent(env, 'aviso_politica_erro', { msg: res.error });
+  }
+  await audit(env, now, 'sistema', 'politica.aviso_enviado', null, `${ok} de ${results.length} contas`);
+  return ok;
+}

@@ -37,6 +37,8 @@
   // Com eles o Worker confere o token do Access no admin e em app.raero.com.br/viagens.
   "vars": {
     "TRAVELPAYOUTS_TRS": "608860",
+    // aviso de preço por e-mail: aprovado pelo CEO em 03/12/2026 (Sala de Gestão, pedido #3), com a política atualizada
+    "AVISO_EMAIL": "1",
     "ACCESS_TEAM_DOMAIN": "frosty-lake-f5a2.cloudflareaccess.com",
     "ACCESS_AUD_ADMIN": "3d3ac0f61aecef7508aa8ff19f0133d4595ea0651ee6d834c290abef436e14c4",
     "ACCESS_AUD_APP": "2ac2ca3865cc5d538333a3efcc235e9ae96f7a769d575c4b6d5082125b6dd720"

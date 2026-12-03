@@ -3,6 +3,7 @@ import { handleRequest, withHeaders } from './router';
 import { logEvent } from './log';
 import { runCycle } from './scheduler';
 import { runTargets } from './targets';
+import { avisarMudancaPolitica } from './avisoEmail';
 
 // O arquivo principal do Worker só exporta o handler: o runtime trata cada export nomeado como um entrypoint.
 export default {
@@ -15,6 +16,8 @@ export default {
     ctx.waitUntil(
       runCycle(env, 'cron')
         .then(() => runTargets(env, new Date(), fetch))
+        // tarefa única: aviso da mudança na política (só com AVISO_EMAIL ligado; nunca repete)
+        .then(() => avisarMudancaPolitica(env, new Date(), fetch))
         .catch((e) => logEvent(env, 'targets_fatal', { msg: (e as Error).message })),
     );
   },
