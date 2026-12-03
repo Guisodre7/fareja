@@ -19,7 +19,8 @@ Atualizado em 03/12/2026.
 - [x] 03/12 · Link "Ver no site de compra" abria a página inicial da Aviasales — corrigido (b5b7a80). **Conferir com o CEO** nos 2 exemplos.
 - [ ] **Página do voo com preço atualizado na hora** (preferência do CEO); se impossível, busca completa da data/rota certa. Mostrar quando o preço mudou desde o aviso.
 - [ ] **Prova do preço do aviso** ("comprovante"): fonte, valor, hora da consulta e link guardados por aviso; e **confirmar o preço antes de avisar** quando houver fonte em tempo real dentro da cota.
-- [ ] **Resultado da Fase 0 melhor de verdade** (não só a régua): mais consultas nas datas próximas, frescor das fontes, uso dirigido da SerpApi. E a régua honesta (por antecedência, sem selo antes da amostra mínima).
+- [x] 03/12 · **Régua honesta** (por antecedência, sem selo antes de 30 ativações fechadas com 7+ dias) — 5cebfbd.
+- [ ] **Resultado da Fase 0 melhor de verdade:** passo 1 no ar (medição a cada 3 h, ADR 0016); nova medição em 17/12; depois datas próximas a cada 1 h, SerpApi para confirmar e frescor.
 - [ ] **App atualiza sozinho em tempo real** (web e app instalado), sem F5.
 - [ ] **Notificações no computador** (Chrome/Edge/Firefox no Mac e Windows, Safari no Mac), com instruções.
 - [ ] **Aviso por e-mail** para quem não quer notificação (preferência por pessoa, limite de frequência, parar de receber).

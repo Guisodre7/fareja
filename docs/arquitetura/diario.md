@@ -229,3 +229,8 @@ Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entr
 - `metrics.ts` não tinha erro de conta: o problema era ler a amostra errada. A conta continua a mesma, agora repartida por faixa (`byLead`, `atende`).
 
 **Verificação:** 150 testes (última hora não gera selo; queda na faixa certa; faixas somam o total); tela conferida no iPhone emulado com dados sintéticos, sem erros no console.
+
+## Pedido 10, parte 2: pegar mais quedas — passo 1 no ar (03/12/2026)
+
+- Com os dados reais: as quedas duram em mediana 6,1 h, e só 1 de 165 durou até 6 h. Essa é exatamente a distância entre as consultas da medição (6 h): as quedas curtas não eram vistas.
+- A medição da Fase 0 passa a consultar **a cada 3 h** (576 consultas por dia; o limite da Travelpayouts é 600 por minuto). ADR 0016 traz os números de antes, os próximos passos (datas próximas a cada 1 h, SerpApi para confirmar o aviso, frescor) e a nova medição marcada para 17/12.

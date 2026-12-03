@@ -151,12 +151,15 @@ export function defaultConfig(): SearchConfig {
           maxPerMonth: 200,
           validityMinutes: 720,
         },
+        // ADR 0016: a cada 3 h (era 6 h). Quedas duram ~6 h (mediana medida em 03/12); com 6 h entre consultas,
+        // as mais curtas ficavam invisíveis. 24 rotas × 3 meses × 8 por dia = 576/dia, longe do limite da
+        // Travelpayouts (600 por minuto em /v3/prices_for_dates).
         pesquisa: {
           enabled: true,
-          minIntervalMinutes: 360,
-          maxPerHour: 20,
-          maxPerDay: 300,
-          maxPerMonth: 9000,
+          minIntervalMinutes: 180,
+          maxPerHour: 30,
+          maxPerDay: 600,
+          maxPerMonth: 18000,
           validityMinutes: 1440,
         },
       },
