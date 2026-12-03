@@ -21,7 +21,7 @@ Atualizado em 03/12/2026.
 - [ ] **Prova do preço do aviso** ("comprovante"): fonte, valor, hora da consulta e link guardados por aviso; e **confirmar o preço antes de avisar** quando houver fonte em tempo real dentro da cota.
 - [x] 03/12 · **Régua honesta** (por antecedência, sem selo antes de 30 ativações fechadas com 7+ dias) — 5cebfbd.
 - [ ] **Resultado da Fase 0 melhor de verdade:** passo 1 no ar (medição a cada 3 h, ADR 0016); nova medição em 17/12; depois datas próximas a cada 1 h, SerpApi para confirmar e frescor.
-- [ ] **App atualiza sozinho em tempo real** (web e app instalado), sem F5.
+- [x] 03/12 · **App atualiza sozinho** (web e app instalado), sem F5: a cada 45 s com a tela visível, ao voltar para a tela e na hora do push; coberto pelo e2e.
 - [ ] **Notificações no computador** (Chrome/Edge/Firefox no Mac e Windows, Safari no Mac), com instruções.
 - [ ] **Aviso por e-mail** para quem não quer notificação (preferência por pessoa, limite de frequência, parar de receber).
 - [ ] **E-mails fora da aba Promoções** do Gmail (sem rastreamento nos transacionais, modelo leve).

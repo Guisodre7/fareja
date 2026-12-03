@@ -95,12 +95,16 @@ export async function fluxo({ base, mock }) {
     console.log('5. Preço');
     mock.setPreco(1234);
     await fetch(`${base}/__scheduled?cron=*/5+*+*+*+*`);
+    // SEM recarregar: a tela se atualiza sozinha ao voltar para ela (evento de visibilidade, como trocar de aba)
+    const carregamentos = await pa.evaluate(() => performance.getEntriesByType('navigation').length);
     const preco = await esperar(async () => {
-      await pa.reload();
+      await pa.waitForTimeout(5_500);
+      await pa.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
       const t = await pa.locator('.preco strong').first().textContent({ timeout: 2000 });
       return t && /1\.234/.test(t) ? t : null;
-    }, 'o preço da fonte não apareceu no cartão');
+    }, 'o preço da fonte não apareceu no cartão sem recarregar a página', 45_000);
     confere(true, `preço mostrado é o da fonte: ${preco.trim()} por pessoa`);
+    confere(await pa.evaluate((n) => performance.getEntriesByType('navigation').length === n && !!document.querySelector('#atualizado')?.textContent, carregamentos), 'apareceu sozinho, sem F5 ("Atualizado às …")');
 
     // 6. Link de compra: rota, data, bilhete daquele preço e SubID
     console.log('6. Link de compra');
@@ -126,12 +130,18 @@ export async function fluxo({ base, mock }) {
     await pa.evaluate(() => navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready));
     const reg = await esperar(async () => regs.find((r) => r.scopeURL.startsWith(base) && !r.isDeleted), 'service worker não registrou');
     const msg = { title: 'Salvador → Lisboa: caiu 10%', body: 'Agora R$ 1.110 por pessoa (sintético)', url: '/conta#viagem-1', tag: 'viagem-1' };
+    await pa.evaluate(() => {
+      window.__mensagensSW = [];
+      navigator.serviceWorker.addEventListener('message', (e) => window.__mensagensSW.push(e.data));
+    });
     await cdp.send('ServiceWorker.deliverPushMessage', { origin: new URL(base).origin, registrationId: reg.registrationId, data: JSON.stringify(msg) });
     const notas = await esperar(
       () => pa.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => ({ title: n.title, url: n.data?.url }))).then((l) => (l.length ? l : null)),
       'a notificação não apareceu',
     );
     confere(notas[0].title === msg.title && notas[0].url === msg.url, 'notificação mostrada e leva para a viagem');
+    const recebeu = await esperar(() => pa.evaluate(() => window.__mensagensSW.some((m) => m && m.tipo === 'aviso')), 'a tela aberta não foi avisada do push');
+    confere(recebeu, 'a tela aberta recebe o aviso do push e se atualiza na hora');
 
     // 8. Console sem erros em todo o fluxo
     confere(erros.length === 0, `console sem erros${erros.length ? `: ${[...new Set(erros)].slice(0, 5).join(' | ')}` : ''}`);

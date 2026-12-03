@@ -404,6 +404,7 @@ async function telaConta() {
     <section aria-labelledby="t-viagens" class="secao-viagens" aria-busy="true" id="sec-viagens">
       <h2 id="t-viagens" class="visualmente-oculto">Viagens que você acompanha</h2>
       <div id="viagens">${esqueleto()}</div>
+      <p class="small muted atualizado" id="atualizado" role="status"></p>
     </section>
     <section class="bloco" aria-labelledby="t-notif" id="bloco-notif">
       <h2 id="t-notif">Avisos no celular</h2>
@@ -437,7 +438,9 @@ async function telaConta() {
     </details>`;
   const acabouDeCriar = Boolean(avisoTopo);
   avisoTopo = '';
+  assinaturaViagens = '';
   carregarViagens();
+  ligarTempoReal();
   montarNotificacoes().then((ligado) => {
     if (acabouDeCriar && !ligado) $('#bloco-notif')?.classList.add('destaque');
   });
@@ -542,13 +545,64 @@ function cartaoViagem(v) {
     </article>`;
 }
 
-async function carregarViagens() {
+// ---------- tempo real: a tela se atualiza sozinha enquanto está aberta ----------
+
+const ATUALIZAR_A_CADA_MS = 45_000;
+let atualizador = null;
+let assinaturaViagens = '';
+let ultimaLeitura = 0;
+
+/** A pessoa está mexendo num cartão (digitando um convite, confirmando "apagar"): não redesenhar agora. */
+function mexendoNaViagem() {
+  const alvo = $('#viagens');
+  if (!alvo) return false;
+  const ativo = document.activeElement;
+  if (ativo && alvo.contains(ativo) && /^(INPUT|TEXTAREA|SELECT)$/.test(ativo.tagName)) return true;
+  return Boolean(alvo.querySelector('[data-confirmar="1"]'));
+}
+
+function atualizarAgora() {
+  if (location.pathname.replace(/\/+$/, '') !== '/conta' || !$('#viagens')) return;
+  carregarViagens(true);
+}
+
+/** Liga a atualização: de tempos em tempos com a tela visível, e na hora ao voltar para a tela. */
+function ligarTempoReal() {
+  clearInterval(atualizador);
+  atualizador = setInterval(() => {
+    if (location.pathname.replace(/\/+$/, '') !== '/conta' || !$('#viagens')) return clearInterval(atualizador);
+    if (document.visibilityState === 'visible') atualizarAgora();
+  }, ATUALIZAR_A_CADA_MS);
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && Date.now() - ultimaLeitura > 5_000) atualizarAgora();
+});
+window.addEventListener('pageshow', (ev) => ev.persisted && atualizarAgora());
+window.addEventListener('online', atualizarAgora);
+// push recebido com a tela aberta (o service worker avisa) ou toque numa notificação
+navigator.serviceWorker?.addEventListener('message', (ev) => {
+  const m = ev.data || {};
+  if (m.tipo === 'aviso') atualizarAgora();
+  if (typeof m.hash === 'string' && m.hash.startsWith('#viagem-')) {
+    carregarViagens(true).then(() => document.getElementById(m.hash.slice(1))?.scrollIntoView({ block: 'start' }));
+  }
+});
+navigator.serviceWorker?.startMessages?.();
+
+async function carregarViagens(silencioso = false) {
   const alvo = $('#viagens');
   const sec = $('#sec-viagens');
+  if (!alvo) return;
   let d;
   try {
     d = await api('/api/app/viagens');
   } catch (e) {
+    if (silencioso) {
+      // atualização em segundo plano: mantém o que está na tela; só sai se a sessão acabou
+      if (e.status === 401) ir('/entrar', true);
+      return;
+    }
     sec.removeAttribute('aria-busy');
     alvo.innerHTML = `<div class="estado-erro" role="alert"><p>Não deu para carregar as suas viagens agora (${esc(e.message)}).</p><button class="btn" id="tentar">Tentar de novo</button></div>`;
     $('#tentar').addEventListener('click', () => {
@@ -557,6 +611,15 @@ async function carregarViagens() {
     });
     return;
   }
+  ultimaLeitura = Date.now();
+  const assinatura = JSON.stringify([d.viagens, d.avisos]);
+  if (silencioso && (assinatura === assinaturaViagens || mexendoNaViagem() || !$('#viagens'))) return;
+  const mudou = silencioso && assinaturaViagens !== '';
+  assinaturaViagens = assinatura;
+  // guarda o que estava aberto (linha do tempo, convidar) para reabrir depois de redesenhar
+  const abertos = new Set(
+    [...alvo.querySelectorAll('article[id]')].flatMap((art) => [...art.querySelectorAll('details')].map((x, i) => (x.open ? `${art.id}:${i}` : null)).filter(Boolean)),
+  );
   dadosViagens = d;
   sec.removeAttribute('aria-busy');
   const ativas = d.viagens.filter((v) => v.situacao === 'ativa').length;
@@ -577,6 +640,11 @@ async function carregarViagens() {
   if (avisos.some((a) => !a.read_at)) api('/api/app/avisos/lidos', { method: 'POST' }).catch(() => {});
   alvo.querySelectorAll('[data-nav]').forEach((a) => a.addEventListener('click', (ev) => (ev.preventDefault(), ir(a.getAttribute('href')))));
   ligarRelogio();
+  alvo.querySelectorAll('article[id]').forEach((art) => art.querySelectorAll('details').forEach((x, i) => abertos.has(`${art.id}:${i}`) && (x.open = true)));
+  if (mudou) {
+    const h = new Date();
+    $('#atualizado').textContent = `Atualizado às ${String(h.getHours()).padStart(2, '0')}:${String(h.getMinutes()).padStart(2, '0')}.`;
+  }
   alvo.querySelectorAll('[data-acao]').forEach((b) =>
     b.addEventListener('click', async () => {
       if (b.dataset.acao === 'apagar' && b.dataset.confirmar !== '1') {

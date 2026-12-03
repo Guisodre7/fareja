@@ -234,3 +234,13 @@ Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entr
 
 - Com os dados reais: as quedas duram em mediana 6,1 h, e só 1 de 165 durou até 6 h. Essa é exatamente a distância entre as consultas da medição (6 h): as quedas curtas não eram vistas.
 - A medição da Fase 0 passa a consultar **a cada 3 h** (576 consultas por dia; o limite da Travelpayouts é 600 por minuto). ADR 0016 traz os números de antes, os próximos passos (datas próximas a cada 1 h, SerpApi para confirmar o aviso, frescor) e a nova medição marcada para 17/12.
+
+## Pedido 11 do CEO: o app atualiza sozinho — publicado (03/12/2026)
+
+- Com "Suas viagens" aberta e visível, o app consulta as viagens a cada 45 s (leitura leve, a mesma da tela; não dispara consulta às fontes de preço). Com a aba escondida, não consulta.
+- Atualiza na hora ao **voltar para a aba ou para o app instalado**, ao voltar do cache do navegador e quando a internet volta.
+- **Push com a tela aberta:** o service worker avisa a tela, que atualiza na hora, sem esperar o toque na notificação. O toque numa notificação com a tela já aberta atualiza e rola até a viagem.
+- Só redesenha se algo mudou, e não atropela quem está digitando um convite ou confirmando "apagar". A linha do tempo e o "convidar" abertos continuam abertos. Quando muda, mostra "Atualizado às hh:mm" (anunciado aos leitores de tela).
+- Vale para o site e para o app instalado (mesma página, mesmo service worker).
+
+**Verificação:** 150 testes. O e2e agora exige que o preço apareça **sem recarregar a página** e que a tela aberta receba o aviso do push.

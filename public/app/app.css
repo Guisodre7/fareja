@@ -215,3 +215,4 @@ input[type="text"]#v-max { font-variant-numeric: tabular-nums; font-size: 19px; 
 .subiu-txt { color: var(--bad); font-weight: 700; }
 .destaque { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .passos { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+.atualizado:empty { display: none; }

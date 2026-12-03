@@ -9,16 +9,19 @@ self.addEventListener('push', (event) => {
   } catch {
     data = { body: event.data ? event.data.text() : '' };
   }
-  event.waitUntil(
-    self.registration.showNotification(data.title || 'Raero', {
-      body: data.body || 'Novo alerta de preço.',
-      icon: '/icon-192.png',
-      badge: '/icon-192.png',
-      tag: data.tag || 'radar-aereo',
-      renotify: true,
-      data: { url: data.url || '/painel/#alertas' },
-    }),
-  );
+  // tela do Raero aberta: atualiza na hora, sem esperar o toque na notificação
+  const avisarTelas = self.clients
+    .matchAll({ type: 'window', includeUncontrolled: true })
+    .then((list) => list.forEach((c) => c.postMessage({ tipo: 'aviso', tag: data.tag || null })));
+  const mostrar = self.registration.showNotification(data.title || 'Raero', {
+    body: data.body || 'Novo alerta de preço.',
+    icon: '/icon-192.png',
+    badge: '/icon-192.png',
+    tag: data.tag || 'radar-aereo',
+    renotify: true,
+    data: { url: data.url || '/painel/#alertas' },
+  });
+  event.waitUntil(Promise.all([avisarTelas, mostrar]));
 });
 
 self.addEventListener('notificationclick', (event) => {
