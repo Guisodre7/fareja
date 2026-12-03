@@ -228,3 +228,17 @@ details.boletim summary { cursor: pointer; font-weight: 700; }
   .form-grade { grid-template-columns: minmax(0, 1fr); }
   .balao { max-width: 100%; }
 }
+
+/* Markdown seguro dos agentes (markdown.js) */
+.md { display: grid; gap: 10px; overflow-wrap: anywhere; }
+.md p, .md ul, .md ol, .md blockquote { margin: 0; }
+.md ul, .md ol { padding-left: 22px; display: grid; gap: 4px; }
+.md .md-titulo { margin: 8px 0 0; font-size: 16px; font-weight: 700; }
+.md h3.md-titulo { font-size: 18px; }
+.md blockquote { border-left: 3px solid var(--line); padding-left: 12px; color: var(--muted); }
+.md code { font-size: .92em; background: var(--panel-2); padding: 1px 5px; border-radius: 5px; }
+.md hr { border: 0; border-top: 1px solid var(--line); width: 100%; }
+.md .md-tabela { margin: 4px 0; }
+.md .md-tabela table { font-size: 14px; }
+.md .md-tabela th, .md .md-tabela td { padding: 6px 10px; }
+.md .md-doc { color: var(--muted); font-size: 13px; }

@@ -155,7 +155,8 @@ function posicionarMarcadores(root) {
   root.querySelectorAll('.rolagem').forEach((el) => {
     el.tabIndex = 0;
     el.setAttribute('role', 'region');
-    el.setAttribute('aria-label', el.querySelector('caption')?.textContent || el.closest('section')?.querySelector('h2')?.textContent || 'Tabela');
+    const cab = el.classList.contains('md-tabela') ? `Tabela: ${[...el.querySelectorAll('th')].map((t) => t.textContent).join(', ')}` : null;
+    el.setAttribute('aria-label', cab || el.querySelector('caption')?.textContent || el.closest('section')?.querySelector('h2')?.textContent || 'Tabela');
   });
 }
 
@@ -545,11 +546,11 @@ async function renderHoje(main) {
     </section>
     <section class="secao" aria-labelledby="t-bol">
       <h2 id="t-bol">Boletim do dia</h2>
-      <div class="superficie">${bol ? `<h3>${esc(bol.titulo)}</h3><p class="small muted">${fmtDataHora(bol.criado_em)}</p><div class="texto-agente secao-nota">${esc(bol.texto)}</div>` : '<p class="muted">O Chefe de Gabinete ainda não publicou um boletim. Ele publica às 8h, nos dias úteis, depois de ativado.</p>'}</div>
+      <div class="superficie">${bol ? `<h3>${esc(bol.titulo)}</h3><p class="small muted">${fmtDataHora(bol.criado_em)}</p><div class="secao-nota">${raeroMd(bol.texto)}</div>` : '<p class="muted">O Chefe de Gabinete ainda não publicou um boletim. Ele publica às 8h, nos dias úteis, depois de ativado.</p>'}</div>
     </section>
     <section class="secao" aria-labelledby="t-num2">
       <h2 id="t-num2">Números do dia</h2>
-      <div class="superficie">${num ? `<h3>${esc(num.titulo)}</h3><p class="small muted">${fmtDataHora(num.criado_em)}</p><div class="texto-agente secao-nota">${esc(num.texto)}</div>` : '<p class="muted">O Head de Receita ainda não publicou os números do dia. Enquanto isso, veja a <a href="#visao-geral">Visão geral</a>.</p>'}</div>
+      <div class="superficie">${num ? `<h3>${esc(num.titulo)}</h3><p class="small muted">${fmtDataHora(num.criado_em)}</p><div class="secao-nota">${raeroMd(num.texto)}</div>` : '<p class="muted">O Head de Receita ainda não publicou os números do dia. Enquanto isso, veja a <a href="#visao-geral">Visão geral</a>.</p>'}</div>
     </section>
     <section class="secao" aria-labelledby="t-anda">
       <h2 id="t-anda">Andamento</h2>
@@ -572,7 +573,7 @@ async function renderConversas(main) {
   const fio = cargo ? await api(`/api/admin/mesa/conversas/${encodeURIComponent(cargo)}`) : null;
   atualizarContadores();
   const msgs = fio
-    ? fio.mensagens.map((m) => `<div class="balao${m.de === 'ceo' ? ' ceo' : ''}"><p class="quem">${m.de === 'ceo' ? 'Você' : esc(fio.cargo.nome)}, ${fmtDataHora(m.criada_em)}</p><div class="texto-agente">${esc(m.texto)}</div></div>`).join('')
+    ? fio.mensagens.map((m) => `<div class="balao${m.de === 'ceo' ? ' ceo' : ''}"><p class="quem">${m.de === 'ceo' ? 'Você' : esc(fio.cargo.nome)}, ${fmtDataHora(m.criada_em)}</p>${raeroMd(m.texto)}</div>`).join('')
     : '';
   main.innerHTML = `
     ${cabeca('Conversas', 'Um fio por cargo. Os gestores acordam por agenda (Chefe de Gabinete a cada hora no horário comercial; Heads às 9h, 13h e 17h) e respondem aqui.')}
@@ -615,7 +616,7 @@ async function renderQuadro(main) {
           (t) => `<article class="cartao-tarefa">
             <strong>${esc(t.titulo)}</strong>
             <span class="small muted">${esc(t.dono_nome ?? t.dono)}${t.prazo ? `, até <span class="${t.status !== 'feito' && t.prazo < d.hoje ? 'atrasada' : ''}">${fmtData(t.prazo)}${t.status !== 'feito' && t.prazo < d.hoje ? ' (atrasada)' : ''}</span>` : ''}</span>
-            ${t.descricao ? `<details><summary class="small">Detalhes</summary><div class="texto-agente small">${esc(t.descricao)}</div></details>` : ''}
+            ${t.descricao ? `<details><summary class="small">Detalhes</summary><div class="small">${raeroMd(t.descricao)}</div></details>` : ''}
             ${linkEntrega(t.link)}
             ${dono() ? `<label class="small">Situação <select data-tarefa="${t.id}">${Object.entries(NOME_STATUS).map(([k, v]) => `<option value="${k}"${k === t.status ? ' selected' : ''}>${v}</option>`).join('')}</select></label>` : ''}
           </article>`,
@@ -684,7 +685,7 @@ const TIPO_RELATO = { boletim: 'Boletim do dia', numeros: 'Números do dia', ata
 async function renderAtas(main) {
   const d = await api('/api/admin/mesa/boletins');
   const itens = d.boletins
-    .map((b) => `<details class="boletim"><summary>${esc(TIPO_RELATO[b.tipo] ?? b.tipo)}: ${esc(b.titulo)} <span class="small muted">(${esc(b.cargo_nome ?? b.cargo)}, ${fmtDataHora(b.criado_em)})</span></summary><div class="texto-agente secao-nota">${esc(b.texto)}</div></details>`)
+    .map((b) => `<details class="boletim"><summary>${esc(TIPO_RELATO[b.tipo] ?? b.tipo)}: ${esc(b.titulo)} <span class="small muted">(${esc(b.cargo_nome ?? b.cargo)}, ${fmtDataHora(b.criado_em)})</span></summary><div class="secao-nota">${raeroMd(b.texto)}</div></details>`)
     .join('');
   const ESTADO_DEC = { aprovado: ['ok', 'Aprovado'], recusado: ['ruim', 'Recusado'], ajuste: ['atencao', 'Pediu ajuste'] };
   const dec = d.decisoes

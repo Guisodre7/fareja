@@ -111,7 +111,7 @@ Uma entrada por etapa publicada: o que entrou no ar, como testar, o que vem depo
 
 **Como usar nos anúncios:** todo link com `?utm_source=instagram&utm_medium=paid_social&utm_campaign=sao-joao&utm_content=video-1` (minúsculas, sem espaço).
 
-## Sala de Gestão, etapas 1 e 2 (02/12/2026): pronta na branch `sala-gestao`, esperando o "pode publicar" do dono
+## Sala de Gestão, etapas 1 e 2: NO AR desde 02/12/2026, ~23:48 UTC
 
 **O que muda quando publicar**
 - Admin ganha o grupo **Sala de Gestão**: Hoje (abre direto aqui), Conversas, Quadro, Organograma, Atas e boletins.
@@ -120,3 +120,9 @@ Uma entrada por etapa publicada: o que entrou no ar, como testar, o que vem depo
 - Push para você a cada novo pedido de "sim".
 
 **Verificação:** 118 testes (token, isolamento do endereço, "só o botão do CEO aprova", texto não aprova, auditoria); axe-core sem violações nas telas novas, no celular e no computador, claro e escuro.
+
+## Backlog do CEO (03/12/2026), item 9: Markdown seguro na Sala de Gestão — publicado
+
+- Boletins, números, atas, mensagens e descrições de tarefa aparecem formatados: títulos, listas, tabelas (números alinhados à direita), citações, negrito, itálico, código e links.
+- Seguro: tudo é escapado antes de formatar (HTML cru vira texto); link só `https://` (abre em nova aba) ou caminho `docs/...` (mostrado como texto). Cada quebra de linha do agente é mantida.
+- `public/admin/markdown.js`; 5 testes novos (inclui tentativa de injeção); axe-core sem violações.
