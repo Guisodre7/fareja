@@ -168,7 +168,7 @@ export async function runTargets(env: Env, now: Date, doFetch: typeof fetch): Pr
       let prices: DatePrice[];
       try {
         const qs = new URLSearchParams({ origin: t.origin, destination: t.destination, departure_at: t.month, one_way: 'true', direct: String(Boolean(t.direct_only)), currency: 'brl', market: 'br', sorting: 'price', unique: 'false', limit: '1000', page: '1' });
-        prices = minByDate(await fetchJson(doFetch, `${ENDPOINT}?${qs}`, { headers: { 'X-Access-Token': env.TRAVELPAYOUTS_TOKEN ?? '', Accept: 'application/json' } }), today);
+        prices = minByDate(await fetchJson(doFetch, `${env.DEV_UPSTREAM_URL ? `${env.DEV_UPSTREAM_URL}/tp` : ENDPOINT}?${qs}`, { headers: { 'X-Access-Token': env.TRAVELPAYOUTS_TOKEN ?? '', Accept: 'application/json' } }), today);
       } catch (e) {
         const msg = redact((e as Error).message, env);
         const failures = t.consecutive_failures + 1;

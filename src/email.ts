@@ -28,7 +28,7 @@ export function brevoSender(env: Env, doFetch: typeof fetch): EmailSender {
     async send(msg) {
       if (!env.BREVO_API_KEY) return { ok: false, error: 'envio de e-mail não configurado (falta BREVO_API_KEY)' };
       try {
-        const res = await doFetch(BREVO_ENDPOINT, {
+        const res = await doFetch(env.DEV_UPSTREAM_URL ? `${env.DEV_UPSTREAM_URL}/brevo` : BREVO_ENDPOINT, {
           method: 'POST',
           headers: { 'api-key': env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
           body: JSON.stringify({

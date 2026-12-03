@@ -1,0 +1,137 @@
+// O fluxo de uma família, de ponta a ponta, em tela de celular: lista → convite → conta → viagem → preço →
+// link de compra → notificação. Pessoas e preços SINTÉTICOS. Falha com mensagem clara em português.
+import { chromium, devices } from 'playwright';
+
+const EMAIL = 'familia.e2e@exemplo.com';
+
+function confere(cond, msg) {
+  if (!cond) throw new Error(msg);
+  console.log(`  ✓ ${msg}`);
+}
+
+async function esperar(fn, msg, ms = 30_000) {
+  const fim = Date.now() + ms;
+  for (;;) {
+    const v = await fn().catch(() => null);
+    if (v) return v;
+    if (Date.now() > fim) throw new Error(`tempo esgotado: ${msg}`);
+    await new Promise((r) => setTimeout(r, 500));
+  }
+}
+
+export async function fluxo({ base, mock }) {
+  // channel 'chromium' = modo sem janela novo, o único que mostra notificações
+  const browser = await chromium.launch({ channel: 'chromium', ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}) });
+  const erros = [];
+  const novo = async (host) => {
+    const ctx = await browser.newContext({ ...devices['iPhone 13'], extraHTTPHeaders: { 'x-raero-dev-host': host } });
+    // o site de compra de verdade nunca é aberto no teste: só conferimos o endereço
+    await ctx.route('https://www.aviasales.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<p>aviasales (falso)</p>' }));
+    ctx.on('page', (p) => {
+      // só as páginas do Raero contam (a aba falsa da Aviasales não)
+      const nossa = () => p.url().startsWith(base);
+      p.on('console', (m) => m.type() === 'error' && nossa() && erros.push(`${host}${new URL(p.url()).pathname}: ${m.text()}`));
+      p.on('pageerror', (e) => nossa() && erros.push(`${host}${new URL(p.url()).pathname}: ${e.message}`));
+    });
+    return ctx;
+  };
+  try {
+    // 1. Lista de espera no site
+    console.log('1. Lista de espera (raero.com.br)');
+    const site = await novo('raero.com.br');
+    const ps = await site.newPage();
+    await ps.goto(`${base}/`);
+    await ps.fill('#email', EMAIL);
+    await ps.fill('#route', 'Salvador → Lisboa');
+    await ps.check('#consent');
+    await ps.click('#form-lista button[type=submit]');
+    await ps.locator('#lista-ok').waitFor({ state: 'visible' });
+    confere(true, 'entrou na lista de espera');
+
+    // 2. Convite pelo admin (API, com a senha do ambiente de teste)
+    console.log('2. Convite (admin)');
+    const adm = { 'x-raero-dev-host': 'admin.raero.com.br', 'x-radar': '1', 'content-type': 'application/json' };
+    const login = await fetch(`${base}/api/login`, { method: 'POST', headers: adm, body: JSON.stringify({ password: 'senha-de-teste-e2e' }) });
+    confere(login.ok, 'admin entrou com a senha de teste');
+    const cookie = login.headers.get('set-cookie').split(';')[0];
+    const lista = await (await fetch(`${base}/api/admin/lista`, { headers: { ...adm, cookie } })).json();
+    // o admin mostra o e-mail mascarado; a rota identifica a pessoa do teste
+    const pessoa = lista.recent?.find((r) => r.route === 'Salvador → Lisboa' && r.status === 'esperando');
+    confere(pessoa && !pessoa.email.includes(EMAIL), 'a pessoa aparece na lista do admin, com e-mail mascarado');
+    const conv = await (await fetch(`${base}/api/admin/convites`, { method: 'POST', headers: { ...adm, cookie }, body: JSON.stringify({ waitlistId: pessoa.id }) })).json();
+    confere(conv.ok && conv.enviado, 'convite criado e e-mail enviado');
+    const mail = mock.emails.find((m) => m.to === EMAIL);
+    const token = /convite#t=([A-Za-z0-9_-]+)/.exec(mail?.text ?? '')?.[1];
+    confere(token, 'o e-mail do convite tem o link');
+
+    // 3. Conta criada pelo convite
+    console.log('3. Conta (app.raero.com.br)');
+    const app = await novo('app.raero.com.br');
+    await app.grantPermissions(['notifications'], { origin: base });
+    const pa = await app.newPage();
+    await pa.goto(`${base}/convite#t=${token}`);
+    await pa.check('#termos');
+    await pa.click('#f-convite button[type=submit]');
+    await pa.waitForURL(/\/(conta|nova-viagem)$/);
+    confere(true, `conta criada (${new URL(pa.url()).pathname})`);
+    const larg = await pa.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+    confere(larg, 'a tela cabe na largura do celular');
+
+    // 4. Viagem internacional
+    console.log('4. Nova viagem');
+    if (!pa.url().endsWith('/nova-viagem')) await pa.goto(`${base}/nova-viagem`);
+    await pa.fill('#v-origem-busca', 'Salvador');
+    await pa.click('#v-origem-lista [role=option] >> nth=0');
+    await pa.fill('#v-destino-busca', 'Lisboa');
+    await pa.click('#v-destino-lista [role=option] >> nth=0');
+    confere(await pa.isVisible('#aviso-intl'), 'aviso honesto de viagem internacional aparece');
+    await pa.locator('label.mes').nth(1).click();
+    await pa.click('#salvar-viagem');
+    await pa.waitForURL(/\/conta$/);
+    await pa.getByText('Salvador').first().waitFor();
+    confere(true, 'viagem Salvador → Lisboa criada');
+
+    // 5. Agendador consulta o preço (Travelpayouts falsa: R$ 1.234 por pessoa)
+    console.log('5. Preço');
+    mock.setPreco(1234);
+    await fetch(`${base}/__scheduled?cron=*/5+*+*+*+*`);
+    const preco = await esperar(async () => {
+      await pa.reload();
+      const t = await pa.locator('.preco strong').first().textContent({ timeout: 2000 });
+      return t && /1\.234/.test(t) ? t : null;
+    }, 'o preço da fonte não apareceu no cartão');
+    confere(true, `preço mostrado é o da fonte: ${preco.trim()} por pessoa`);
+
+    // 6. Link de compra: rota, data, bilhete daquele preço e SubID
+    console.log('6. Link de compra');
+    const [aba] = await Promise.all([app.waitForEvent('page'), pa.click('text=Ver no site de compra')]);
+    await aba.waitForURL(/aviasales\.com/);
+    const u = new URL(aba.url());
+    confere(u.hostname === 'www.aviasales.com', 'abre a Aviasales');
+    confere(/^\/search\/SSA15\d{2}LIS\d{1,3}$/.test(u.pathname), `na rota e na data da viagem (${u.pathname})`);
+    confere(u.searchParams.get('t') === 'SINTETICO_E2E', 'com o bilhete daquele preço');
+    confere(/^12345\.t\d+$/.test(u.searchParams.get('marker') ?? ''), `com o marcador de afiliado e SubID (${u.searchParams.get('marker')})`);
+    await aba.close();
+
+    // 7. Notificação simulada: o service worker recebe um push no formato do aviso de queda
+    console.log('7. Notificação');
+    const cdp = await app.newCDPSession(pa);
+    const regs = [];
+    cdp.on('ServiceWorker.workerRegistrationUpdated', (e) => regs.push(...e.registrations));
+    await cdp.send('ServiceWorker.enable');
+    await pa.evaluate(() => navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready));
+    const reg = await esperar(async () => regs.find((r) => r.scopeURL.startsWith(base) && !r.isDeleted), 'service worker não registrou');
+    const msg = { title: 'Salvador → Lisboa: caiu 10%', body: 'Agora R$ 1.110 por pessoa (sintético)', url: '/conta#viagem-1', tag: 'viagem-1' };
+    await cdp.send('ServiceWorker.deliverPushMessage', { origin: new URL(base).origin, registrationId: reg.registrationId, data: JSON.stringify(msg) });
+    const notas = await esperar(
+      () => pa.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => ({ title: n.title, url: n.data?.url }))).then((l) => (l.length ? l : null)),
+      'a notificação não apareceu',
+    );
+    confere(notas[0].title === msg.title && notas[0].url === msg.url, 'notificação mostrada e leva para a viagem');
+
+    // 8. Console sem erros em todo o fluxo
+    confere(erros.length === 0, `console sem erros${erros.length ? `: ${[...new Set(erros)].slice(0, 5).join(' | ')}` : ''}`);
+  } finally {
+    await browser.close();
+  }
+}

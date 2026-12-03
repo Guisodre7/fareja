@@ -5,6 +5,7 @@ Monitor de passagens aéreas para famílias: Cloudflare Worker (TypeScript) + ba
 ## Comandos
 
 - `npm run check` — tipos + testes (rodar antes de todo commit).
+- `npm run e2e` — ponta a ponta no Chromium (celular): sobe o Worker local com Brevo e Travelpayouts falsas e percorre lista → convite → conta → viagem → preço → link de compra → notificação. Roda no CI em todo push e antes de publicar; depois do deploy, `e2e/smoke.mjs` confere a produção.
 - `npm run dev` — servidor local com cron simulado (`/__scheduled`).
 - `npm run db:migrate:local` / `npm run db:migrate:remote` — migrations D1.
 - Publicação: automática pelo GitHub Actions (`.github/workflows/deploy.yml`) a cada push na `main`, depois de `npm run check` passar; aplica as migrations novas e roda `wrangler deploy`. Para publicar, é só levar a mudança para a `main`. Manual (emergência): `npx wrangler deploy` no Mac do dono.

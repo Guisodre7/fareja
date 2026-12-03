@@ -202,3 +202,19 @@ Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entr
 **Verificação:** 144 testes (lista sem códigos repetidos, Brasil ↔ exterior aceito e exterior ↔ exterior recusado, consulta em reais com `market=br`, link de compra internacional com rota e data).
 
 **Teste manual:** criar uma viagem São Paulo → Lisboa e ver, em até 1 hora, o preço ou "ainda sem preço".
+
+## Backlog do CEO, item 5: foto de perfil — iniciais no ar, foto aguardando decisão (03/12/2026)
+
+- O avatar com as iniciais (cor fixa por pessoa) já está em "Sua conta".
+- Upload de foto **não foi feito**: precisa de um bucket R2 próprio e de **mudança na política de privacidade** (foto é dado pessoal), que pedem o "sim" do CEO. Registrado em `pendencias-guilherme.md` → "Decisões que são suas".
+
+## Backlog do CEO, item 8: testes de ponta a ponta e conferência da produção — publicado (03/12/2026)
+
+- **`npm run e2e`** sobe o Worker de verdade (`wrangler dev`, banco local novo) com a Brevo e a Travelpayouts **falsas** (`e2e/mock.mjs`, dados sintéticos) e percorre, no Chromium com tela de iPhone 13: lista de espera no site → convite pelo admin → e-mail com o link → conta → viagem Salvador → Lisboa (com o aviso de internacional) → agendador → **preço mostrado = preço da fonte** → **"Ver no site de compra" abre a Aviasales na rota e na data, com o bilhete daquele preço e o marker com SubID** → notificação push entregue ao service worker e mostrada, levando à viagem → console sem erros.
+- Roda no CI em todo push (`ci.yml`) e **antes de publicar** (`deploy.yml`): se o fluxo quebrar, nada vai para o ar.
+- **Depois de publicar**, `e2e/smoke.mjs` confere a produção só com leituras públicas: site com a marca, `/api/health`, app/entrar, `no-transform` nas páginas e admin pedindo o login do Access (3 tentativas).
+- Duas chaves só de teste (`DEV_HOST_HEADER`, `DEV_UPSTREAM_URL`) deixam o `wrangler dev` fingir os endereços e as fontes. Valem só no endereço local; um teste garante que não estão no `wrangler.jsonc`.
+
+**Verificação:** 147 testes; `npm run e2e` passou de ponta a ponta localmente; smoke test passou contra a produção.
+
+**O que continua manual** (aparelho de verdade): link de compra no celular, e-mails no Gmail/Outlook, notificação real no iPhone instalado e no Android, viagem internacional — em `pendencias-guilherme.md`.

@@ -9,11 +9,13 @@
     "check": "tsc -p . && vitest run",
     "db:migrate:local": "wrangler d1 migrations apply radar-aereo --local",
     "db:migrate:remote": "wrangler d1 migrations apply radar-aereo --remote",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "e2e": "node e2e/run.mjs"
   },
   "license": "UNLICENSED",
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261030.1",
+    "playwright": "1.63.0",
     "typescript": "^5.9.3",
     "vitest": "^4.1.12",
     "wrangler": "^4.156.0"

@@ -1,4 +1,4 @@
-# Confere tipos e testes em toda branch que não é a main e em todo pull request.
+# Confere tipos, testes e o fluxo de ponta a ponta (celular) em toda branch que não é a main e em todo pull request.
 # Não publica nada: a publicação é só o workflow "Publicar" (deploy.yml), na main.
 name: Checar
 
@@ -13,7 +13,7 @@ permissions:
 jobs:
   checar:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,3 +23,7 @@ jobs:
       - run: npm ci
       - name: Tipos e testes
         run: npm run check
+      - name: Navegador dos testes de ponta a ponta
+        run: npx playwright install --with-deps chromium
+      - name: Ponta a ponta (lista → convite → conta → viagem → preço → link de compra → notificação)
+        run: npm run e2e

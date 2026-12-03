@@ -1,5 +1,5 @@
 # Publica o Raero na Cloudflare sempre que a main muda (ou pelo botão "Run workflow").
-# Só publica se tipos e testes passarem. Antes do deploy, aplica as migrations novas do D1.
+# Só publica se tipos, testes e o fluxo de ponta a ponta passarem; depois confere a produção. Antes do deploy, aplica as migrations novas do D1.
 # Precisa do secret CLOUDFLARE_API_TOKEN no GitHub (Settings → Secrets and variables → Actions).
 name: Publicar
 
@@ -18,7 +18,7 @@ permissions:
 jobs:
   checar-e-publicar:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: b1acdc0c72acc76b658fad128674aa2c
@@ -32,7 +32,13 @@ jobs:
       - run: npm ci
       - name: Tipos e testes
         run: npm run check
+      - name: Navegador dos testes de ponta a ponta
+        run: npx playwright install --with-deps chromium
+      - name: Ponta a ponta (não publica se o fluxo da família quebrar)
+        run: npm run e2e
       - name: Migrations do banco (só as novas)
         run: npx wrangler d1 migrations apply radar-aereo --remote
       - name: Publicar
         run: npx wrangler deploy
+      - name: Conferência da produção (só leituras públicas)
+        run: node e2e/smoke.mjs

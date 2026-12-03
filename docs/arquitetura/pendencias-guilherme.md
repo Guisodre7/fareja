@@ -39,6 +39,7 @@ O que só o dono pode fazer (o token desta sessão não tem DNS, Zero Trust, con
 - [x] **Zero Trust:** nada a fazer (conferido: só admin e app/viagens têm Access), **desde que** não exista aplicação do Access cobrindo `*.raero.com.br` inteiro. Se existir, crie uma aplicação para `agentes.raero.com.br` com política **Bypass** (o próprio Worker confere o token).
 
 ## Decisões que são suas
+- [ ] **Foto de perfil (item 5):** o avatar com as iniciais já está no app. Enviar foto exige guardar imagens (R2, já ativo para backups, mas num bucket separado) **e mudar a política de privacidade** (foto é dado pessoal). Me diga "pode fazer a foto" se quiser; até lá, ficam as iniciais.
 - [ ] **Abrir o cadastro ao público** (item 4 pronto e desligado): exige revisar a política de privacidade e ligar `CADASTRO_ABERTO`. Me diga "pode abrir" quando quiser.
 
 ## Testes manuais (só um aparelho de verdade faz)
@@ -47,6 +48,8 @@ O que só o dono pode fazer (o token desta sessão não tem DNS, Zero Trust, con
 - [ ] **E-mails (2 min):** Admin → Convites → "Enviar e-mails de teste para mim". Confira os 5 no Gmail do celular, no modo claro e no escuro (e no Outlook, se tiver): logo, botão, código e rodapé.
 
 - [ ] **Viagem internacional (1 min + 1 hora):** crie uma viagem São Paulo → Lisboa e veja, em até 1 hora, o menor preço ou "ainda sem preço". Se rotas de fora ficarem sempre sem preço, me avise.
+
+- [ ] **Notificação real (2 min):** no iPhone com o app instalado na tela de início e num Android, ligue os avisos em "Sua conta" e toque em "Enviar um teste" (se não aparecer, me avise). O teste automático cobre o service worker, não o aparelho.
 
 ## Rotina
 - [ ] Uma vez por mês, até o backup automático existir: `npx wrangler d1 export radar-aereo --remote --output=backup-AAAA-MM.sql` (guardar fora do repositório: o arquivo tem e-mails da lista de espera).

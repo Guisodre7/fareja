@@ -80,7 +80,12 @@ let warnedNoAccess = false;
 export async function handleRequest(req: Request, env: Env, deps: RequestDeps = {}): Promise<Response> {
   const url = new URL(req.url);
   const path = url.pathname;
-  const baseRole = hostRole(url.hostname);
+  let baseRole = hostRole(url.hostname);
+  // testes de ponta a ponta: o `wrangler dev` reescreve o Host; só ali (endereço local + chave ligada) o cabeçalho escolhe
+  if (baseRole === 'local' && env.DEV_HOST_HEADER === '1') {
+    const dev = req.headers.get('x-raero-dev-host');
+    if (dev) baseRole = hostRole(dev);
+  }
   // no staging (só workers.dev, sem dados reais) tudo responde, como no `wrangler dev`
   const role: HostRole = baseRole === 'reserva' && env.STAGING === '1' ? 'local' : baseRole;
   const now = deps.now?.() ?? new Date();

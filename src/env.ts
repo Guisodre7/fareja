@@ -34,4 +34,10 @@ export interface Env {
   AGENT_API_TOKEN?: string;
   /** "1" abre o cadastro ao público (com confirmação de e-mail). Desligado por padrão: Alfa só por convite. Abrir depende do CEO. */
   CADASTRO_ABERTO?: string;
+  /** SÓ nos testes de ponta a ponta (`npm run e2e`, nunca em produção): servidor falso que faz o papel da
+   *  Brevo (/brevo) e da Travelpayouts (/tp), para o teste ler o e-mail e controlar o preço. */
+  DEV_UPSTREAM_URL?: string;
+  /** SÓ no `wrangler dev` dos testes: '1' deixa o cabeçalho x-raero-dev-host escolher o endereço
+   *  (app, admin, site), porque o `wrangler dev` reescreve o Host. Ignorado em qualquer endereço real. */
+  DEV_HOST_HEADER?: string;
 }
