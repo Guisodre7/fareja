@@ -300,3 +300,14 @@ Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entr
 - Lidas pela API da Sala: #1 aprovado (SerpApi dentro da cota grátis, já no ar), **#3 aprovado** (política para o aviso por e-mail) e #2 "ajuste: direção b" (**Direção B, Bilhete da família**).
 - **#3 executado:** política atualizada em 03/12/2026 com o texto aprovado; `AVISO_EMAIL` ligado em `wrangler.jsonc`; quem já tem conta recebe, uma única vez, o e-mail "Mudamos a política de privacidade do Raero" (tarefa única do agendador, marcada em `app_state` e registrada na auditoria).
 - **Processo (falha corrigida):** ninguém lia as decisões dos pedidos feitos em nome de `engenheiro` e `designer-produto`. A partir de agora, a cada retomada ou fim de item, esta sessão consulta `GET /api/mesa/agente/aprovacoes` e `GET /api/mesa/agente/mensagens` para **engenheiro, designer-produto e head-produto**, e responde ou executa.
+
+## Direção B (Bilhete da família) no app — publicada (03/12/2026)
+
+- Escolha do CEO na Sala (#2, "direção b"). Cada viagem em "Suas viagens" é um bilhete:
+  - em cima, **a cidade em destaque e o código como detalhe** ("Salvador", e embaixo "SSA · Luís Eduardo Magalhães"), seguindo "cidade, não código";
+  - o mês ou os dias, "só ida", e quem vai ("2 adultos e 1 criança");
+  - picote, e embaixo o preço por pessoa, o total do grupo e o carimbo. O carimbo diz "↓ X% desde o início" só quando caiu 5% ou mais de verdade; senão, "Vigiando" ou "Pausada";
+  - abaixo do picote, tudo o que já existia: consulta, conferência, os dois preços, histórico, onde comprar, pausar e apagar, convidar.
+- A tela inicial abre com a saudação e um resumo real ("O Raero está acompanhando 2 viagens para você. Uma caiu 5% ou mais…"), e traz "Por que acompanhar com o Raero" (procurando sozinho x com o Raero).
+- A régua da direção C não entrou (não foi pedida pelo CEO).
+- **Verificação:** 172 testes; e2e completo; axe-core sem violações no claro e no escuro (o e2e salva capturas com `E2E_FOTOS` e roda o axe com `E2E_AXE`).

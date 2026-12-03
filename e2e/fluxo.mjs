@@ -1,5 +1,6 @@
 // O fluxo de uma família, de ponta a ponta, em tela de celular: lista → convite → conta → viagem → preço →
 // link de compra → notificação. Pessoas e preços SINTÉTICOS. Falha com mensagem clara em português.
+import { readFileSync } from 'node:fs';
 import { chromium, devices } from 'playwright';
 
 const EMAIL = 'familia.e2e@exemplo.com';
@@ -104,6 +105,23 @@ export async function fluxo({ base, mock }) {
       return t && /1\.234/.test(t) ? t : null;
     }, 'o preço da fonte não apareceu no cartão sem recarregar a página', 45_000);
     confere(true, `preço mostrado é o da fonte: ${preco.trim()} por pessoa`);
+    if (process.env.E2E_FOTOS) {
+      // capturas para revisão visual (dados sintéticos do teste)
+      await pa.screenshot({ path: `${process.env.E2E_FOTOS}/conta-claro.png`, fullPage: true });
+      await pa.evaluate(() => { document.documentElement.dataset.tema = 'escuro'; });
+      await pa.screenshot({ path: `${process.env.E2E_FOTOS}/conta-escuro.png`, fullPage: true });
+      await pa.evaluate(() => { delete document.documentElement.dataset.tema; });
+      if (process.env.E2E_AXE) {
+        // acessibilidade (axe-core) na tela das viagens, nos dois temas
+        for (const tema of ['claro', 'escuro']) {
+          await pa.evaluate((t) => { if (t === 'escuro') document.documentElement.dataset.tema = 'escuro'; else delete document.documentElement.dataset.tema; }, tema);
+          await pa.evaluate(readFileSync(process.env.E2E_AXE, 'utf8'));
+          const r = await pa.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'best-practice'] })).violations.map((v) => `${v.id}: ${v.nodes.length}`));
+          console.log(`  axe (${tema}):`, r.length ? r.join(' | ') : 'sem violações');
+        }
+        await pa.evaluate(() => { delete document.documentElement.dataset.tema; });
+      }
+    }
     confere(await pa.evaluate((n) => performance.getEntriesByType('navigation').length === n && !!document.querySelector('#atualizado')?.textContent, carregamentos), 'apareceu sozinho, sem F5 ("Atualizado às …")');
 
     // 6. Link de compra: rota, data, bilhete daquele preço e SubID

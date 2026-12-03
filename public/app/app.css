@@ -223,3 +223,35 @@ input[type="text"]#v-max { font-variant-numeric: tabular-nums; font-size: 19px; 
 .conferido p { margin: 0 0 4px; }
 .dois-precos { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 15px; }
 .aviso-preco { color: var(--warn); }
+
+/* ---------- Direção B: o bilhete da família (escolhida pelo CEO em 03/12/2026) ---------- */
+.resumo-viagens { margin: 4px 0 0; color: var(--muted); font-size: 16px; }
+.bilhete { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; display: grid; grid-template-columns: minmax(0, 1fr); }
+.bilhete-cima { padding: 20px 20px 16px; display: grid; gap: 12px; }
+.bilhete .rota { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 8px; margin: 0; font-size: inherit; }
+.bilhete .ponta { display: grid; gap: 2px; min-width: 0; }
+.bilhete .ponta.fim { text-align: right; }
+.bilhete .cidade { font-size: 24px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+.bilhete .cod { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: .02em; }
+.bilhete .aviao { color: var(--accent); font-size: 20px; line-height: 1.6; }
+.bilhete-info { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin: 0; font-size: 15px; color: var(--muted); }
+.bilhete-info span:first-letter { text-transform: uppercase; }
+.picote { position: relative; height: 0; border-top: 2px dashed var(--line); margin: 0 20px; }
+.picote::before, .picote::after { content: ''; position: absolute; top: -12px; width: 22px; height: 22px; border-radius: 50%; background: var(--bg); border: 1px solid var(--line); }
+.picote::before { left: -32px; clip-path: inset(0 0 0 50%); }
+.picote::after { right: -32px; clip-path: inset(0 50% 0 0); }
+.bilhete-baixo { padding: 16px 20px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
+.bilhete-baixo .preco { margin: 0; }
+.bilhete-baixo .preco.sem span { font-size: 19px; font-weight: 700; color: var(--muted); }
+.bilhete-baixo .total { margin: 0; grid-column: 1; }
+.carimbo { grid-column: 2; grid-row: 1 / span 2; justify-self: end; border: 2px solid var(--ok); color: var(--ok); background: var(--ok-bg); border-radius: 12px; padding: 6px 10px; font-weight: 800; font-size: 13px; line-height: 1.25; text-align: center; transform: rotate(-4deg); }
+.carimbo.cinza { border-color: var(--field); color: var(--muted); background: var(--panel-2); transform: none; font-weight: 700; }
+.bilhete-resto { border-top: 1px solid var(--line); padding: 16px 20px 20px; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@media (prefers-reduced-motion: no-preference) { .carimbo { transition: transform .2s ease; } }
+.porque { display: grid; gap: 10px; margin-top: 8px; }
+.porque h2 { font-size: 19px; margin: 0; }
+.porque .par { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.porque .par > div { border-radius: 16px; padding: 12px 14px; font-size: 15px; }
+.porque .eles { background: var(--panel-2); color: var(--muted); }
+.porque .nos { background: var(--ok-bg); color: var(--ok); font-weight: 600; }
+.porque b { display: block; font-size: 13px; margin-bottom: 4px; color: var(--text); }

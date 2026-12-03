@@ -383,6 +383,28 @@ let avisoTopo = '';
 
 // ---------- conta ----------
 
+function saudacao() {
+  const h = new Date().getHours();
+  return h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+}
+
+/** Resumo de verdade, a partir das viagens (sem inventar número). */
+function resumoDasViagens(viagens) {
+  const ativas = viagens.filter((v) => v.situacao === 'ativa');
+  if (!ativas.length) return viagens.length ? 'Suas viagens estão pausadas.' : 'Diga para onde vai, e o Raero fica de olho no preço.';
+  const caiu = ativas.filter((v) => v.melhor && v.inicioPorPessoa && v.melhor.porPessoa <= v.inicioPorPessoa * 0.95).length;
+  const base = `O Raero está acompanhando ${plural(ativas.length, 'viagem', 'viagens')} para você.`;
+  return caiu ? `${base} ${caiu === 1 ? 'Uma caiu' : `${caiu} caíram`} 5% ou mais desde que você começou.` : base;
+}
+
+const PORQUE = `
+  <section class="porque" aria-labelledby="t-porque">
+    <h2 id="t-porque">Por que acompanhar com o Raero</h2>
+    <div class="par"><div class="eles"><b>Procurando sozinho</b>Abrir o site todo dia e ver o preço de 1 adulto.</div><div class="nos"><b>Com o Raero</b>Ele consulta de hora em hora e avisa quando cai, já com o total de quem vai.</div></div>
+    <div class="par"><div class="eles"><b>Procurando sozinho</b>Sem saber se o preço de hoje é bom.</div><div class="nos"><b>Com o Raero</b>O histórico de cada viagem mostra como o preço andou.</div></div>
+    <div class="par"><div class="eles"><b>Procurando sozinho</b>Site em inglês, cobrando em dólar.</div><div class="nos"><b>Com o Raero</b>O site da companhia brasileira em reais, quando dá; o mais barato sempre à mostra.</div></div>
+  </section>`;
+
 async function telaConta() {
   document.title = 'Raero — suas viagens';
   let eu;
@@ -398,7 +420,7 @@ async function telaConta() {
   main.innerHTML = `
     <div class="ola">
       <span class="avatar" aria-hidden="true">${esc(iniciais(eu.email))}</span>
-      <div><h1>Suas viagens</h1><p class="small muted">${esc(eu.email)}</p></div>
+      <div><h1>${saudacao()}</h1><p class="resumo-viagens" id="resumo-viagens">${esc(eu.email)}</p></div>
     </div>
     ${avisoTopo ? `<p class="feito" role="status" id="aviso-topo">${avisoTopo}</p>` : ''}
     <section aria-labelledby="t-viagens" class="secao-viagens" aria-busy="true" id="sec-viagens">
@@ -612,8 +634,6 @@ function cartaoViagem(v) {
     const voo = [b.companhia, b.horario ? `saída ${b.horario}` : null, b.paradas === 0 ? 'direto' : b.paradas ? plural(b.paradas, 'parada', 'paradas') : null].filter(Boolean).join(', ');
     const queda = v.inicioPorPessoa && b.porPessoa < v.inicioPorPessoa ? Math.round((1 - b.porPessoa / v.inicioPorPessoa) * 100) : 0;
     preco = `
-      <p class="preco"><strong>${brl(b.porPessoa)}</strong> <span>por pessoa, ${diaMes(b.data)}</span></p>
-      ${v.pessoasPagantes > 1 ? `<p class="total">${brl(b.totalEstimado)} para ${v.pessoasPagantes} pessoas <span class="muted">(estimativa)</span></p>` : ''}
       ${queda >= 1 ? `<p class="caiu"><span aria-hidden="true">↓</span> Caiu ${queda}% desde que você começou a acompanhar</p>` : ''}
       ${voo ? `<p class="small muted">${esc(voo)}</p>` : ''}
       <p class="small muted">Visto ${b.vistoEm ? `em ${fmtDataHora(b.vistoEm)} ` : ''}na fonte: ${esc(v.fonte)}. Pode mudar: confira no site antes de pagar.</p>
@@ -622,29 +642,54 @@ function cartaoViagem(v) {
       ${blocoConferencia(v, b)}
       ${botoesCompra(v, b)}`;
   }
+  // Direção B (escolhida pelo CEO em 03/12/2026): a viagem é um bilhete. Cidade em destaque, código como detalhe.
+  const cidade = (p) => esc(p.cidade ?? p.nome);
+  const detalhe = (p) => `${esc(p.code)}${p.nome && p.nome !== p.cidade ? ` · ${esc(String(p.nome).replace(/^.*\((.*)\)$/, '$1'))}` : ''}`;
+  const quandoVai = v.diaDe || v.diaAte ? resumoViagem(v).split(' · ').slice(0, 2).join(', ') : nomeMes(v.mes);
+  const b = v.melhor;
+  const queda = b && v.inicioPorPessoa && b.porPessoa < v.inicioPorPessoa ? Math.round((1 - b.porPessoa / v.inicioPorPessoa) * 100) : 0;
+  const carimbo = v.situacao === 'pausada'
+    ? '<span class="carimbo cinza">Pausada</span>'
+    : queda >= 5
+      ? `<span class="carimbo"><span aria-hidden="true">↓</span> ${queda}%<br>desde o início</span>`
+      : '<span class="carimbo cinza">Vigiando</span>';
   return `
-    <article class="bloco viagem" id="viagem-${v.id}" aria-labelledby="tv-${v.id}">
-      <header class="viagem-topo">
-        <h3 id="tv-${v.id}"><span>${esc(v.origem.cidade ?? v.origem.nome)}</span> <span class="seta" aria-label="para">→</span> <span>${esc(v.destino.cidade ?? v.destino.nome)}</span></h3>
-        ${v.situacao === 'pausada' ? '<span class="selo pausada">pausada</span>' : ''}
-      </header>
-      <p class="small muted">${esc(resumoViagem(v))}</p>
-      ${v.situacao === 'ativa' ? `<p class="consulta"><span class="pulso" aria-hidden="true"></span><span>${v.ultimaConsulta ? `Última consulta ${quando(v.ultimaConsulta)}${v.melhor ? `: menor preço visto ${brl(v.melhor.porPessoa)} por pessoa` : ''}.` : 'Ainda não consultada.'} <span data-proxima="${v.proximaConsulta}" class="proxima"></span></span></p>` : ''}
-      ${preco}
-      <div class="acoes acoes-viagem">
-        <button class="btn" data-acao="${v.situacao === 'ativa' ? 'pausar' : 'retomar'}" data-id="${v.id}">${v.situacao === 'ativa' ? 'Pausar' : 'Retomar'}</button>
-        <button class="btn" data-acao="apagar" data-id="${v.id}">Apagar</button>
+    <article class="bilhete viagem" id="viagem-${v.id}" aria-labelledby="tv-${v.id}">
+      <div class="bilhete-cima">
+        <h3 class="rota" id="tv-${v.id}">
+          <span class="ponta"><span class="cidade">${cidade(v.origem)}</span><span class="cod">${detalhe(v.origem)}</span></span>
+          <span class="aviao" aria-label="para">✈</span>
+          <span class="ponta fim"><span class="cidade">${cidade(v.destino)}</span><span class="cod">${detalhe(v.destino)}</span></span>
+        </h3>
+        <p class="bilhete-info"><span>${esc(quandoVai)}, só ida</span><span>${esc(grupoTexto(v))}</span></p>
       </div>
-      ${v.situacao === 'ativa' && v.convites.enviados < v.convites.limite ? `
-      <form class="convidar" data-convidar="${v.id}" novalidate>
-        <label class="campo" for="conv-${v.id}">Quem mais vai nessa viagem? Convide para acompanhar o preço junto</label>
-        <div class="linha-convite">
-          <input type="email" id="conv-${v.id}" name="email" autocomplete="off" inputmode="email" spellcheck="false" placeholder="e-mail da pessoa…">
-          <button class="btn" type="submit">Convidar</button>
+      <div class="picote" aria-hidden="true"></div>
+      <div class="bilhete-baixo">
+        ${b
+          ? `<p class="preco"><strong>${brl(b.porPessoa)}</strong> <span>por pessoa, ${diaMes(b.data)}</span></p>
+             ${v.pessoasPagantes > 1 ? `<p class="total">${brl(b.totalEstimado)} para os ${v.pessoasPagantes} <span class="muted">(estimativa)</span></p>` : ''}`
+          : `<p class="preco sem"><span>${v.situacao === 'ativa' ? 'Ainda sem preço' : 'Sem consulta enquanto pausada'}</span></p>`}
+        ${carimbo}
+      </div>
+      <div class="bilhete-resto">
+        ${v.situacao === 'ativa' ? `<p class="consulta"><span class="pulso" aria-hidden="true"></span><span>${v.ultimaConsulta ? `Última consulta ${quando(v.ultimaConsulta)}${b ? `: menor preço visto ${brl(b.porPessoa)} por pessoa` : ''}.` : 'Ainda não consultada.'} <span data-proxima="${v.proximaConsulta}" class="proxima"></span></span></p>` : ''}
+        ${preco}
+        ${v.diaDe || v.diaAte || v.soDireto || v.maxPorPessoa ? `<p class="small muted">${esc(resumoViagem(v))}</p>` : ''}
+        <div class="acoes acoes-viagem">
+          <button class="btn" data-acao="${v.situacao === 'ativa' ? 'pausar' : 'retomar'}" data-id="${v.id}">${v.situacao === 'ativa' ? 'Pausar' : 'Retomar'}</button>
+          <button class="btn" data-acao="apagar" data-id="${v.id}">Apagar</button>
         </div>
-        <p class="small muted">A pessoa recebe um e-mail com o seu endereço e um link para acompanhar esta viagem.${v.convites.enviados ? ` Você já convidou ${plural(v.convites.enviados, 'pessoa', 'pessoas')}; ${plural(v.convites.aceitos, 'aceitou', 'aceitaram')}.` : ''}</p>
-        <p class="erro" role="alert"></p>
-      </form>` : ''}
+        ${v.situacao === 'ativa' && v.convites.enviados < v.convites.limite ? `
+        <form class="convidar" data-convidar="${v.id}" novalidate>
+          <label class="campo" for="conv-${v.id}">Quem mais vai nessa viagem? Convide para acompanhar o preço junto</label>
+          <div class="linha-convite">
+            <input type="email" id="conv-${v.id}" name="email" autocomplete="off" inputmode="email" spellcheck="false" placeholder="e-mail da pessoa…">
+            <button class="btn" type="submit">Convidar</button>
+          </div>
+          <p class="small muted">A pessoa recebe um e-mail com o seu endereço e um link para acompanhar esta viagem.${v.convites.enviados ? ` Você já convidou ${plural(v.convites.enviados, 'pessoa', 'pessoas')}; ${plural(v.convites.aceitos, 'aceitou', 'aceitaram')}.` : ''}</p>
+          <p class="erro" role="alert"></p>
+        </form>` : ''}
+      </div>
     </article>`;
 }
 
@@ -725,12 +770,14 @@ async function carregarViagens(silencioso = false) {
   );
   dadosViagens = d;
   sec.removeAttribute('aria-busy');
+  const resumo = $('#resumo-viagens');
+  if (resumo) resumo.textContent = resumoDasViagens(d.viagens);
   const ativas = d.viagens.filter((v) => v.situacao === 'ativa').length;
   const botaoNova = ativas < d.limite
     ? `<a class="btn ${d.viagens.length ? 'secundario' : 'primario'} largo nova" href="/nova-viagem" data-nav>+ Acompanhar uma viagem</a>`
     : `<p class="small muted">No teste, cada pessoa acompanha até ${d.limite} viagens ao mesmo tempo. Pause ou apague uma para incluir outra.</p>`;
   alvo.innerHTML = d.viagens.length
-    ? `${d.viagens.map(cartaoViagem).join('')}${botaoNova}`
+    ? `${d.viagens.map(cartaoViagem).join('')}${botaoNova}${PORQUE}`
     : `<div class="estado-vazio">
         <img src="/brand/raero-symbol.svg" alt="" width="64" height="64">
         <h3>Diga para onde vai, e o Raero fica de olho.</h3>
