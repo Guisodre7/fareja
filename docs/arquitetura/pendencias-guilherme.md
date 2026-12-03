@@ -28,14 +28,14 @@ O que só o dono pode fazer (o token desta sessão não tem DNS, Zero Trust, con
 - [ ] **Staging (opcional):** cadastrar os secrets do staging, diferentes dos de produção: `npx wrangler secret put ADMIN_PASSWORD --env staging` e `npx wrangler secret put SESSION_SECRET --env staging`. Publicar pelo GitHub → Actions → "Publicar staging". O endereço fica em `radar-aereo-staging.<subdomínio>.workers.dev`. Não cadastre lá os tokens das fontes nem a chave da Brevo, a não ser para testar algo específico.
 
 ## Para a Sala de Gestão (API dos agentes)
-- [ ] **Token dos agentes (1 minuto, você mesmo; não use o Chrome para isto).** Não fica em pasta nem em arquivo: vai direto para a Cloudflare e para o formulário seguro do Claude.
+- [x] (feito em 02/12/2026) **Token dos agentes (1 minuto, você mesmo; não use o Chrome para isto).** Não fica em pasta nem em arquivo: vai direto para a Cloudflare e para o formulário seguro do Claude.
   1. No Terminal do Mac, entre na pasta do projeto Raero (a mesma de onde você já rodou `npx wrangler deploy`) e rode:
      `openssl rand -base64 48 | tr -d '\n' | pbcopy`
      Isso gera uma senha longa e copia para a área de transferência, sem mostrar na tela.
   2. Na mesma pasta: `npx wrangler secret put AGENT_API_TOKEN` → quando pedir o valor, Cmd+V → Enter.
   3. Quando aparecer o formulário seguro do Claude pedindo a credencial de `agentes.raero.com.br` (tipo Bearer), Cmd+V de novo → Salvar.
   4. Copie qualquer outra coisa para limpar a área de transferência.
-- [ ] **O resto das pendências da Cloudflare pelo Claude in Chrome:** roteiro pronto em `docs/prompt-claude-chrome-pendencias.md` (R2 e backup, permissões do token do GitHub, Access do admin e do /viagens). Cole o resumo final na sessão de arquitetura.
+- [x] (feito em 02/12/2026) **O resto das pendências da Cloudflare pelo Claude in Chrome:** roteiro pronto em `docs/prompt-claude-chrome-pendencias.md` (R2 e backup, permissões do token do GitHub, Access do admin e do /viagens). Cole o resumo final na sessão de arquitetura.
 - [x] **Zero Trust:** nada a fazer (conferido: só admin e app/viagens têm Access), **desde que** não exista aplicação do Access cobrindo `*.raero.com.br` inteiro. Se existir, crie uma aplicação para `agentes.raero.com.br` com política **Bypass** (o próprio Worker confere o token).
 
 ## Rotina
