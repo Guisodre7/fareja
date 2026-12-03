@@ -311,3 +311,10 @@ Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entr
 - A tela inicial abre com a saudação e um resumo real ("O Raero está acompanhando 2 viagens para você. Uma caiu 5% ou mais…"), e traz "Por que acompanhar com o Raero" (procurando sozinho x com o Raero).
 - A régua da direção C não entrou (não foi pedida pelo CEO).
 - **Verificação:** 172 testes; e2e completo; axe-core sem violações no claro e no escuro (o e2e salva capturas com `E2E_FOTOS` e roda o axe com `E2E_AXE`).
+
+## Criação de viagem em etapas (Direção B) — publicada (03/12/2026)
+
+- "Acompanhar uma viagem" virou 4 etapas, uma por vez: **Para onde → Quando → Quem vai → Preferências**, com "Etapa N de 4" anunciado aos leitores de tela, Voltar e Continuar, e o foco no título de cada etapa.
+- No topo, um **bilhete de prévia** se monta a cada escolha (cidade em destaque e código como detalhe, mês e grupo).
+- "Continuar" confere só a etapa atual; Enter avança. No envio final, se houver erro numa etapa anterior, a tela volta para ela. A API e os campos não mudaram.
+- **Verificação:** e2e percorre as 4 etapas e confere a prévia; axe-core sem violações no claro e no escuro.

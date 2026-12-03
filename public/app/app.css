@@ -255,3 +255,13 @@ input[type="text"]#v-max { font-variant-numeric: tabular-nums; font-size: 19px; 
 .porque .eles { background: var(--panel-2); color: var(--muted); }
 .porque .nos { background: var(--ok-bg); color: var(--ok); font-weight: 600; }
 .porque b { display: block; font-size: 13px; margin-bottom: 4px; color: var(--text); }
+
+/* criação de viagem em etapas (Direção B) */
+.bilhete.previa { margin-bottom: 4px; }
+.bilhete.previa .cidade { font-size: 22px; }
+.etapa-contagem { margin: 0; font-weight: 700; color: var(--accent); }
+fieldset.etapa:focus { outline: none; }
+fieldset.etapa:focus-visible legend { text-decoration: underline; }
+.etapas-nav { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
+.etapas-nav > [hidden] { display: none; }
+.etapas-nav > .btn:only-child, .etapas-nav > #etapa-voltar[hidden] ~ .btn { grid-column: 1 / -1; }

@@ -869,7 +869,7 @@ function ligarCidade(id, cidades) {
     busca.removeAttribute('aria-invalid');
     $(`#${id}-erro`).textContent = '';
     fechar();
-    valor.dispatchEvent(new Event('change'));
+    valor.dispatchEvent(new Event('change', { bubbles: true }));
   };
   const marcar = (i) => {
     ativo = i;
@@ -970,15 +970,22 @@ async function telaNovaViagem() {
   main.innerHTML = `
     <p><a href="/conta" data-nav class="voltar">← Suas viagens</a></p>
     <h1>Acompanhar uma viagem</h1>
+    <article class="bilhete previa" aria-hidden="true">
+      <div class="bilhete-cima">
+        <div class="rota"><span class="ponta"><span class="cidade" id="pv-de">De onde?</span><span class="cod" id="pv-de-cod">&nbsp;</span></span><span class="aviao">✈</span><span class="ponta fim"><span class="cidade" id="pv-para">Para onde?</span><span class="cod" id="pv-para-cod">&nbsp;</span></span></div>
+        <p class="bilhete-info"><span id="pv-quando">Quando?</span><span id="pv-quem">1 adulto</span></p>
+      </div>
+    </article>
+    <p class="etapa-contagem" id="etapa-contagem" aria-live="polite"></p>
     <form id="f-viagem" class="form-viagem" novalidate>
-      <fieldset class="bloco">
-        <legend>Rota</legend>
+      <fieldset class="bloco etapa" data-etapa="1" data-nome="Para onde" tabindex="-1">
+        <legend>Para onde você vai</legend>
         ${campoCidade('v-origem', 'De onde você sai', d.cidades)}
         <button type="button" class="trocar" id="trocar" aria-label="Trocar origem e destino">⇅ Trocar</button>
         ${campoCidade('v-destino', 'Para onde vai', d.cidades)}
         <p class="aviso small" id="aviso-intl" hidden>Viagem internacional: o preço também vem das buscas recentes na Aviasales, em reais. Em rotas menos procuradas o primeiro preço pode demorar, e taxas, bagagem e documentos se confirmam no site de compra.</p>
       </fieldset>
-      <fieldset class="bloco">
+      <fieldset class="bloco etapa" data-etapa="2" data-nome="Quando" tabindex="-1" hidden>
         <legend>Quando é a ida</legend>
         <div class="meses" role="radiogroup" aria-label="Mês da ida">
           ${d.meses.map((m, i) => { const c = mesCurto(m); return `<label class="mes"><input type="radio" name="mes" value="${m}"${i === 0 ? ' checked' : ''}><span><strong>${esc(c.mes)}</strong><small>${c.ano}</small></span></label>`; }).join('')}
@@ -990,14 +997,14 @@ async function telaNovaViagem() {
         </div>
         <p class="erro" id="v-dias-erro"></p>
       </fieldset>
-      <fieldset class="bloco">
+      <fieldset class="bloco etapa" data-etapa="3" data-nome="Quem vai" tabindex="-1" hidden>
         <legend>Quem vai</legend>
         ${contador('v-adultos', 'Adultos', '12 anos ou mais', 1, 9, 1)}
         ${contador('v-criancas', 'Crianças', '2 a 11 anos', 0, 8, 0)}
         ${contador('v-bebes', 'Bebês no colo', 'até 2 anos, não entram no total', 0, 4, 0)}
         <p class="erro" id="v-pax-erro"></p>
       </fieldset>
-      <fieldset class="bloco">
+      <fieldset class="bloco etapa" data-etapa="4" data-nome="Preferências" tabindex="-1" hidden>
         <legend>Preferências</legend>
         <button type="button" class="chave" role="switch" aria-checked="false" id="so-direto"><span class="trilho" aria-hidden="true"></span>Só voo direto</button>
         <label class="rotulo-campo" for="v-max">Avisar só abaixo de, por pessoa <span class="muted">(opcional)</span></label>
@@ -1005,10 +1012,14 @@ async function telaNovaViagem() {
         <p class="small muted" id="v-max-ajuda">Sem valor, o Raero avisa sempre que o preço cair 5% ou mais.</p>
         <p class="erro" id="v-max-erro"></p>
       </fieldset>
-      <p class="small muted">O Raero consulta o preço de 1 adulto, só ida, em cache da Aviasales, mais ou menos de hora em hora. O total do grupo é uma estimativa.</p>
+      <p class="small muted" id="nota-consulta" hidden>O Raero consulta o preço de 1 adulto, só ida, em cache da Aviasales, mais ou menos de hora em hora. O total do grupo é uma estimativa.</p>
       <div class="rodape-acao">
         <p class="erro" id="erro-viagem" role="alert"></p>
-        <button class="btn primario largo" type="submit" id="salvar-viagem"><span class="radar-btn" aria-hidden="true"></span><span class="txt">Começar a acompanhar</span></button>
+        <div class="etapas-nav">
+          <button class="btn" type="button" id="etapa-voltar" hidden>Voltar</button>
+          <button class="btn primario largo" type="button" id="etapa-avancar">Continuar</button>
+          <button class="btn primario largo" type="submit" id="salvar-viagem" hidden><span class="radar-btn" aria-hidden="true"></span><span class="txt">Começar a acompanhar</span></button>
+        </div>
       </div>
     </form>`;
   main.querySelectorAll('[data-nav]').forEach((a) => a.addEventListener('click', (ev) => (ev.preventDefault(), ir(a.getAttribute('href')))));
@@ -1072,8 +1083,70 @@ async function telaNovaViagem() {
     if (foco) { foco.setAttribute('aria-invalid', 'true'); }
     return foco;
   };
+  // ---- etapas guiadas (Direção B): uma por vez, o bilhete de prévia se monta em cima ----
+  let etapa = 1;
+  const TOTAL = 4;
+  const fieldsets = [...main.querySelectorAll('fieldset.etapa')];
+  const lugar = (code) => d.cidades.find((c) => c.code === code);
+  const atualizarPrevia = () => {
+    const o = lugar($('#v-origem').value);
+    const de = lugar($('#v-destino').value);
+    $('#pv-de').textContent = o ? o.cidade : 'De onde?';
+    $('#pv-de-cod').textContent = o ? o.code : '\u00a0';
+    $('#pv-para').textContent = de ? de.cidade : 'Para onde?';
+    $('#pv-para-cod').textContent = de ? de.code : '\u00a0';
+    const m = mesEscolhido();
+    const soDias = $('#so-dias').getAttribute('aria-checked') === 'true';
+    const dd = (v) => (v ? `${Number(v.slice(8, 10))}` : '');
+    const dias = soDias && ($('#v-de').value || $('#v-ate').value) ? `dias ${[dd($('#v-de').value), dd($('#v-ate').value)].filter(Boolean).join(' a ')} de ` : '';
+    $('#pv-quando').textContent = etapa >= 2 ? `${dias}${nomeMes(m)}, só ida` : 'Quando?';
+    $('#pv-quem').textContent = grupoTexto({ adultos: Number($('#v-adultos').value), criancas: Number($('#v-criancas').value), bebes: Number($('#v-bebes').value) });
+  };
+  const mostrarEtapa = (n, focar = true) => {
+    etapa = n;
+    fieldsets.forEach((f) => (f.hidden = Number(f.dataset.etapa) !== n));
+    $('#etapa-voltar').hidden = n === 1;
+    $('#etapa-avancar').hidden = n === TOTAL;
+    $('#salvar-viagem').hidden = n !== TOTAL;
+    $('#nota-consulta').hidden = n !== TOTAL;
+    $('#etapa-contagem').textContent = `Etapa ${n} de ${TOTAL}: ${fieldsets[n - 1].dataset.nome}`;
+    atualizarPrevia();
+    if (focar) fieldsets[n - 1].focus();
+  };
+  const validarEtapa = (n) => {
+    main.querySelectorAll('.erro').forEach((e) => (e.textContent = ''));
+    main.querySelectorAll('[aria-invalid]').forEach((e) => e.removeAttribute('aria-invalid'));
+    const focos = [];
+    if (n === 1) {
+      const o = $('#v-origem').value;
+      const de = $('#v-destino').value;
+      if (!o) focos.push(erroCampo('v-origem', 'Escolha de onde você sai na lista de sugestões.', $('#v-origem-busca')));
+      if (!de) focos.push(erroCampo('v-destino', 'Escolha para onde você vai na lista de sugestões.', $('#v-destino-busca')));
+      if (o && de && o === de) focos.push(erroCampo('v-destino', 'A origem e o destino precisam ser diferentes.', $('#v-destino-busca')));
+    }
+    if (n === 2 && $('#so-dias').getAttribute('aria-checked') === 'true') {
+      const a = $('#v-de').value;
+      const b = $('#v-ate').value;
+      if (a && b && a > b) focos.push(erroCampo('v-dias', 'A primeira data precisa vir antes da segunda.', $('#v-de')));
+      if (!a && !b) focos.push(erroCampo('v-dias', 'Escolha pelo menos uma data, ou desligue "Só alguns dias".', $('#v-de')));
+    }
+    if (n === 3 && Number($('#v-bebes').value) > Number($('#v-adultos').value)) focos.push(erroCampo('v-pax', 'Cada bebê no colo precisa de um adulto.', $('#v-bebes')));
+    if (focos.length) focos[0]?.focus();
+    return focos.length === 0;
+  };
+  $('#etapa-avancar').addEventListener('click', () => { if (validarEtapa(etapa)) mostrarEtapa(Math.min(TOTAL, etapa + 1)); });
+  $('#etapa-voltar').addEventListener('click', () => mostrarEtapa(Math.max(1, etapa - 1)));
+  $('#f-viagem').addEventListener('change', atualizarPrevia);
+  $('#f-viagem').addEventListener('click', () => setTimeout(atualizarPrevia, 0));
+  mostrarEtapa(1, false);
+
   $('#f-viagem').addEventListener('submit', async (ev) => {
     ev.preventDefault();
+    // Enter numa etapa intermediária avança em vez de enviar
+    if (etapa < TOTAL) {
+      if (validarEtapa(etapa)) mostrarEtapa(etapa + 1);
+      return;
+    }
     main.querySelectorAll('.erro').forEach((e) => (e.textContent = ''));
     main.querySelectorAll('[aria-invalid]').forEach((e) => e.removeAttribute('aria-invalid'));
     const o = $('#v-origem').value;
@@ -1093,6 +1166,8 @@ async function telaNovaViagem() {
     if (bebes > adultos) focos.push(erroCampo('v-pax', 'Cada bebê no colo precisa de um adulto.', $('#v-bebes')));
     if (max !== null && (max < 50 || max > 20000)) focos.push(erroCampo('v-max', 'Use um valor entre R$ 50,00 e R$ 20.000,00 por pessoa.', $('#v-max')));
     if (focos.length) {
+      const fs = focos[0]?.closest('fieldset.etapa');
+      if (fs) mostrarEtapa(Number(fs.dataset.etapa), false);
       $('#erro-viagem').textContent = 'Confira os campos marcados.';
       focos[0]?.focus();
       return;
