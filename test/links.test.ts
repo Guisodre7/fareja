@@ -67,7 +67,7 @@ describe('link de compra da Aviasales', () => {
 
 describe('link oficial de parceiro (Travelpayouts, ADR 0017)', () => {
   const env = { TRAVELPAYOUTS_TOKEN: 'token-de-teste', TRAVELPAYOUTS_MARKER: '12345', TRAVELPAYOUTS_TRS: '999' };
-  const destino = 'https://www.aviasales.com/search/SSA0912SAO21?t=G3_sintetico&currency=brl&locale=pt';
+  const destino = 'https://www.aviasales.com/search/SSA0912SAO21?t=G3_sintetico&currency=brl';
 
   it('pede o link à API com trs, marker e sub_id, sem marker no destino, e usa o tp.media devolvido', async () => {
     let pedido: any = null;
@@ -100,10 +100,10 @@ describe('link oficial de parceiro (Travelpayouts, ADR 0017)', () => {
     expect((await officialPartnerLink(env, naoChama, 'https://www.google.com/travel/flights?q=x', 'o1')).url).toBe('https://www.google.com/travel/flights?q=x');
   });
 
-  it('pede reais e português na Aviasales sem apagar o que já existe', () => {
+  it('pede reais na Aviasales sem apagar o que já existe (português não existe lá)', () => {
     const u = new URL(emReais('https://www.aviasales.com/search/SSA0912SAO1?t=x'));
     expect(u.searchParams.get('currency')).toBe('brl');
-    expect(u.searchParams.get('locale')).toBe('pt');
+    expect(u.searchParams.has('locale')).toBe(false);
     expect(u.searchParams.get('t')).toBe('x');
     expect(emReais('https://www.google.com/x')).toBe('https://www.google.com/x');
   });

@@ -120,13 +120,12 @@ export function withSubId(url: string, marker: string | undefined, subId: string
   return u.toString();
 }
 
-/** Idioma e moeda para o público brasileiro (a Aviasales mantém estes parâmetros; se a página os honra, o teste manual confirma). */
+/** Moeda em reais na Aviasales (o servidor dela reconhece currency=brl; português não existe lá: só inglês e russo). */
 export function emReais(url: string): string {
   try {
     const u = new URL(url);
     if (!/(^|\.)aviasales\.com$/.test(u.hostname)) return url;
     if (!u.searchParams.has('currency')) u.searchParams.set('currency', 'brl');
-    if (!u.searchParams.has('locale')) u.searchParams.set('locale', 'pt');
     return u.toString();
   } catch {
     return url;

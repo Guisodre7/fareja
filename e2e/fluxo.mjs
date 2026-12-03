@@ -120,7 +120,7 @@ export async function fluxo({ base, mock }) {
     confere(/^t\d+$/.test(oficial.searchParams.get('sub_id') ?? '') && oficial.searchParams.get('marker') === '12345' && oficial.searchParams.get('trs') === '608860', `com marker, projeto e sub_id da viagem (${oficial.searchParams.get('sub_id')})`);
     const u = new URL(oficial.searchParams.get('u'));
     confere(u.hostname === 'www.aviasales.com', 'abre a Aviasales');
-    confere(u.searchParams.get('currency') === 'brl' && u.searchParams.get('locale') === 'pt', 'pede reais e português');
+    confere(u.searchParams.get('currency') === 'brl', 'pede reais');
     confere(/^\/search\/SSA15\d{2}LIS\d{1,3}$/.test(u.pathname), `na rota e na data da viagem (${u.pathname})`);
     confere(u.searchParams.get('t') === 'SINTETICO_E2E', `com o bilhete daquele preço (${u.search})`);
     confere(!u.searchParams.has('marker'), 'o destino vai sem marker (o rastreador acrescenta o marker com o identificador do clique)');

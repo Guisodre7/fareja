@@ -25,3 +25,10 @@ O botão "Ver no site de compra" levava direto à Aviasales com `marker=ID.SubID
 
 - Os cliques aparecem nas estatísticas da Travelpayouts por `sub_id` (viagem ou oferta), não mais só pelo sufixo do marker.
 - Um pedido a mais por clique (~0,1 s). Se a API cair, o clique continua funcionando pelo formato antigo.
+
+## Atualização (03/12/2026, teste do CEO e leitura da página)
+
+- O CEO abriu o link: a Aviasales veio **em inglês e em dólar**.
+- **Idioma:** a página da aviasales.com só oferece **inglês e russo** (a lista de idiomas do próprio HTML tem só `en` e `ru`). Não existe português, nem por parâmetro. Deixamos de mandar `locale=pt`.
+- **Moeda:** sem parâmetro, o estado da página carrega `usd`; com `?currency=brl`, carrega `brl` (lido no HTML servido). O `currency=brl` continua. Se ainda aparecer dólar, o provável é a preferência salva no navegador (Aviasales → Currency) vencer o link. Novo teste em pendências.
+- Consequência: para a família brasileira, a Aviasales sempre vai estar em inglês. É mais um motivo para o pedido "vendedores na ordem certa" (ADR 0018): o botão principal leva ao site da companhia brasileira, em português e em reais, quando o voo for dela.
