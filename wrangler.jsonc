@@ -33,7 +33,13 @@
   // O intervalo REAL de cada fonte é decidido pelo agendador (cache, cotas e intervalo mínimo).
   "triggers": { "crons": ["*/5 * * * *"] },
   "observability": { "enabled": true },
-  "vars": {},
+  // Cloudflare Access (não são segredos): domínio da equipe e "Application Audience (AUD) Tag" de cada aplicação.
+  // Com eles o Worker confere o token do Access no admin e em app.raero.com.br/viagens.
+  "vars": {
+    "ACCESS_TEAM_DOMAIN": "frosty-lake-f5a2.cloudflareaccess.com",
+    "ACCESS_AUD_ADMIN": "3d3ac0f61aecef7508aa8ff19f0133d4595ea0651ee6d834c290abef436e14c4",
+    "ACCESS_AUD_APP": "2ac2ca3865cc5d538333a3efcc235e9ae96f7a769d575c4b6d5082125b6dd720"
+  },
   // Staging (docs/arquitetura/0011): Worker e banco próprios, só no workers.dev, SEM cron (não gasta cota das fontes)
   // e sem dados reais. Publicar: GitHub → Actions → "Publicar staging". Segredos próprios: `wrangler secret put X --env staging`.
   "env": {

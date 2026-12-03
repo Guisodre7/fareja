@@ -7,16 +7,16 @@ O que só o dono pode fazer (o token desta sessão não tem DNS, Zero Trust, con
 
 ## Para a etapa 1
 - [x] Autorizar o agente a publicar as etapas sozinho (30/11/2026).
-- [ ] **AUD do admin:** Zero Trust → Access → Applications → aplicação do admin.raero.com.br → copiar o "Application Audience (AUD) Tag". Também o domínio da equipe (algo como `NOME.cloudflareaccess.com`, em Settings → Custom pages ou na própria URL do login). Esses valores não são segredo: podem ir no `wrangler.jsonc` (`vars`) ou por `npx wrangler secret put ACCESS_TEAM_DOMAIN` e `npx wrangler secret put ACCESS_AUD_ADMIN`.
-- [ ] **Aplicação do Access só para `app.raero.com.br/viagens`** (no campo de caminho da aplicação, coloque `viagens`), com política "só o meu e-mail". **Não proteja o app.raero.com.br inteiro:** desde a etapa 3, entrar, convite e conta são públicos e têm login próprio. Depois, o AUD dela em `ACCESS_AUD_APP`. Sem isso, /viagens responde "acesso restrito" (fechado de propósito) e as suas viagens continuam em admin.raero.com.br/painel/.
+- [x] **AUD do admin:** (feito em 02/12/2026: valores em wrangler.jsonc → vars) Zero Trust → Access → Applications → aplicação do admin.raero.com.br → copiar o "Application Audience (AUD) Tag". Também o domínio da equipe (algo como `NOME.cloudflareaccess.com`, em Settings → Custom pages ou na própria URL do login). Esses valores não são segredo: podem ir no `wrangler.jsonc` (`vars`) ou por `npx wrangler secret put ACCESS_TEAM_DOMAIN` e `npx wrangler secret put ACCESS_AUD_ADMIN`.
+- [x] **Aplicação do Access só para `app.raero.com.br/viagens`** (feito em 02/12/2026) (no campo de caminho da aplicação, coloque `viagens`), com política "só o meu e-mail". **Não proteja o app.raero.com.br inteiro:** desde a etapa 3, entrar, convite e conta são públicos e têm login próprio. Depois, o AUD dela em `ACCESS_AUD_APP`. Sem isso, /viagens responde "acesso restrito" (fechado de propósito) e as suas viagens continuam em admin.raero.com.br/painel/.
 - [x] **Rota app.raero.com.br** (no ar desde 30/11/2026): já está no `wrangler.jsonc`. Se o deploy pelo GitHub falhar por permissão de domínio, dar ao token do GitHub a permissão de "Workers Routes/Custom Domains" (e DNS da zona) ou fazer este deploy uma vez pelo Mac.
 
 ## Para a etapa 2
 - [x] **Seu e-mail de dono no admin** (cadastrado em 30/11/2026): `npx wrangler secret put ADMIN_OWNER_EMAIL` (o mesmo e-mail com que você entra no Access). Na primeira entrada ele vira o papel "dono". Sem isso, com o Access ligado no Worker, o admin responde "este e-mail não tem acesso".
-- [ ] Personalizar a tela de login do Access: Zero Trust → Reusable components → Custom pages → Access login page → logo (`https://raero.com.br/brand/raero-logo.svg`), fundo `#F7F8F6`, nome "Raero". Conferir o que o plano grátis permite.
+- [x] Personalizar a tela de login do Access (feito em 02/12/2026): Zero Trust → Reusable components → Custom pages → Access login page → logo (`https://raero.com.br/brand/raero-logo.svg`), fundo `#F7F8F6`, nome "Raero". Conferir o que o plano grátis permite.
 
 ## Para a etapa 3 (contas)
-- [ ] **Remetente na Brevo:** cadastrar e verificar `avisos@raero.com.br` como remetente (Brevo → Senders). Para a Brevo mandar o e-mail de verificação, crie no Email Routing uma regra para `avisos@` (hoje só existe a de `contato@`). Se preferir usar `contato@raero.com.br` como remetente, me avise: muda a variável `EMAIL_FROM`.
+- [x] **Remetente na Brevo:** (feito: avisos@raero.com.br verificado) cadastrar e verificar `avisos@raero.com.br` como remetente (Brevo → Senders). Para a Brevo mandar o e-mail de verificação, crie no Email Routing uma regra para `avisos@` (hoje só existe a de `contato@`). Se preferir usar `contato@raero.com.br` como remetente, me avise: muda a variável `EMAIL_FROM`.
 - [x] **Caixa contato@raero.com.br:** já encaminhada pelo Email Routing.
 - [ ] Decidir sobre o Workers Paid (ADR 0008).
 - [x] **Chave da Brevo** (cadastrada; convite chegou de avisos@ em 02/12): importar os registros de `docs/dns/raero-brevo-registros.txt` (se ainda não fez), conferir a aprovação da conta para envio e cadastrar `npx wrangler secret put BREVO_API_KEY`. Sem ela, os convites ficam registrados como "e-mail não enviado" e a tela de entrar avisa que o e-mail está sendo ligado.
@@ -24,7 +24,7 @@ O que só o dono pode fazer (o token desta sessão não tem DNS, Zero Trust, con
 - [ ] Rever a política de privacidade atualizada em 30/11 (contas, Cloudflare e Brevo, prazos) e, se quiser, a Resolução CD/ANPD nº 2/2022 com um advogado.
 
 ## Para a etapa 5 (operação)
-- [ ] **Backup no R2:** Cloudflare → R2 → habilitar (o plano grátis tem 10 GB) → criar o bucket privado `raero-backups` → (opcional) regra de ciclo de vida apagando arquivos com mais de 90 dias. Dar ao token do GitHub a permissão "R2 Storage: editar" e "D1: editar" (para exportar). Depois, GitHub → Actions → "Backup do banco" → Run workflow para testar.
+- [x] **Backup no R2:** (R2 ativo e bucket raero-backups privado com regra de 90 dias em 02/12/2026; token do GitHub já tem R2 Storage: Edit) Cloudflare → R2 → habilitar (o plano grátis tem 10 GB) → criar o bucket privado `raero-backups` → (opcional) regra de ciclo de vida apagando arquivos com mais de 90 dias. Dar ao token do GitHub a permissão "R2 Storage: editar" e "D1: editar" (para exportar). Depois, GitHub → Actions → "Backup do banco" → Run workflow para testar.
 - [ ] **Staging (opcional):** cadastrar os secrets do staging, diferentes dos de produção: `npx wrangler secret put ADMIN_PASSWORD --env staging` e `npx wrangler secret put SESSION_SECRET --env staging`. Publicar pelo GitHub → Actions → "Publicar staging". O endereço fica em `radar-aereo-staging.<subdomínio>.workers.dev`. Não cadastre lá os tokens das fontes nem a chave da Brevo, a não ser para testar algo específico.
 
 ## Para a Sala de Gestão (API dos agentes)
@@ -36,7 +36,7 @@ O que só o dono pode fazer (o token desta sessão não tem DNS, Zero Trust, con
   3. Quando aparecer o formulário seguro do Claude pedindo a credencial de `agentes.raero.com.br` (tipo Bearer), Cmd+V de novo → Salvar.
   4. Copie qualquer outra coisa para limpar a área de transferência.
 - [ ] **O resto das pendências da Cloudflare pelo Claude in Chrome:** roteiro pronto em `docs/prompt-claude-chrome-pendencias.md` (R2 e backup, permissões do token do GitHub, Access do admin e do /viagens). Cole o resumo final na sessão de arquitetura.
-- [ ] **Zero Trust:** nada a fazer, **desde que** não exista aplicação do Access cobrindo `*.raero.com.br` inteiro. Se existir, crie uma aplicação para `agentes.raero.com.br` com política **Bypass** (o próprio Worker confere o token).
+- [x] **Zero Trust:** nada a fazer (conferido: só admin e app/viagens têm Access), **desde que** não exista aplicação do Access cobrindo `*.raero.com.br` inteiro. Se existir, crie uma aplicação para `agentes.raero.com.br` com política **Bypass** (o próprio Worker confere o token).
 
 ## Rotina
 - [ ] Uma vez por mês, até o backup automático existir: `npx wrangler d1 export radar-aereo --remote --output=backup-AAAA-MM.sql` (guardar fora do repositório: o arquivo tem e-mails da lista de espera).
