@@ -45,6 +45,7 @@ O que só o dono pode fazer (o token desta sessão não tem DNS, Zero Trust, con
 - [x] **Aviso de preço por e-mail (pedido 13):** aprovado em 03/12 (#3) e ligado. Muda a política de privacidade; o texto proposto está em "Precisa do seu sim" (#3). Com o seu sim, eu atualizo a política, aviso quem já tem conta e ligo.
 
 ## Testes manuais (só um aparelho de verdade faz)
+**Regra desde 03/12/2026:** o que só um navegador de verdade confere vai como etapa do prompt para o **Claude in Chrome**, em `docs/prompt-claude-chrome-testes.md` (hoje, 8 etapas: companhias, link de compra em R$, e-mails/Promoções, notificação no computador, viagem internacional, aviso por e-mail, aparência, bilhete e criação em etapas). Basta colar o prompt no Claude in Chrome e mandar o relatório para a sessão principal. Os itens abaixo ficam como referência.
 - [ ] **Busca preenchida nas companhias (3 min, você ou o Claude in Chrome):** abra os 3 links abaixo no navegador de sempre e diga, para cada um, se caiu **na lista de voos de Salvador → São Paulo (Congonhas) em 20/12, 1 adulto** (e não na página inicial ou num erro). Os sites bloqueiam robôs, por isso só um navegador de verdade confere. A companhia que funcionar vira o botão principal ("Comprar no site da GOL").
   - Azul: https://www.voeazul.com.br/br/pt/home/selecao-voo?c[0].ds=SSA&c[0].std=12/20/2026&c[0].as=CGH&p[0].t=ADT&p[0].c=1&p[0].cp=false&f.dl=3&f.dr=3&cc=BRL
   - GOL: https://b2c.voegol.com.br/compra/busca-parceiros?pv=br&tipo=DF&de=SSA&para=CGH&ida=20-12-2026&ADT=1&CHD=0&INF=0
