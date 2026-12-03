@@ -24,7 +24,7 @@ Atualizado em 03/12/2026.
 - [x] 03/12 · **App atualiza sozinho** (web e app instalado), sem F5: a cada 45 s com a tela visível, ao voltar para a tela e na hora do push; coberto pelo e2e.
 - [ ] **Notificações no computador** (Chrome/Edge/Firefox no Mac e Windows, Safari no Mac), com instruções.
 - [ ] **Aviso por e-mail** para quem não quer notificação (preferência por pessoa, limite de frequência, parar de receber).
-- [ ] **E-mails fora da aba Promoções** do Gmail (sem rastreamento nos transacionais, modelo leve).
+- [ ] **E-mails fora da aba Promoções** — parte do código no ar (sem imagem, um só link, Reply-To contato@, ADR 0009); falta desligar o rastreamento no painel da Brevo (pendência do CEO) e conferir no Gmail. Pedido original: do Gmail (sem rastreamento nos transacionais, modelo leve).
 - [x] 03/12 · **E-mails redesenhados** (convite, código, verificação, boas-vindas) com a marca (cfb5fe9). Teste no Gmail/Outlook em pendências.
 - [x] 03/12 · **Conta padrão com verificação de e-mail**, desligada atrás de `CADASTRO_ABERTO` (4e2c106). Abrir ao público: decisão do CEO.
 - [ ] **Foto de perfil** (R2 já ativo): iniciais no ar; upload espera o "sim" do CEO para mudar a política de privacidade (foto é dado pessoal).

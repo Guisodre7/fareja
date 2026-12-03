@@ -56,5 +56,7 @@ O que só o dono pode fazer (o token desta sessão não tem DNS, Zero Trust, con
 
 - [ ] **Notificação real (2 min):** no iPhone com o app instalado na tela de início e num Android, ligue os avisos em "Sua conta" e toque em "Enviar um teste" (se não aparecer, me avise). O teste automático cobre o service worker, não o aparelho.
 
+- [ ] **E-mails em Promoções (5 min, você ou o Claude in Chrome, sem segredos):** no painel da Brevo, procure em Transacional → Configurações (ou Settings → Tracking) se dá para **desligar o rastreamento de abertura e de clique** dos e-mails transacionais e desligue. Se não houver a opção, mande ao suporte da Brevo: "Please disable open and click tracking for transactional emails sent from avisos@raero.com.br". Depois, Admin → Convites → "Enviar e-mails de teste para mim" e veja se chegam em **Principal** no Gmail.
+
 ## Rotina
 - [ ] Uma vez por mês, até o backup automático existir: `npx wrangler d1 export radar-aereo --remote --output=backup-AAAA-MM.sql` (guardar fora do repositório: o arquivo tem e-mails da lista de espera).

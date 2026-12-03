@@ -33,6 +33,8 @@ export function brevoSender(env: Env, doFetch: typeof fetch): EmailSender {
           headers: { 'api-key': env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
           body: JSON.stringify({
             sender: { name: 'Raero', email: env.EMAIL_FROM || DEFAULT_FROM },
+            // resposta chega a uma pessoa (sinal de e-mail pessoal, não de campanha)
+            replyTo: { name: 'Raero', email: CONTATO },
             to: [{ email: msg.to }],
             subject: msg.subject,
             textContent: msg.text,
@@ -69,10 +71,10 @@ interface Modelo {
 }
 
 /**
- * Base de todos os e-mails: tabela (funciona no Outlook), largura de 560 px, fonte do sistema com Nunito Sans
- * quando houver, logo em PNG hospedado em raero.com.br, botão "à prova de bala" (link com fundo), versão em
- * texto puro com o mesmo conteúdo, e cores que aguentam o modo escuro (cartão claro com texto escuro; o
- * cliente que inverte cores mantém o contraste). Sem imagens obrigatórias: tudo se lê com imagens bloqueadas.
+ * Base de todos os e-mails, pensada para cair na caixa Principal do Gmail, não em Promoções (ADR 0009):
+ * nenhuma imagem (o nome "Raero" vai em texto), um único link clicável (o botão), o endereço alternativo e o
+ * rodapé em texto puro, Reply-To de verdade (contato@), versão em texto com o mesmo conteúdo. Tabela simples
+ * (funciona no Outlook) e cores que aguentam o modo escuro.
  */
 export function renderEmail(m: Modelo): { html: string; text: string } {
   const p = (t: string) => `<p style="margin:0 0 16px;font-size:16px;line-height:1.55;color:#172722">${esc(t)}</p>`;
@@ -85,14 +87,15 @@ export function renderEmail(m: Modelo): { html: string; text: string } {
     ? `<p style="margin:8px 0 20px;font-size:34px;line-height:1.2;font-weight:800;letter-spacing:.18em;color:#172722;font-family:'Nunito Sans',Arial,Helvetica,sans-serif">${esc(m.codigo)}</p>`
     : '';
   const obs = m.observacao ? `<p style="margin:0 0 8px;font-size:14px;line-height:1.5;color:#52635C">${esc(m.observacao)}</p>` : '';
-  const linkTexto = m.botao ? `<p style="margin:0 0 8px;font-size:13px;line-height:1.5;color:#52635C">Se o botão não funcionar, copie este endereço no navegador:<br><a href="${esc(m.botao.href)}" style="color:#176B57;word-break:break-all">${esc(m.botao.href)}</a></p>` : '';
+  // endereço em texto, sem <a>: um só link clicável no e-mail (o botão)
+  const linkTexto = m.botao ? `<p style="margin:0 0 8px;font-size:13px;line-height:1.5;color:#52635C">Se o botão não funcionar, copie este endereço no navegador:<br><span style="word-break:break-all">${esc(m.botao.href)}</span></p>` : '';
   const html = `<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${esc(m.titulo)}</title></head>
 <body style="margin:0;padding:0;background:#F7F8F6;font-family:'Nunito Sans',Arial,Helvetica,sans-serif">
 <span style="display:none;max-height:0;overflow:hidden;opacity:0;color:#F7F8F6">${esc(m.previa)}</span>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F7F8F6"><tr><td align="center" style="padding:24px 12px">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px">
-    <tr><td style="padding:8px 8px 20px"><img src="${LOGO_URL}" width="148" height="40" alt="Raero" style="display:block;border:0;height:40px;width:148px"></td></tr>
+    <tr><td style="padding:8px 8px 16px;font-size:24px;line-height:1;font-weight:800;color:#176B57;font-family:'Nunito Sans',Arial,Helvetica,sans-serif">Raero</td></tr>
     <tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;border:1px solid #DCE4DF;border-radius:14px;padding:28px 24px">
       <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:800;color:#172722">${esc(m.titulo)}</h1>
       ${m.paragrafos.map(p).join('')}
@@ -100,7 +103,7 @@ export function renderEmail(m: Modelo): { html: string; text: string } {
     </td></tr>
     <tr><td style="padding:20px 8px 0;font-size:13px;line-height:1.5;color:#52635C">
       <p style="margin:0 0 8px">${esc(m.motivo)}</p>
-      <p style="margin:0">Raero, o radar das passagens. Dúvidas: <a href="mailto:${CONTATO}" style="color:#176B57">${CONTATO}</a>. <a href="https://raero.com.br/privacidade" style="color:#176B57">Política de privacidade</a>.</p>
+      <p style="margin:0">Raero, o radar das passagens. Dúvidas: é só responder este e-mail (${CONTATO}). Política de privacidade: raero.com.br/privacidade.</p>
     </td></tr>
   </table>
 </td></tr></table>
@@ -116,7 +119,7 @@ export function renderEmail(m: Modelo): { html: string; text: string } {
     ...(m.observacao ? [m.observacao, ''] : []),
     '--',
     m.motivo,
-    `Raero, o radar das passagens. Dúvidas: ${CONTATO}. Política de privacidade: https://raero.com.br/privacidade`,
+    `Raero, o radar das passagens. Dúvidas: é só responder este e-mail (${CONTATO}). Política de privacidade: raero.com.br/privacidade`,
   ].join('\n');
   return { html, text };
 }

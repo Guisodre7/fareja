@@ -13,12 +13,13 @@ const todos = () => [
 ];
 
 describe('e-mails transacionais', () => {
-  it('todos têm logo hospedado em raero.com.br, botão, texto puro, contato e motivo', () => {
+  it('todos: sem imagem, um só link clicável (o botão), texto puro, contato e motivo (para cair em Principal)', () => {
     for (const m of todos()) {
-      expect(m.html).toContain(LOGO_URL);
-      expect(LOGO_URL.startsWith('https://raero.com.br/')).toBe(true);
+      expect(m.html).not.toMatch(/<img/i);
+      expect(m.html).not.toContain(LOGO_URL);
+      expect((m.html.match(/<a\s/gi) ?? []).length).toBe(1);
       expect(m.html).toContain('bgcolor="#176B57"');
-      expect(m.html).toContain(`mailto:${CONTATO}`);
+      expect(m.html).toContain(CONTATO);
       expect(m.html).toMatch(/Você recebeu este e-mail porque/);
       expect(m.text).toMatch(/Você recebeu este e-mail porque/);
       expect(m.text).toContain(CONTATO);
@@ -53,5 +54,17 @@ describe('e-mails transacionais', () => {
     expect(r).toMatchObject({ ok: true, enviados: 5, total: 5, para: 'dono@exemplo.com' });
     expect(enviados.every((e) => e.subject.startsWith('[TESTE] ') && e.to[0].email === 'dono@exemplo.com')).toBe(true);
     expect((await post()).status).toBe(429);
+  });
+});
+
+describe('envio pela Brevo', () => {
+  it('manda Reply-To para contato@ e texto puro junto', async () => {
+    const { brevoSender } = await import('../src/email');
+    let corpo: any = null;
+    const fake = (async (_u: string, init: RequestInit) => ((corpo = JSON.parse(String(init.body))), new Response('{}', { status: 201 }))) as unknown as typeof fetch;
+    const r = await brevoSender({ BREVO_API_KEY: 'chave-de-teste' } as any, fake).send({ to: 'x@exemplo.com', ...welcomeEmail('https://app.raero.com.br/nova-viagem') });
+    expect(r.ok).toBe(true);
+    expect(corpo.replyTo).toEqual({ name: 'Raero', email: CONTATO });
+    expect(corpo.textContent).toContain('Boas-vindas');
   });
 });

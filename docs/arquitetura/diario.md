@@ -268,3 +268,8 @@ Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entr
 - Antes de cada aviso, uma busca no Google Flights em reais (SerpApi, 1 adulto). Fica dentro da cota grátis, com teto de 230 por mês somando o uso antigo.
 - Cada aviso guarda a prova (migration 0014): fonte, valor, hora, link e o resultado da conferência. O aviso diz onde está o preço: "R$ 355 no site da GOL, em reais (conferido às 14:02)" ou "o mais barato está na Aviasales…". Sem cota, diz que não deu para conferir.
 - O cartão mostra "✓ Conferido no Google Flights", os dois preços com a economia para o grupo e "Visto em … na fonte". O mais barato nunca some e vai para o destaque com economia de 8% ou R$ 50 por pessoa.
+
+## Pedido 14: e-mails fora de Promoções — parte do código publicada (03/12/2026)
+
+- E-mails sem nenhuma imagem (o nome "Raero" em texto), um só link clicável (o botão), endereço alternativo e rodapé em texto, Reply-To contato@ e "é só responder este e-mail".
+- A Brevo não deixa desligar o rastreamento de abertura e de clique por mensagem (só pelo painel ou pelo suporte): ficou como pendência, com o texto pronto para o suporte. ADR 0009 atualizado.
