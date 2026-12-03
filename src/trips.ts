@@ -7,7 +7,7 @@ import { brevoSender, tripInviteEmail } from './email';
 import type { Env } from './env';
 import { aviasalesLink, emReais, officialPartnerLink } from './links';
 import { logEvent } from './log';
-import { airline, airlineLink, brazilianAirline } from './airlines';
+import { airline, airlineLink, airlineSearchUrl, airlineSearchVerified, brazilianAirline } from './airlines';
 import { CITIES, PLACES, cityName, isInternational, shortCity } from './places';
 import { getVapid } from './push';
 import { bestForTrip, nextConsultAt, payingPax, pushToUser, targetKey, tripSeries, type TripRow } from './targets';
@@ -161,7 +161,7 @@ export async function handleTripsApi(req: Request, env: Env, deps: AppDeps, me: 
           situacao: t.status,
           pessoasPagantes: n,
           melhor: best
-            ? { data: best.depart_date, porPessoa: best.price_per_pax, totalEstimado: Math.round(best.price_per_pax * n), companhia: airline(best.airline)?.nome ?? null, companhiaCodigo: best.airline, siteCompanhia: brazilianAirline(best.airline)?.nome ?? null, horario: best.depart_time, paradas: best.stops, vistoEm: best.observed_at }
+            ? { data: best.depart_date, porPessoa: best.price_per_pax, totalEstimado: Math.round(best.price_per_pax * n), companhia: airline(best.airline)?.nome ?? null, companhiaCodigo: best.airline, siteCompanhia: brazilianAirline(best.airline)?.nome ?? null, buscaCompanhiaConferida: Boolean(brazilianAirline(best.airline)) && airlineSearchVerified(best.airline, env), horario: best.depart_time, paradas: best.stops, vistoEm: best.observed_at }
             : null,
           inicioPorPessoa: t.baseline_per_pax,
           ultimaConsulta: tgt?.last_success_at ?? null,
@@ -318,7 +318,11 @@ export async function handleTripsApi(req: Request, env: Env, deps: AppDeps, me: 
     const cia = brazilianAirline(preco?.airline);
     if (!cia) return Response.redirect(`${url.origin}/api/app/ir/${trip.id}?d=${date}`, 302);
     const subId = `c${trip.id}`;
-    const { url: target, via } = airlineLink(cia, env, subId);
+    // busca preenchida só se já conferida num navegador de verdade; senão, o site (a tela avisa que é a página inicial)
+    const busca = airlineSearchVerified(cia.code, env)
+      ? airlineSearchUrl(cia.code, { origin: trip.origin, destination: trip.destination, date, adults: trip.adults, children: trip.children, infants: trip.infants })
+      : null;
+    const { url: target, via } = airlineLink(cia, env, subId, busca ?? cia.site);
     await db
       .prepare('INSERT INTO offer_clicks (offer_id, offer_key, source, sub_id, from_page, created_at, user_id) VALUES (?,?,?,?,?,?,?)')
       .bind(0, `${trip.target_key}|${date}|${cia.code}`, via === 'awin' ? 'cia-awin' : 'cia', via === 'awin' ? subId : null, 'app', ts, me.id)

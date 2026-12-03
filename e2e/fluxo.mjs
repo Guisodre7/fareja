@@ -110,7 +110,9 @@ export async function fluxo({ base, mock }) {
     console.log('6. Link de compra');
     // o botão leva ao /api/app/ir do Raero, que responde com o endereço da Aviasales; conferimos esse endereço
     // sem abrir o site de terceiros (ele mesmo pode redirecionar e mudar o endereço, o que não é nosso)
-    const botao = pa.locator('a', { hasText: 'Ver no site de compra' }).first();
+    // o botão principal nunca pode levar a uma página inicial: tem de ser o voo (rota e data)
+    const botao = pa.locator('.viagem a.btn.primario').first();
+    confere((await botao.getAttribute('href')).startsWith('/api/app/ir/'), 'o botão principal é o voo na Aviasales (busca da companhia ainda não conferida)');
     confere((await botao.getAttribute('target')) === '_blank', 'o botão abre o site de compra em outra aba');
     const href = new URL(await botao.getAttribute('href'), base).href;
     const ida = await app.request.get(href, { maxRedirects: 0 });

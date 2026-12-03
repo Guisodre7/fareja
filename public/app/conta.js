@@ -513,17 +513,25 @@ function grupoTexto(v) {
  */
 function botoesCompra(v, b) {
   const aviasales = `/api/app/ir/${v.id}?d=${b.data}`;
+  const avisoAviasales = '<p class="small muted">A Aviasales compara vendedores; o site é em inglês e alguns vendedores cobram em dólar (com IOF e câmbio).</p>';
   if (!b.siteCompanhia) {
-    return `<a class="btn primario largo" href="${aviasales}" target="_blank" rel="noopener">Ver no site de compra</a>
-      <p class="small muted">Abre a Aviasales, que compara vendedores. O site é em inglês e alguns vendedores cobram em dólar.</p>`;
+    return `<a class="btn primario largo" href="${aviasales}" target="_blank" rel="noopener">Ver este voo na Aviasales</a>${avisoAviasales}`;
   }
   const cia = esc(b.siteCompanhia);
+  const siteCia = `/api/app/cia/${v.id}?d=${b.data}`;
+  if (b.buscaCompanhiaConferida) {
+    // busca preenchida conferida: o site da companhia brasileira vem primeiro; o preço da Aviasales continua à mostra
+    return `
+      <a class="btn primario largo" href="${siteCia}" target="_blank" rel="noopener">Comprar no site da ${cia}</a>
+      <p class="small muted">Abre a busca da ${cia} já com a rota, a data e o grupo. Lá o preço é em reais e pode ser diferente do visto aqui.</p>
+      <a class="btn secundario largo" href="${aviasales}" target="_blank" rel="noopener">Ver o preço de ${brl(b.porPessoa)} na Aviasales</a>${avisoAviasales}`;
+  }
+  // sem busca preenchida conferida: nunca mandar para uma página inicial como botão principal
   const rota = `${esc(v.origem.cidade ?? v.origem.nome)} → ${esc(v.destino.cidade ?? v.destino.nome)}`;
   return `
-      <a class="btn primario largo" href="/api/app/cia/${v.id}?d=${b.data}" target="_blank" rel="noopener">Comprar no site da ${cia}</a>
-      <p class="small muted como-preencher">O site da ${cia} abre na página inicial: escolha <strong>${rota}</strong>, só ida, <strong>${diaMes(b.data)}</strong>, <strong>${esc(grupoTexto(v))}</strong>. Lá o preço é em reais e pode ser diferente do visto aqui.</p>
-      <a class="btn secundario largo" href="${aviasales}" target="_blank" rel="noopener">Ver o preço de ${brl(b.porPessoa)} na Aviasales</a>
-      <p class="small muted">A Aviasales compara vendedores; o site é em inglês e alguns vendedores cobram em dólar (com IOF e câmbio).</p>`;
+      <a class="btn primario largo" href="${aviasales}" target="_blank" rel="noopener">Ver este voo (${brl(b.porPessoa)}) na Aviasales</a>${avisoAviasales}
+      <a class="btn secundario largo" href="${siteCia}" target="_blank" rel="noopener">Prefiro o site da ${cia}</a>
+      <p class="small muted como-preencher">Abre a página inicial da ${cia}; lá você escolhe <strong>${rota}</strong>, só ida, <strong>${diaMes(b.data)}</strong>, <strong>${esc(grupoTexto(v))}</strong>. Preço em reais, que pode ser diferente do visto aqui.</p>`;
 }
 
 function cartaoViagem(v) {

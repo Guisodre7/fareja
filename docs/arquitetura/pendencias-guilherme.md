@@ -43,6 +43,10 @@ O que só o dono pode fazer (o token desta sessão não tem DNS, Zero Trust, con
 - [ ] **Abrir o cadastro ao público** (item 4 pronto e desligado): exige revisar a política de privacidade e ligar `CADASTRO_ABERTO`. Me diga "pode abrir" quando quiser.
 
 ## Testes manuais (só um aparelho de verdade faz)
+- [ ] **Busca preenchida nas companhias (3 min, você ou o Claude in Chrome):** abra os 3 links abaixo no navegador de sempre e diga, para cada um, se caiu **na lista de voos de Salvador → São Paulo (Congonhas) em 20/12, 1 adulto** (e não na página inicial ou num erro). Os sites bloqueiam robôs, por isso só um navegador de verdade confere. A companhia que funcionar vira o botão principal ("Comprar no site da GOL").
+  - Azul: https://www.voeazul.com.br/br/pt/home/selecao-voo?c[0].ds=SSA&c[0].std=12/20/2026&c[0].as=CGH&p[0].t=ADT&p[0].c=1&p[0].cp=false&f.dl=3&f.dr=3&cc=BRL
+  - GOL: https://b2c.voegol.com.br/compra/busca-parceiros?pv=br&tipo=DF&de=SSA&para=CGH&ida=20-12-2026&ADT=1&CHD=0&INF=0
+  - LATAM: https://www.latamairlines.com/br/pt/oferta-voos?origin=SSA&outbound=2026-12-20T12:00:00.000Z&destination=CGH&inbound=null&adt=1&chd=0&inf=0&trip=OW&cabin=Economy&redemption=false&sort=RECOMMENDED
 - [ ] **Link oficial em reais (1 min):** a Aviasales **não tem português** (só inglês e russo). Para a moeda: toque de novo em "Ver no site de compra" (clique novo, depois de 03/12 09h42) e veja se os preços vêm em R$. Se vierem em dólar, troque uma vez a moeda no próprio site (canto superior, Currency → BRL) e me diga se resolveu. No dia seguinte, veja no painel da Travelpayouts se o clique aparece com o sub_id (ex.: t12).
 - [ ] **Link de compra (1 min):** no celular, app.raero.com.br → numa viagem com preço → "Ver no site de compra" → deve abrir a Aviasales na rota e na data da viagem, com o voo daquele preço e o botão de compra (não a página inicial).
 

@@ -34,3 +34,23 @@ O CEO testou o botão de compra. A Aviasales abriu o voo certo, mas **em inglês
 - **Grátis (250 por mês, divididos com o painel antigo):** de ~100 a ~200 confirmações por mês, se o painel antigo deixar de usar a SerpApi; hoje sobra menos. O volume atual (1 aviso no total) cabe com folga.
 - **Para cobrir todos os avisos quando o app crescer:** cada pessoa ativa gera, pela taxa medida na Fase 0 (≥ 5,9% das ativações com queda de 5%), algo da ordem de **1 a 4 avisos por mês por viagem** (com o silêncio de 6 h e o limite por pessoa). Com 300 viagens ativas, são ~300 a 1.200 avisos, ou seja, 600 a 2.400 buscas por mês: **Starter (US$ 25, 1.000)** até ~500 avisos; **Developer (US$ 75, 5.000)** até ~2.500 avisos.
 - Até o CEO decidir: confirmação só dentro da cota grátis; sem cota, o aviso sai sem a confirmação e diz isso.
+
+## Correção da fase 1 (03/12/2026, regra "nunca página inicial")
+
+- A primeira versão abria a **página inicial** da companhia como botão principal. Isso fere a regra do CEO: a pessoa não pode ter de redigitar a busca. Foi corrigido.
+- **Teste dos formatos de busca preenchida** (usados por metabuscadores, sem documentação oficial), num navegador real (Chromium) daqui, rota SSA → CGH, 20/12/2026:
+
+| Companhia | Formato testado | Resultado |
+|---|---|---|
+| Azul | `voeazul.com.br/br/pt/home/selecao-voo?c[0].ds=…&c[0].std=MM/DD/AAAA&c[0].as=…&p[0].t=ADT…&cc=BRL` | **Não verificado:** 403 "Access Denied" (Akamai) |
+| GOL | `b2c.voegol.com.br/compra/busca-parceiros?pv=br&tipo=DF&de=…&para=…&ida=DD-MM-AAAA&ADT=…` | **Não verificado:** 403 "Access Denied" (Akamai) |
+| LATAM | `latamairlines.com/br/pt/oferta-voos?origin=…&outbound=AAAA-MM-DDT12:00:00.000Z&…&trip=OW` | **Não verificado:** 403 ("Por motivos de seguridad…") |
+
+- Os três sites bloqueiam acesso automatizado a partir de data centers. Os servidores do GitHub (CI) também são data center, então o teste automático lá teria o mesmo bloqueio. Não tentamos contornar o bloqueio.
+- **Regra no ar:** sem formato conferido, o botão principal é **o voo na Aviasales** (página do bilhete). A companhia fica como secundário: "Prefiro o site da GOL", que abre a página inicial e diz o que escolher lá.
+- **Os três formatos estão prontos no código** (`airlineSearchUrl`) atrás da chave `CIAS_VERIFICADAS` (ex.: `"G3,AD,LA"` em `wrangler.jsonc → vars`). A companhia só entra na lista depois de alguém abrir o link num navegador de verdade (celular ou Chrome) e ver a lista de voos da rota e da data certas. Daí ela vira o botão principal, com a busca preenchida, e o preço da Aviasales continua à mostra.
+- O e2e falha se o botão principal não for o voo (rota e data).
+
+## Fase 2 sem gasto (correção da sessão principal)
+
+- O volume atual cabe na cota grátis da SerpApi, então não há gasto a aprovar agora. A fase 2 pode ser feita **dentro da cota grátis**, com um teto que nunca a ultrapasse. A aprovação fica só para o dia de subir para um plano pago. O pedido #1 na Sala foi ajustado para dizer isso.

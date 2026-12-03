@@ -257,3 +257,8 @@ Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entr
 - Voo da **GOL, Azul ou LATAM**: o botão principal agora é "Comprar no site da GOL". Nenhuma companhia documenta link com rota e data, então o site abre na página inicial e o cartão diz o que preencher (rota, só ida, data, grupo).
 - O preço da Aviasales continua à mostra, no botão "Ver o preço de R$ X na Aviasales", com o aviso de inglês e dólar. Link da Awin pronto atrás de configuração.
 - ADR 0018: fase 2 (SerpApi em reais para confirmar e provar o preço, os dois preços às claras, limite de 8% ou R$ 50 por pessoa para o mais barato ir para o destaque) e o custo, levado ao CEO em aprovações.
+
+## Vendedores, correção da fase 1 (03/12/2026)
+
+- O botão principal não abre mais a página inicial da companhia: sem busca preenchida conferida, o principal é o voo na Aviasales, e "Prefiro o site da GOL" fica como secundário, dizendo o que escolher lá.
+- Os formatos de busca preenchida da Azul, GOL e LATAM foram testados num navegador real daqui: os três respondem 403 (bloqueio de robôs), e o CI teria o mesmo bloqueio. Ficam prontos atrás de `CIAS_VERIFICADAS`; a conferência num navegador de verdade está em pendências. O e2e falha se o botão principal não for o voo.

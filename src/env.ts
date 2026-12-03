@@ -14,6 +14,8 @@ export interface Env {
   /** Awin (ADR 0018): nosso ID de afiliado e, por companhia, o ID do anunciante (JSON, ex.: {"G3":"12345"}). Vazio = link direto. */
   AWIN_AFFILIATE_ID?: string;
   AWIN_MIDS?: string;
+  /** Companhias cuja busca preenchida já foi conferida num navegador de verdade (ex.: "G3,AD,LA"). ADR 0018. */
+  CIAS_VERIFICADAS?: string;
   /** Chave da SerpApi — Google Flights API (secret). */
   SERPAPI_KEY?: string;
   /** Bot do Telegram para alertas externos (secrets, opcionais). */
