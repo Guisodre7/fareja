@@ -105,3 +105,96 @@ fieldset.grade2 legend { grid-column: 1 / -1; }
 @media (max-width: 420px) { .grade3 { grid-template-columns: 1fr 1fr; } }
 .convidar { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 16px; }
 .convidar .btn { justify-self: start; }
+
+/* ---------- item 1: experiência no celular ---------- */
+.visualmente-oculto { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.ola { display: flex; gap: 14px; align-items: center; }
+.ola h1 { font-size: 26px; }
+.avatar { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: 17px; letter-spacing: .02em; }
+.voltar { text-decoration: none; font-weight: 600; display: inline-flex; min-height: 44px; align-items: center; }
+
+/* carregando, vazio, erro */
+.esqueleto { display: grid; gap: 12px; }
+.esqueleto span { display: block; height: 18px; border-radius: 8px; background: var(--panel-2); }
+.esqueleto span:first-child { height: 120px; border-radius: 14px; }
+.esqueleto span:last-child { width: 60%; }
+.estado-vazio { display: grid; gap: 12px; justify-items: start; padding: 24px; background: var(--panel); border: 1px dashed var(--field); border-radius: 14px; }
+.estado-vazio h3 { margin: 0; font-size: 21px; line-height: 1.25; }
+.estado-erro { display: grid; gap: 12px; padding: 16px; border-radius: 12px; background: var(--warn-bg); color: var(--warn); }
+.estado-erro .btn { justify-self: start; }
+
+/* cartão da viagem */
+.viagem { gap: 10px; }
+.viagem-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.viagem-topo h3 { font-size: 21px; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.viagem-topo .seta { color: var(--accent); }
+.preco { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-top: 4px; }
+.preco strong { font-size: 36px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.preco span { color: var(--muted); }
+.total { font-weight: 600; }
+.sem-preco { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 12px; background: var(--panel-2); }
+.radar-mini { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--accent); position: relative; }
+.radar-mini::after { content: ""; position: absolute; right: -4px; bottom: -2px; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.acoes-viagem .btn { min-height: 44px; }
+.linha-convite { display: flex; gap: 8px; }
+.linha-convite input { flex: 1; min-width: 0; }
+.nova { margin-top: 4px; }
+.conta-dados summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+.conta-dados summary::after { content: "+"; font-size: 24px; color: var(--accent); }
+.conta-dados[open] summary::after { content: "−"; }
+.conta-dados summary::-webkit-details-marker { display: none; }
+.conta-dados summary h2 { margin: 0; }
+.conta-dados h3 { font-size: 16px; margin: 16px 0 0; }
+
+/* formulário da viagem */
+.form-viagem { display: grid; gap: 16px; padding-bottom: 8px; }
+.form-viagem fieldset.bloco { border: 1px solid var(--line); margin: 0; min-width: 0; }
+.form-viagem legend { font-size: 19px; font-weight: 700; padding: 0 6px; margin-left: -6px; }
+.campo-cidade { position: relative; display: grid; gap: 6px; }
+.campo-cidade label { font-weight: 600; }
+.sugestoes { position: absolute; z-index: 10; top: calc(100% - 22px); left: 0; right: 0; margin: 0; padding: 6px; list-style: none; background: var(--panel); border: 1px solid var(--field); border-radius: 12px; box-shadow: 0 8px 24px rgba(16, 35, 43, .14); max-height: 300px; overflow-y: auto; }
+.sugestoes li { display: grid; gap: 2px; padding: 10px 12px; border-radius: 8px; cursor: pointer; }
+.sugestoes li span { color: var(--muted); font-size: 14px; }
+.sugestoes li[aria-selected="true"], .sugestoes li:hover { background: var(--ok-bg); }
+.sugestoes li.nada { cursor: default; color: var(--muted); }
+.trocar { justify-self: end; background: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; min-height: 40px; color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+[aria-invalid="true"] { border-color: var(--bad) !important; box-shadow: 0 0 0 1px var(--bad); }
+.meses { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; margin: 0 -2px; scrollbar-width: thin; }
+.mes { flex: none; cursor: pointer; position: relative; }
+.mes input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.mes span { display: grid; justify-items: center; min-width: 64px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--field); background: var(--panel); }
+.mes small { color: var(--muted); font-size: 12px; }
+.mes input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.mes input:checked + span small { color: inherit; }
+.mes input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.chave { display: flex; align-items: center; gap: 12px; min-height: 48px; background: none; border: 0; padding: 0; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
+.chave .trilho { flex: none; width: 48px; height: 28px; border-radius: 999px; background: var(--field); position: relative; transition: background-color .15s; }
+.chave .trilho::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.chave[aria-checked="true"] .trilho { background: var(--accent); }
+.chave[aria-checked="true"] .trilho::after { transform: translateX(20px); }
+input[type="date"] { min-height: 52px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--field); background: var(--panel); color: var(--text); font: inherit; width: 100%; }
+.contador-pax { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.contador-pax:last-of-type { border-bottom: 0; }
+.contador-pax .rotulo { display: block; font-weight: 700; }
+.controle { display: flex; align-items: center; gap: 12px; }
+.controle output { min-width: 24px; text-align: center; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.redondo { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--field); background: var(--panel); color: var(--accent); font-size: 24px; line-height: 1; cursor: pointer; }
+.redondo:disabled { color: var(--field); cursor: not-allowed; }
+input[type="text"]#v-max { font-variant-numeric: tabular-nums; font-size: 19px; }
+
+/* botão principal fixo no rodapé */
+.rodape-acao { position: sticky; bottom: 0; z-index: 5; margin: 0 -16px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--bg) 80%, transparent); display: grid; gap: 6px; }
+
+/* o único movimento do app: o radar varrendo enquanto a viagem é criada */
+.radar-btn { display: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; margin-right: 10px; }
+.varrendo .radar-btn { display: inline-block; animation: varrer 1s linear infinite; }
+@keyframes varrer { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .varrendo .radar-btn { animation: none; } .chave .trilho, .chave .trilho::after { transition: none; } }
+/* colunas presas à largura da tela: a fileira de meses rola por dentro, sem alargar a página */
+.conteudo, .form-viagem, .form-viagem fieldset.bloco, .secao-viagens, .bloco { grid-template-columns: minmax(0, 1fr); }
+.meses { max-width: 100%; }
+
+.grade2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.grade2 input[type="date"] { min-width: 0; padding: 0 8px; }
+.rotulo-campo { font-weight: 600; }
+.btn.secundario { border-color: var(--accent); color: var(--accent); }

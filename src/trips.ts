@@ -6,7 +6,7 @@ import { audit } from './audit';
 import { brevoSender, tripInviteEmail } from './email';
 import type { Env } from './env';
 import { withSubId } from './links';
-import { CITIES, cityName } from './places';
+import { CITIES, PLACES, cityName, shortCity } from './places';
 import { getVapid } from './push';
 import { bestForTrip, payingPax, pushToUser, targetKey, type TripRow } from './targets';
 import { localDate } from './time';
@@ -132,7 +132,7 @@ export async function handleTripsApi(req: Request, env: Env, deps: AppDeps, me: 
     return json({
       limite: MAX_ACTIVE_TRIPS,
       meses: allowedMonths(now),
-      cidades: Object.entries(CITIES).map(([code, name]) => ({ code, name })),
+      cidades: PLACES,
       aparelhosComAviso: devices?.n ?? 0,
       viagens: trips.map((t) => {
         const list = prices.get(t.target_key) ?? [];
@@ -141,8 +141,8 @@ export async function handleTripsApi(req: Request, env: Env, deps: AppDeps, me: 
         const n = payingPax(t);
         return {
           id: t.id,
-          origem: { code: t.origin, nome: cityName(t.origin) },
-          destino: { code: t.destination, nome: cityName(t.destination) },
+          origem: { code: t.origin, nome: cityName(t.origin), cidade: shortCity(t.origin) },
+          destino: { code: t.destination, nome: cityName(t.destination), cidade: shortCity(t.destination) },
           mes: t.month,
           diaDe: t.day_from,
           diaAte: t.day_to,

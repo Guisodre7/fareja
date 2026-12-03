@@ -212,10 +212,32 @@ function telaConvite(token) {
   });
 }
 
+// ---------- utilidades da conta e das viagens ----------
+
+const brl = (v) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(v);
+const brlCentavos = (v) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
+const nomeMes = (m) => new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(new Date(`${m}-15T12:00:00Z`));
+const mesCurto = (m) => {
+  const d = new Date(`${m}-15T12:00:00Z`);
+  return { mes: new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC', month: 'short' }).format(d).replace('.', ''), ano: String(d.getUTCFullYear()) };
+};
+const diaMes = (d) => new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC', day: '2-digit', month: 'short' }).format(new Date(`${d}T12:00:00Z`)).replace('.', '').replace(' de ', '/');
+const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+const semAcento = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const iniciais = (email) => {
+  const nome = String(email ?? '').split('@')[0].replace(/[._-]+/g, ' ').trim();
+  const partes = nome.split(/\s+/).filter(Boolean);
+  return ((partes[0]?.[0] ?? '?') + (partes[1]?.[0] ?? '')).toUpperCase();
+};
+const rotuloLocal = (p) => (p.aeroporto === 'todos os aeroportos' ? `${p.cidade}, todos os aeroportos` : p.cidade === p.aeroporto ? p.cidade : `${p.cidade}, ${p.aeroporto}`);
+
+let dadosViagens = null; // cache da última leitura de /api/app/viagens (cidades, meses, limite)
+let avisoTopo = '';
+
 // ---------- conta ----------
 
 async function telaConta() {
-  document.title = 'Raero — minha conta';
+  document.title = 'Raero — suas viagens';
   let eu;
   try {
     eu = await api('/api/app/eu');
@@ -227,44 +249,46 @@ async function telaConta() {
     .map((a) => `<li><span>${esc(a.aparelho)}${a.este ? '<span class="selo">este aparelho</span>' : ''}</span><span class="small muted">usado em ${fmtDataHora(a.vistoEm)}</span></li>`)
     .join('');
   main.innerHTML = `
-    <h1>Minha conta</h1>
-    <p class="muted">${esc(eu.email)}, no Raero desde ${fmtData(eu.desde)}.</p>
-    <section aria-labelledby="t-viagens" class="secao-viagens">
-      <h2 id="t-viagens">Suas viagens</h2>
-      <div id="viagens"><p class="muted">Carregando as viagens…</p></div>
+    <div class="ola">
+      <span class="avatar" aria-hidden="true">${esc(iniciais(eu.email))}</span>
+      <div><h1>Suas viagens</h1><p class="small muted">${esc(eu.email)}</p></div>
+    </div>
+    ${avisoTopo ? `<p class="feito" role="status" id="aviso-topo">${avisoTopo}</p>` : ''}
+    <section aria-labelledby="t-viagens" class="secao-viagens" aria-busy="true" id="sec-viagens">
+      <h2 id="t-viagens" class="visualmente-oculto">Viagens que você acompanha</h2>
+      <div id="viagens">${esqueleto()}</div>
+    </section>
+    <section class="bloco" aria-labelledby="t-notif" id="bloco-notif">
+      <h2 id="t-notif">Avisos no celular</h2>
+      <div id="notif"></div>
     </section>
     <section class="bloco" aria-labelledby="t-avisos" id="avisos-bloco" hidden>
       <h2 id="t-avisos">Avisos recentes</h2>
       <ul class="lista-avisos" id="avisos"></ul>
     </section>
-    <section class="bloco" aria-labelledby="t-notif">
-      <h2 id="t-notif">Avisos no celular</h2>
-      <div id="notif"></div>
-    </section>
-    <section class="bloco" aria-labelledby="t-email">
-      <h2 id="t-email">E-mails</h2>
+    <details class="bloco conta-dados" id="conta-dados">
+      <summary><h2>Sua conta</h2></summary>
+      <p class="small muted">No Raero desde ${fmtData(eu.desde)}.</p>
+      <h3>E-mails</h3>
       <label class="check"><input type="checkbox" id="novidades" ${eu.novidades ? 'checked' : ''}><span>Receber e-mails com novidades do Raero</span></label>
       <p class="small muted">E-mails de entrada e de convite sempre chegam, porque fazem parte da conta.</p>
       <p class="feito" id="ok-novidades" role="status" hidden>Preferência salva.</p>
-    </section>
-    <section class="bloco" aria-labelledby="t-aparelhos">
-      <h2 id="t-aparelhos">Aparelhos conectados</h2>
+      <h3>Aparelhos conectados</h3>
       <ul class="lista-aparelhos">${aparelhos}</ul>
       <div class="acoes"><button class="btn" id="sair">Sair deste aparelho</button><button class="btn" id="sair-todos">Sair de todos</button></div>
-    </section>
-    <section class="bloco" aria-labelledby="t-dados">
-      <h2 id="t-dados">Seus dados</h2>
+      <h3>Seus dados</h3>
       <p class="small muted">Pela LGPD, você pode baixar tudo o que o Raero guarda sobre você, e pode excluir a conta quando quiser.</p>
       <div class="acoes"><a class="btn" href="/api/app/meus-dados" download>Baixar meus dados</a><button class="btn perigo" id="excluir">Excluir minha conta</button></div>
       <form id="f-excluir" class="bloco" hidden novalidate>
-        <p><strong>Isto apaga a sua conta para sempre</strong>, com os aparelhos conectados, os consentimentos, o convite e a sua inscrição na lista de espera. Não dá para desfazer.</p>
+        <p><strong>Isto apaga a sua conta para sempre</strong>, com as viagens, os avisos, os aparelhos conectados, os consentimentos, o convite e a sua inscrição na lista de espera. Não dá para desfazer.</p>
         <label class="campo">Para confirmar, digite o seu e-mail
-          <input type="email" id="confirma-email" autocomplete="off" spellcheck="false" required>
+          <input type="email" id="confirma-email" name="confirma-email" autocomplete="off" spellcheck="false" required>
         </label>
         <p class="erro" id="erro-excluir" role="alert"></p>
         <div class="acoes"><button class="btn perigo" type="submit">Excluir para sempre</button><button class="btn" type="button" id="cancelar-excluir">Cancelar</button></div>
       </form>
-    </section>`;
+    </details>`;
+  avisoTopo = '';
   carregarViagens();
   montarNotificacoes();
   $('#novidades').addEventListener('change', async (ev) => {
@@ -274,7 +298,8 @@ async function telaConta() {
       $('#ok-novidades').hidden = false;
     } catch (e) {
       ev.target.checked = !ev.target.checked;
-      alert(e.message);
+      $('#ok-novidades').hidden = false;
+      $('#ok-novidades').textContent = e.message;
     }
   });
   const sair = (rota) => async () => {
@@ -303,14 +328,12 @@ async function telaConta() {
       ocupado(btn, false, 'Excluir para sempre');
     }
   });
+  if (location.hash === '#conta') $('#conta-dados').open = true;
 }
 
-// ---------- viagens ----------
+const esqueleto = () => `<div class="esqueleto" aria-hidden="true"><span></span><span></span><span></span></div><p class="visualmente-oculto">Carregando as viagens…</p>`;
 
-const brl = (v) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(v);
-const nomeMes = (m) => new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(new Date(`${m}-15T12:00:00Z`));
-const diaMes = (d) => new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC', day: '2-digit', month: 'short' }).format(new Date(`${d}T12:00:00Z`)).replace('.', '').replace(' de ', '/');
-const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+// ---------- cartão da viagem ----------
 
 function resumoViagem(v) {
   const partes = [nomeMes(v.mes)];
@@ -321,92 +344,86 @@ function resumoViagem(v) {
   partes.push(pax.join(', '));
   partes.push(v.soDireto ? 'só voo direto' : 'com ou sem parada');
   if (v.maxPorPessoa) partes.push(`avisar abaixo de ${brl(v.maxPorPessoa)} por pessoa`);
-  return partes.join('; ');
+  return partes.join(' · ');
 }
 
 function cartaoViagem(v) {
   let preco;
   if (!v.melhor) {
-    preco = `<p class="muted">${v.situacao === 'ativa' ? 'Ainda sem preço: a primeira consulta acontece em até 1 hora. Se a fonte não tiver dado para essa rota e mês, nada aparece aqui.' : 'Viagem pausada.'}</p>`;
+    preco = v.situacao === 'ativa'
+      ? '<div class="sem-preco"><span class="radar-mini" aria-hidden="true"></span><p>Ainda sem preço. A primeira consulta acontece em até 1 hora; se a fonte não tiver dado para essa rota e mês, nada aparece aqui.</p></div>'
+      : '<p class="muted">Viagem pausada: o Raero não está consultando o preço.</p>';
   } else {
     const b = v.melhor;
     const voo = [b.companhia, b.horario ? `saída ${b.horario}` : null, b.paradas === 0 ? 'direto' : b.paradas ? plural(b.paradas, 'parada', 'paradas') : null].filter(Boolean).join(', ');
     const queda = v.inicioPorPessoa && b.porPessoa < v.inicioPorPessoa ? Math.round((1 - b.porPessoa / v.inicioPorPessoa) * 100) : 0;
     preco = `
-      <p class="preco"><strong>${brl(b.porPessoa)}</strong> por pessoa em ${diaMes(b.data)}</p>
-      ${v.pessoasPagantes > 1 ? `<p>${brl(b.totalEstimado)} para ${v.pessoasPagantes} pessoas (estimativa)</p>` : ''}
-      ${queda >= 1 ? `<p class="caiu">↓ Caiu ${queda}% desde que você começou a acompanhar</p>` : ''}
+      <p class="preco"><strong>${brl(b.porPessoa)}</strong> <span>por pessoa, ${diaMes(b.data)}</span></p>
+      ${v.pessoasPagantes > 1 ? `<p class="total">${brl(b.totalEstimado)} para ${v.pessoasPagantes} pessoas <span class="muted">(estimativa)</span></p>` : ''}
+      ${queda >= 1 ? `<p class="caiu"><span aria-hidden="true">↓</span> Caiu ${queda}% desde que você começou a acompanhar</p>` : ''}
       ${voo ? `<p class="small muted">${esc(voo)}</p>` : ''}
       <p class="small muted">Preço indicativo, visto em ${fmtDataHora(b.vistoEm)}. Pode mudar: confira no site antes de pagar.</p>
-      <p><a class="btn primario" href="/api/app/ir/${v.id}?d=${b.data}" target="_blank" rel="noopener">Ver no site de compra</a></p>`;
+      <a class="btn primario largo" href="/api/app/ir/${v.id}?d=${b.data}" target="_blank" rel="noopener">Ver no site de compra</a>`;
   }
   return `
-    <article class="bloco viagem" id="viagem-${v.id}">
-      <h3>${esc(v.origem.nome)} → ${esc(v.destino.nome)}${v.situacao === 'pausada' ? ' <span class="selo pausada">pausada</span>' : ''}</h3>
+    <article class="bloco viagem" id="viagem-${v.id}" aria-labelledby="tv-${v.id}">
+      <header class="viagem-topo">
+        <h3 id="tv-${v.id}"><span>${esc(v.origem.cidade ?? v.origem.nome)}</span> <span class="seta" aria-label="para">→</span> <span>${esc(v.destino.cidade ?? v.destino.nome)}</span></h3>
+        ${v.situacao === 'pausada' ? '<span class="selo pausada">pausada</span>' : ''}
+      </header>
       <p class="small muted">${esc(resumoViagem(v))}</p>
       ${preco}
-      <div class="acoes">
+      <div class="acoes acoes-viagem">
         <button class="btn" data-acao="${v.situacao === 'ativa' ? 'pausar' : 'retomar'}" data-id="${v.id}">${v.situacao === 'ativa' ? 'Pausar' : 'Retomar'}</button>
         <button class="btn" data-acao="apagar" data-id="${v.id}">Apagar</button>
       </div>
       ${v.situacao === 'ativa' && v.convites.enviados < v.convites.limite ? `
       <form class="convidar" data-convidar="${v.id}" novalidate>
-        <label class="campo">Quem mais vai nessa viagem? Convide para acompanhar o preço junto
-          <input type="email" name="email" autocomplete="off" inputmode="email" spellcheck="false" placeholder="E-mail da pessoa">
-        </label>
-        <button class="btn" type="submit">Convidar</button>
+        <label class="campo" for="conv-${v.id}">Quem mais vai nessa viagem? Convide para acompanhar o preço junto</label>
+        <div class="linha-convite">
+          <input type="email" id="conv-${v.id}" name="email" autocomplete="off" inputmode="email" spellcheck="false" placeholder="e-mail da pessoa…">
+          <button class="btn" type="submit">Convidar</button>
+        </div>
         <p class="small muted">A pessoa recebe um e-mail com o seu endereço e um link para acompanhar esta viagem.${v.convites.enviados ? ` Você já convidou ${plural(v.convites.enviados, 'pessoa', 'pessoas')}; ${plural(v.convites.aceitos, 'aceitou', 'aceitaram')}.` : ''}</p>
         <p class="erro" role="alert"></p>
       </form>` : ''}
     </article>`;
 }
 
-function formViagem(d) {
-  const opcoes = (sel) => d.cidades.map((c) => `<option value="${esc(c.code)}"${c.code === sel ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
-  const meses = d.meses.map((m) => `<option value="${m}">${esc(nomeMes(m))}</option>`).join('');
-  const num = (id, label, min, max, val) => `<label class="campo">${label}<select id="${id}">${Array.from({ length: max - min + 1 }, (_, i) => `<option${i + min === val ? ' selected' : ''}>${i + min}</option>`).join('')}</select></label>`;
-  return `
-    <form class="bloco" id="f-viagem" novalidate>
-      <h3>Acompanhar uma viagem</h3>
-      <div class="grade2">
-        <label class="campo">De onde você sai<select id="v-origem"><option value="">Escolha…</option>${opcoes('')}</select></label>
-        <label class="campo">Para onde vai<select id="v-destino"><option value="">Escolha…</option>${opcoes('')}</select></label>
-      </div>
-      <label class="campo">Mês da ida<select id="v-mes">${meses}</select></label>
-      <fieldset class="grade2"><legend>Só alguns dias do mês? (opcional)</legend>
-        <label class="campo">A partir do dia<input type="text" id="v-de" inputmode="numeric" maxlength="2" autocomplete="off"></label>
-        <label class="campo">Até o dia<input type="text" id="v-ate" inputmode="numeric" maxlength="2" autocomplete="off"></label>
-      </fieldset>
-      <div class="grade3">
-        ${num('v-adultos', 'Adultos', 1, 9, 1)}
-        ${num('v-criancas', 'Crianças', 0, 8, 0)}
-        ${num('v-bebes', 'Bebês no colo', 0, 4, 0)}
-      </div>
-      <label class="check"><input type="checkbox" id="v-direto"><span>Só voo direto</span></label>
-      <label class="campo">Avisar só abaixo de quanto por pessoa? (opcional, em reais)<input type="text" id="v-max" inputmode="numeric" autocomplete="off" placeholder="Ex.: 600"></label>
-      <div class="erro" id="erro-viagem" role="alert"></div>
-      <button class="btn primario largo" type="submit">Começar a acompanhar</button>
-      <p class="small muted">O Raero consulta o preço de 1 adulto, só ida, em cache da Aviasales, mais ou menos de hora em hora. O total do grupo é uma estimativa. Bebês no colo não entram no total.</p>
-    </form>`;
-}
-
 async function carregarViagens() {
   const alvo = $('#viagens');
+  const sec = $('#sec-viagens');
   let d;
   try {
     d = await api('/api/app/viagens');
   } catch (e) {
-    alvo.innerHTML = `<p class="aviso" role="alert">Não foi possível carregar as viagens agora (${esc(e.message)}).</p>`;
+    sec.removeAttribute('aria-busy');
+    alvo.innerHTML = `<div class="estado-erro" role="alert"><p>Não deu para carregar as suas viagens agora (${esc(e.message)}).</p><button class="btn" id="tentar">Tentar de novo</button></div>`;
+    $('#tentar').addEventListener('click', () => {
+      alvo.innerHTML = esqueleto();
+      carregarViagens();
+    });
     return;
   }
+  dadosViagens = d;
+  sec.removeAttribute('aria-busy');
   const ativas = d.viagens.filter((v) => v.situacao === 'ativa').length;
-  alvo.innerHTML = `
-    ${d.viagens.length ? d.viagens.map(cartaoViagem).join('') : '<p class="muted">Você ainda não acompanha nenhuma viagem.</p>'}
-    ${ativas < d.limite ? formViagem(d) : `<p class="small muted">No teste, cada pessoa acompanha até ${d.limite} viagens ao mesmo tempo. Pause ou apague uma para incluir outra.</p>`}`;
+  const botaoNova = ativas < d.limite
+    ? `<a class="btn ${d.viagens.length ? 'secundario' : 'primario'} largo nova" href="/nova-viagem" data-nav>+ Acompanhar uma viagem</a>`
+    : `<p class="small muted">No teste, cada pessoa acompanha até ${d.limite} viagens ao mesmo tempo. Pause ou apague uma para incluir outra.</p>`;
+  alvo.innerHTML = d.viagens.length
+    ? `${d.viagens.map(cartaoViagem).join('')}${botaoNova}`
+    : `<div class="estado-vazio">
+        <img src="/brand/raero-symbol.svg" alt="" width="64" height="64">
+        <h3>Diga para onde vai, e o Raero fica de olho.</h3>
+        <p class="muted">Escolha a rota e o mês. O Raero acompanha o preço e avisa quando cair.</p>
+        ${botaoNova}
+      </div>`;
   const avisos = d.avisos ?? [];
   $('#avisos-bloco').hidden = avisos.length === 0;
   $('#avisos').innerHTML = avisos.map((a) => `<li><strong>${esc(a.title)}</strong><span>${esc(a.body)}</span><span class="small muted">${fmtDataHora(a.created_at)}</span></li>`).join('');
   if (avisos.some((a) => !a.read_at)) api('/api/app/avisos/lidos', { method: 'POST' }).catch(() => {});
+  alvo.querySelectorAll('[data-nav]').forEach((a) => a.addEventListener('click', (ev) => (ev.preventDefault(), ir(a.getAttribute('href')))));
   alvo.querySelectorAll('[data-acao]').forEach((b) =>
     b.addEventListener('click', async () => {
       if (b.dataset.acao === 'apagar' && b.dataset.confirmar !== '1') {
@@ -447,39 +464,292 @@ async function carregarViagens() {
       }
     }),
   );
-  const f = $('#f-viagem');
-  if (!f) return;
-  f.addEventListener('submit', async (ev) => {
-    ev.preventDefault();
-    const btn = ev.submitter ?? f.querySelector('button[type=submit]');
-    $('#erro-viagem').innerHTML = '';
-    const nOuNulo = (id) => ($(id).value.trim() === '' ? null : Number($(id).value.trim().replace(/\D/g, '')));
-    const corpo = {
-      origin: $('#v-origem').value,
-      destination: $('#v-destino').value,
-      month: $('#v-mes').value,
-      dayFrom: nOuNulo('#v-de'),
-      dayTo: nOuNulo('#v-ate'),
-      adults: Number($('#v-adultos').value),
-      children: Number($('#v-criancas').value),
-      infants: Number($('#v-bebes').value),
-      directOnly: $('#v-direto').checked,
-      maxPerPax: nOuNulo('#v-max'),
-    };
-    ocupado(btn, true, 'Salvando…');
+}
+
+// ---------- nova viagem ----------
+
+/** Campo de cidade com sugestões (combobox acessível: setas, Enter, Esc). */
+function campoCidade(id, rotulo, cidades) {
+  return `
+    <div class="campo-cidade" data-campo="${id}">
+      <label for="${id}-busca">${rotulo}</label>
+      <input type="text" id="${id}-busca" name="${id}-busca" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}-lista" autocomplete="off" spellcheck="false" placeholder="Digite a cidade ou o aeroporto…" aria-describedby="${id}-erro">
+      <input type="hidden" id="${id}" name="${id}">
+      <ul id="${id}-lista" role="listbox" class="sugestoes" hidden></ul>
+      <p class="erro" id="${id}-erro"></p>
+    </div>`;
+}
+
+function ligarCidade(id, cidades) {
+  const busca = $(`#${id}-busca`);
+  const valor = $(`#${id}`);
+  const lista = $(`#${id}-lista`);
+  let ativo = -1;
+  let itens = [];
+  const fechar = () => {
+    lista.hidden = true;
+    busca.setAttribute('aria-expanded', 'false');
+    busca.removeAttribute('aria-activedescendant');
+    ativo = -1;
+  };
+  const escolher = (p) => {
+    valor.value = p.code;
+    busca.value = rotuloLocal(p);
+    busca.removeAttribute('aria-invalid');
+    $(`#${id}-erro`).textContent = '';
+    fechar();
+  };
+  const marcar = (i) => {
+    ativo = i;
+    lista.querySelectorAll('[role=option]').forEach((li, j) => li.setAttribute('aria-selected', String(j === i)));
+    if (i >= 0) {
+      busca.setAttribute('aria-activedescendant', `${id}-op-${i}`);
+      lista.children[i]?.scrollIntoView({ block: 'nearest' });
+    }
+  };
+  const abrir = () => {
+    const q = semAcento(busca.value).trim();
+    valor.value = '';
+    itens = (q
+      ? cidades.filter((p) => semAcento(`${p.cidade} ${p.aeroporto} ${p.uf} ${p.code} ${p.apelidos ?? ''}`).includes(q))
+      : cidades
+    ).slice(0, 8);
+    lista.innerHTML = itens.length
+      ? itens.map((p, i) => `<li role="option" id="${id}-op-${i}" aria-selected="false" data-i="${i}"><strong>${esc(p.cidade)}</strong><span>${esc(p.aeroporto)} · ${esc(p.uf)}</span></li>`).join('')
+      : '<li class="nada" role="presentation">Nenhuma cidade com esse nome. Por enquanto o Raero acompanha cidades do Brasil.</li>';
+    lista.hidden = false;
+    busca.setAttribute('aria-expanded', 'true');
+    marcar(itens.length ? 0 : -1);
+  };
+  busca.addEventListener('input', () => {
+    busca.removeAttribute('aria-invalid');
+    $(`#${id}-erro`).textContent = '';
+    abrir();
+  });
+  busca.addEventListener('focus', () => { if (!valor.value) abrir(); });
+  busca.addEventListener('keydown', (ev) => {
+    if (lista.hidden && (ev.key === 'ArrowDown' || ev.key === 'ArrowUp')) return abrir();
+    if (ev.key === 'ArrowDown') { ev.preventDefault(); marcar(Math.min(ativo + 1, itens.length - 1)); }
+    else if (ev.key === 'ArrowUp') { ev.preventDefault(); marcar(Math.max(ativo - 1, 0)); }
+    else if (ev.key === 'Enter' && !lista.hidden && ativo >= 0) { ev.preventDefault(); escolher(itens[ativo]); }
+    else if (ev.key === 'Escape') fechar();
+  });
+  lista.addEventListener('mousedown', (ev) => ev.preventDefault());
+  lista.addEventListener('click', (ev) => {
+    const li = ev.target.closest('[data-i]');
+    if (li) escolher(itens[Number(li.dataset.i)]);
+  });
+  busca.addEventListener('blur', () => {
+    // texto digitado que corresponde a uma única cidade vale como escolha
+    if (!valor.value && itens.length === 1) escolher(itens[0]);
+    fechar();
+  });
+  return { set: (code) => { const p = cidades.find((c) => c.code === code); if (p) escolher(p); else { valor.value = ''; busca.value = ''; } } };
+}
+
+/** Passageiros com − e +. */
+function contador(id, rotulo, ajuda, min, max, valor) {
+  return `
+    <div class="contador-pax" data-contador="${id}" data-min="${min}" data-max="${max}">
+      <div><span class="rotulo" id="${id}-rotulo">${rotulo}</span><span class="small muted">${ajuda}</span></div>
+      <div class="controle" role="group" aria-labelledby="${id}-rotulo">
+        <button type="button" class="redondo" data-passo="-1" aria-label="Menos ${rotulo.toLowerCase()}">−</button>
+        <output id="${id}" aria-live="polite">${valor}</output>
+        <button type="button" class="redondo" data-passo="1" aria-label="Mais ${rotulo.toLowerCase()}">+</button>
+      </div>
+    </div>`;
+}
+
+/** Máscara de moeda: só dígitos, sempre em centavos ("50000" vira "R$ 500,00"). */
+function mascaraReais(input) {
+  const formatar = () => {
+    const dig = input.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 7);
+    input.value = dig ? brlCentavos(Number(dig) / 100) : '';
+  };
+  input.addEventListener('input', formatar);
+  return () => {
+    const dig = input.value.replace(/\D/g, '');
+    return dig ? Number(dig) / 100 : null;
+  };
+}
+
+function ultimoDia(mes) {
+  const [y, m] = mes.split('-').map(Number);
+  return new Date(Date.UTC(y, m, 0)).getUTCDate();
+}
+
+async function telaNovaViagem() {
+  document.title = 'Raero — acompanhar uma viagem';
+  let d = dadosViagens;
+  if (!d) {
     try {
-      const res = await fetch('/api/app/viagens', { method: 'POST', headers: { 'content-type': 'application/json', 'x-raero': '1' }, body: JSON.stringify(corpo), credentials: 'same-origin' });
+      d = dadosViagens = await api('/api/app/viagens');
+    } catch (e) {
+      if (e.status === 401) return ir('/entrar');
+      throw e;
+    }
+  }
+  const ativas = d.viagens.filter((v) => v.situacao === 'ativa').length;
+  if (ativas >= d.limite) {
+    avisoTopo = `No teste, cada pessoa acompanha até ${d.limite} viagens ao mesmo tempo. Pause ou apague uma para incluir outra.`;
+    return ir('/conta');
+  }
+  const hoje = new Date().toISOString().slice(0, 10);
+  main.innerHTML = `
+    <p><a href="/conta" data-nav class="voltar">← Suas viagens</a></p>
+    <h1>Acompanhar uma viagem</h1>
+    <form id="f-viagem" class="form-viagem" novalidate>
+      <fieldset class="bloco">
+        <legend>Rota</legend>
+        ${campoCidade('v-origem', 'De onde você sai', d.cidades)}
+        <button type="button" class="trocar" id="trocar" aria-label="Trocar origem e destino">⇅ Trocar</button>
+        ${campoCidade('v-destino', 'Para onde vai', d.cidades)}
+      </fieldset>
+      <fieldset class="bloco">
+        <legend>Quando é a ida</legend>
+        <div class="meses" role="radiogroup" aria-label="Mês da ida">
+          ${d.meses.map((m, i) => { const c = mesCurto(m); return `<label class="mes"><input type="radio" name="mes" value="${m}"${i === 0 ? ' checked' : ''}><span><strong>${esc(c.mes)}</strong><small>${c.ano}</small></span></label>`; }).join('')}
+        </div>
+        <button type="button" class="chave" role="switch" aria-checked="false" id="so-dias"><span class="trilho" aria-hidden="true"></span>Só alguns dias do mês</button>
+        <div class="grade2" id="dias" hidden>
+          <label class="campo">A partir de<input type="date" id="v-de" name="v-de"></label>
+          <label class="campo">Até<input type="date" id="v-ate" name="v-ate"></label>
+        </div>
+        <p class="erro" id="v-dias-erro"></p>
+      </fieldset>
+      <fieldset class="bloco">
+        <legend>Quem vai</legend>
+        ${contador('v-adultos', 'Adultos', '12 anos ou mais', 1, 9, 1)}
+        ${contador('v-criancas', 'Crianças', '2 a 11 anos', 0, 8, 0)}
+        ${contador('v-bebes', 'Bebês no colo', 'até 2 anos, não entram no total', 0, 4, 0)}
+        <p class="erro" id="v-pax-erro"></p>
+      </fieldset>
+      <fieldset class="bloco">
+        <legend>Preferências</legend>
+        <button type="button" class="chave" role="switch" aria-checked="false" id="so-direto"><span class="trilho" aria-hidden="true"></span>Só voo direto</button>
+        <label class="rotulo-campo" for="v-max">Avisar só abaixo de, por pessoa <span class="muted">(opcional)</span></label>
+        <input type="text" id="v-max" name="v-max" inputmode="numeric" autocomplete="off" placeholder="R$ 500,00" aria-describedby="v-max-ajuda v-max-erro">
+        <p class="small muted" id="v-max-ajuda">Sem valor, o Raero avisa sempre que o preço cair 5% ou mais.</p>
+        <p class="erro" id="v-max-erro"></p>
+      </fieldset>
+      <p class="small muted">O Raero consulta o preço de 1 adulto, só ida, em cache da Aviasales, mais ou menos de hora em hora. O total do grupo é uma estimativa.</p>
+      <div class="rodape-acao">
+        <p class="erro" id="erro-viagem" role="alert"></p>
+        <button class="btn primario largo" type="submit" id="salvar-viagem"><span class="radar-btn" aria-hidden="true"></span><span class="txt">Começar a acompanhar</span></button>
+      </div>
+    </form>`;
+  main.querySelectorAll('[data-nav]').forEach((a) => a.addEventListener('click', (ev) => (ev.preventDefault(), ir(a.getAttribute('href')))));
+  const origem = ligarCidade('v-origem', d.cidades);
+  const destino = ligarCidade('v-destino', d.cidades);
+  $('#trocar').addEventListener('click', () => {
+    const o = $('#v-origem').value;
+    const de = $('#v-destino').value;
+    origem.set(de);
+    destino.set(o);
+  });
+  const chave = (b, aoMudar) => b.addEventListener('click', () => {
+    const on = b.getAttribute('aria-checked') !== 'true';
+    b.setAttribute('aria-checked', String(on));
+    aoMudar?.(on);
+  });
+  const mesEscolhido = () => main.querySelector('input[name=mes]:checked').value;
+  const limitarDias = () => {
+    const m = mesEscolhido();
+    const min = m === hoje.slice(0, 7) ? hoje : `${m}-01`;
+    const max = `${m}-${String(ultimoDia(m)).padStart(2, '0')}`;
+    for (const el of [$('#v-de'), $('#v-ate')]) {
+      el.min = min;
+      el.max = max;
+      if (el.value && (el.value < min || el.value > max)) el.value = '';
+    }
+  };
+  chave($('#so-dias'), (on) => {
+    $('#dias').hidden = !on;
+    if (on) { limitarDias(); $('#v-de').focus(); }
+  });
+  chave($('#so-direto'));
+  main.querySelectorAll('input[name=mes]').forEach((r) => r.addEventListener('change', limitarDias));
+  main.querySelectorAll('[data-contador]').forEach((c) => {
+    const out = c.querySelector('output');
+    const min = Number(c.dataset.min);
+    const max = Number(c.dataset.max);
+    const atualizar = () => {
+      const n = Number(out.value);
+      c.querySelector('[data-passo="-1"]').disabled = n <= min;
+      c.querySelector('[data-passo="1"]').disabled = n >= max;
+    };
+    c.querySelectorAll('[data-passo]').forEach((b) => b.addEventListener('click', () => {
+      out.value = String(Math.min(max, Math.max(min, Number(out.value) + Number(b.dataset.passo))));
+      atualizar();
+      $('#v-pax-erro').textContent = '';
+    }));
+    atualizar();
+  });
+  const lerMax = mascaraReais($('#v-max'));
+
+  const erroCampo = (id, msg, foco) => {
+    const el = $(`#${id}-erro`);
+    if (el) el.textContent = msg;
+    if (foco) { foco.setAttribute('aria-invalid', 'true'); }
+    return foco;
+  };
+  $('#f-viagem').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    main.querySelectorAll('.erro').forEach((e) => (e.textContent = ''));
+    main.querySelectorAll('[aria-invalid]').forEach((e) => e.removeAttribute('aria-invalid'));
+    const o = $('#v-origem').value;
+    const de = $('#v-destino').value;
+    const adultos = Number($('#v-adultos').value);
+    const bebes = Number($('#v-bebes').value);
+    const soDias = $('#so-dias').getAttribute('aria-checked') === 'true';
+    const dataDe = soDias ? $('#v-de').value : '';
+    const dataAte = soDias ? $('#v-ate').value : '';
+    const max = lerMax();
+    const focos = [];
+    if (!o) focos.push(erroCampo('v-origem', 'Escolha de onde você sai na lista de sugestões.', $('#v-origem-busca')));
+    if (!de) focos.push(erroCampo('v-destino', 'Escolha para onde você vai na lista de sugestões.', $('#v-destino-busca')));
+    if (o && de && o === de) focos.push(erroCampo('v-destino', 'A origem e o destino precisam ser diferentes.', $('#v-destino-busca')));
+    if (soDias && dataDe && dataAte && dataDe > dataAte) focos.push(erroCampo('v-dias', 'A primeira data precisa vir antes da segunda.', $('#v-de')));
+    if (soDias && !dataDe && !dataAte) focos.push(erroCampo('v-dias', 'Escolha pelo menos uma data, ou desligue "Só alguns dias".', $('#v-de')));
+    if (bebes > adultos) focos.push(erroCampo('v-pax', 'Cada bebê no colo precisa de um adulto.', $('#v-bebes')));
+    if (max !== null && (max < 50 || max > 20000)) focos.push(erroCampo('v-max', 'Use um valor entre R$ 50,00 e R$ 20.000,00 por pessoa.', $('#v-max')));
+    if (focos.length) {
+      $('#erro-viagem').textContent = 'Confira os campos marcados.';
+      focos[0]?.focus();
+      return;
+    }
+    const btn = $('#salvar-viagem');
+    btn.disabled = true;
+    btn.classList.add('varrendo');
+    btn.querySelector('.txt').textContent = 'Começando…';
+    try {
+      const res = await fetch('/api/app/viagens', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-raero': '1' },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          origin: o,
+          destination: de,
+          month: mesEscolhido(),
+          dayFrom: dataDe ? Number(dataDe.slice(8, 10)) : null,
+          dayTo: dataAte ? Number(dataAte.slice(8, 10)) : null,
+          adults: adultos,
+          children: Number($('#v-criancas').value),
+          infants: bebes,
+          directOnly: $('#so-direto').getAttribute('aria-checked') === 'true',
+          maxPerPax: max,
+        }),
+      });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        const lista = (data.detalhes ?? [data.error ?? `Erro ${res.status}`]).map((x) => `<li>${esc(x)}</li>`).join('');
-        $('#erro-viagem').innerHTML = `<ul>${lista}</ul>`;
-        ocupado(btn, false, 'Começar a acompanhar');
-        return;
-      }
-      carregarViagens();
+      if (!res.ok) throw new Error((data.detalhes ?? [data.error ?? `Erro ${res.status}`]).join(' '));
+      dadosViagens = null;
+      avisoTopo = 'Pronto: o Raero começou a acompanhar esta viagem. A primeira consulta acontece em até 1 hora. Para receber o aviso quando o preço cair, ligue os avisos no celular logo abaixo.';
+      ir('/conta');
     } catch (e) {
       $('#erro-viagem').textContent = e.message;
-      ocupado(btn, false, 'Começar a acompanhar');
+      btn.disabled = false;
+      btn.classList.remove('varrendo');
+      btn.querySelector('.txt').textContent = 'Começar a acompanhar';
     }
   });
 }
@@ -545,6 +815,7 @@ async function montarNotificacoes() {
   });
 }
 
+
 // ---------- roteamento ----------
 
 async function render() {
@@ -557,8 +828,9 @@ async function render() {
       if (token) return entrarComLink(token);
     }
     const estado = await api('/api/app/estado');
-    if (estado.entrou && path !== '/conta') return ir('/conta');
+    if (estado.entrou && path !== '/conta' && path !== '/nova-viagem') return ir('/conta');
     if (!estado.entrou && path !== '/entrar') return ir('/entrar');
+    if (path === '/nova-viagem') return telaNovaViagem();
     if (path === '/conta') return telaConta();
     return telaEntrar(estado);
   } catch (e) {

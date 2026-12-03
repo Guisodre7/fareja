@@ -126,3 +126,14 @@ Uma entrada por etapa publicada: o que entrou no ar, como testar, o que vem depo
 - Boletins, números, atas, mensagens e descrições de tarefa aparecem formatados: títulos, listas, tabelas (números alinhados à direita), citações, negrito, itálico, código e links.
 - Seguro: tudo é escapado antes de formatar (HTML cru vira texto); link só `https://` (abre em nova aba) ou caminho `docs/...` (mostrado como texto). Cada quebra de linha do agente é mantida.
 - `public/admin/markdown.js`; 5 testes novos (inclui tentativa de injeção); axe-core sem violações.
+
+## Backlog do CEO, item 1: experiência do app no celular — publicado (03/12/2026)
+
+- **"Suas viagens" virou a tela principal:** avatar com iniciais, cartões de viagem com o preço grande, total do grupo, queda desde o início, voo e "Ver no site de compra"; estados de carregando (esqueleto), vazio (com chamada para a primeira viagem) e erro (com "Tentar de novo"). Os dados da conta ficaram recolhidos em "Sua conta".
+- **Nova viagem em tela própria (`/nova-viagem`):** busca de cidade ou aeroporto com sugestões (cidade, aeroporto e estado; aceita "sampa", "floripa", "bh", sem acento), botão de trocar origem e destino, meses em botões, "Só alguns dias do mês" com seletor de datas preso ao mês, passageiros com − e +, valor com máscara de reais ("R$ 550,00"), "Só voo direto" como chave, validação em linha com foco no primeiro erro e botão principal fixo no rodapé.
+- **Um único movimento:** o radar girando no botão enquanto a viagem é criada (respeita "reduzir movimento").
+- Depois de criar, a conta mostra a confirmação e chama para ligar os avisos no celular.
+- Correção encontrada no caminho: os meses empurravam a página além da tela e o navegador reduzia o zoom de tudo.
+- Lista de cidades ampliada (37 opções, com aeroportos de São Paulo, Rio e BH separados).
+
+**Verificação:** 122 testes; Playwright com iPhone 13 emulado, claro e escuro: conta, formulário vazio, erros, sugestões e preenchido; axe-core sem violações; sem erros nem avisos no console; sem rolagem lateral.
