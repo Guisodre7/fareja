@@ -75,7 +75,17 @@ describe('aviso da mudança na política', () => {
     expect(await avisarMudancaPolitica(env, NOW, fetch, mailer)).toBe(2);
     expect(caixa.slice(antes).map((m) => m.to).sort()).toEqual(['p1@exemplo.com', 'p2@exemplo.com']);
     expect(caixa.at(-1)!.subject).toBe('Mudamos a política de privacidade do Raero');
-    expect(await avisarMudancaPolitica(env, NOW, fetch, mailer)).toBe(0);
-    expect(await env.DB.prepare("SELECT detail FROM audit_log WHERE action = 'politica.aviso_enviado'").first()).toMatchObject({ detail: '2 de 2 contas' });
+    expect(await avisarMudancaPolitica(env, NOW, fetch, mailer)).toBe(0); // ninguém mais: conclui
+    expect(await avisarMudancaPolitica(env, NOW, fetch, mailer)).toBe(0); // concluído: não repete
+    expect(caixa.length).toBe(antes + 2);
+    expect(await env.DB.prepare("SELECT detail FROM audit_log WHERE action = 'politica.aviso_enviado'").first()).toMatchObject({ detail: '2 de 2 contas nesta rodada' });
+    expect(await env.DB.prepare("SELECT 1 FROM audit_log WHERE action = 'politica.aviso_concluido'").first()).toBeTruthy();
+    // falha de rede num envio não para os outros
+    const env2 = testEnv({ AVISO_EMAIL: '1' });
+    await pessoa(env2, 'q1@exemplo.com');
+    await pessoa(env2, 'q2@exemplo.com');
+    let n = 0;
+    const instavel: EmailSender = { send: async () => { if (n++ === 0) throw new Error('rede'); return { ok: true }; } };
+    expect(await avisarMudancaPolitica(env2, NOW, fetch, instavel)).toBe(1);
   });
 });

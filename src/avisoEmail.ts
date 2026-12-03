@@ -119,21 +119,28 @@ export async function talvezAvisarPorEmail(
 export const AVISO_POLITICA_CHAVE = 'aviso_politica_2026_12_03';
 
 /**
- * Uma única vez: avisa por e-mail quem já tem conta que a política mudou (aviso de preço por e-mail, opcional).
- * Marca no banco antes de mandar (nunca repete) e registra na auditoria quantos foram.
+ * Avisa uma vez cada pessoa com conta que a política mudou (aviso de preço por e-mail, opcional).
+ * Registro por pessoa em app_state ("<chave>:u:<id>", gravado antes do envio: nunca manda duas vezes).
+ * Até 100 por rodada (o limite diário da Brevo grátis é 300); as próximas rodadas continuam até acabar.
  */
 export async function avisarMudancaPolitica(env: Env, now: Date, doFetch: typeof fetch, mailer?: EmailSender): Promise<number> {
   if (!avisoEmailLigado(env)) return 0;
   const db = env.DB;
-  const marcado = await db
-    .prepare('INSERT OR IGNORE INTO app_state (key, value) VALUES (?, ?)')
-    .bind(AVISO_POLITICA_CHAVE, now.toISOString())
-    .run();
-  if (!marcado.meta.changes) return 0; // já foi
-  const { results } = await db.prepare('SELECT email FROM users ORDER BY id LIMIT 280').all<{ email: string }>();
+  if (await db.prepare('SELECT 1 FROM app_state WHERE key = ?').bind(AVISO_POLITICA_CHAVE).first()) return 0; // já terminou
+  const { results } = await db
+    .prepare(`SELECT u.id, u.email FROM users u WHERE NOT EXISTS (SELECT 1 FROM app_state s WHERE s.key = ? || ':u:' || u.id) ORDER BY u.id LIMIT 100`)
+    .bind(AVISO_POLITICA_CHAVE)
+    .all<{ id: number; email: string }>();
+  if (!results.length) {
+    await db.prepare('INSERT OR IGNORE INTO app_state (key, value) VALUES (?, ?)').bind(AVISO_POLITICA_CHAVE, now.toISOString()).run();
+    await audit(env, now, 'sistema', 'politica.aviso_concluido', null, null);
+    return 0;
+  }
   const enviar = mailer ?? brevoSender(env, doFetch);
   let ok = 0;
   for (const u of results) {
+    const marca = await db.prepare('INSERT OR IGNORE INTO app_state (key, value) VALUES (?, ?)').bind(`${AVISO_POLITICA_CHAVE}:u:${u.id}`, now.toISOString()).run();
+    if (!marca.meta.changes) continue; // outra rodada já pegou esta pessoa
     const r = renderEmail({
       previa: 'Agora dá para receber os avisos de queda de preço também por e-mail, se você quiser.',
       titulo: 'Mudamos a política de privacidade',
@@ -145,10 +152,14 @@ export async function avisarMudancaPolitica(env: Env, now: Date, doFetch: typeof
       botao: { href: `${APP}/conta`, label: 'Abrir Sua conta' },
       motivo: 'Você recebeu este e-mail porque tem conta no Raero e a nossa política promete avisar antes quando muda o uso do seu e-mail.',
     });
-    const res = await enviar.send({ to: u.email, subject: 'Mudamos a política de privacidade do Raero', ...r });
-    if (res.ok) ok++;
-    else logEvent(env, 'aviso_politica_erro', { msg: res.error });
+    try {
+      const res = await enviar.send({ to: u.email, subject: 'Mudamos a política de privacidade do Raero', ...r });
+      if (res.ok) ok++;
+      else logEvent(env, 'aviso_politica_erro', { msg: res.error });
+    } catch (e) {
+      logEvent(env, 'aviso_politica_erro', { msg: String(e) });
+    }
   }
-  await audit(env, now, 'sistema', 'politica.aviso_enviado', null, `${ok} de ${results.length} contas`);
+  await audit(env, now, 'sistema', 'politica.aviso_enviado', null, `${ok} de ${results.length} contas nesta rodada`);
   return ok;
 }

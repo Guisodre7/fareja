@@ -16,9 +16,9 @@ export default {
     ctx.waitUntil(
       runCycle(env, 'cron')
         .then(() => runTargets(env, new Date(), fetch))
-        // tarefa única: aviso da mudança na política (só com AVISO_EMAIL ligado; nunca repete)
-        .then(() => avisarMudancaPolitica(env, new Date(), fetch))
         .catch((e) => logEvent(env, 'targets_fatal', { msg: (e as Error).message })),
     );
+    // à parte: aviso da mudança na política (só com AVISO_EMAIL ligado; uma vez por pessoa)
+    ctx.waitUntil(avisarMudancaPolitica(env, new Date(), fetch).catch((e) => logEvent(env, 'aviso_politica_fatal', { msg: (e as Error).message })));
   },
 } satisfies ExportedHandler<Env>;
