@@ -31,7 +31,7 @@ Atualizado em 03/12/2026.
 - [x] 03/12 · App no celular: tela de viagens e formulário novo (8aab09f).
 - [x] 03/12 · **Viagens internacionais**: 19 destinos, um lado no Brasil, sempre em R$ (ee0c2ee, ADR 0015). Teste manual em pendências.
 - [x] 03/12 · **Erros do console** em app.raero.com.br/conta: beacon injetado, histórico e meta (3a17358); conferido em produção sem erros.
-- [ ] **Testes de ponta a ponta** no CI + teste de fumaça pós-publicação.
+- [x] 03/12 · **Testes de ponta a ponta** no CI (todo push e antes de publicar) + conferência da produção depois de publicar (e2fb6f8); primeiro deploy com os dois, verde.
 - [x] 03/12 · Sala de Gestão com Markdown formatado (ecc430a).
 - [ ] **App nativo** (Google Play, como app empacotado do site) — a avaliar depois da Alfa; até lá, o app instalado pelo navegador.
 
