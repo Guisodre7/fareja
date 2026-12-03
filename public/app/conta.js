@@ -60,7 +60,8 @@ function telaEntrar(estado, aviso = '') {
       </label>
       <p class="erro" id="erro-email" role="alert"></p>
       <button class="btn primario largo" type="submit">Receber link e código</button>
-      <p class="small muted">O Raero está em teste, só para quem recebeu convite da lista de espera. Não usamos senha: você recebe um link e um código de 6 dígitos no e-mail.</p>
+      <p class="small muted">${estado.cadastroAberto ? 'Não usamos senha: você recebe um link e um código de 6 dígitos no e-mail.' : 'O Raero está em teste, só para quem recebeu convite da lista de espera. Não usamos senha: você recebe um link e um código de 6 dígitos no e-mail.'}</p>
+      ${estado.cadastroAberto ? '<p>Ainda não tem conta? <a href="/criar" data-nav>Criar conta</a></p>' : ''}
     </form>
     <form class="bloco" id="f-codigo" hidden novalidate>
       <h2>Confira o seu e-mail</h2>
@@ -72,6 +73,7 @@ function telaEntrar(estado, aviso = '') {
       <button class="btn primario largo" type="submit">Entrar</button>
       <button class="link small" type="button" id="outro-email">Usar outro e-mail</button>
     </form>`;
+  main.querySelectorAll('[data-nav]').forEach((a) => a.addEventListener('click', (ev) => (ev.preventDefault(), ir(a.getAttribute('href')))));
   const fEmail = $('#f-email');
   const fCodigo = $('#f-codigo');
   fEmail.addEventListener('submit', async (ev) => {
@@ -130,6 +132,81 @@ async function entrarComLink(token) {
     ir('/conta');
   } catch (e) {
     telaEntrar(await api('/api/app/estado'), e.message);
+  }
+}
+
+// ---------- criar conta (só com o cadastro aberto) ----------
+
+function telaCriar(estado, aviso = '') {
+  document.title = 'Raero — criar conta';
+  if (!estado.cadastroAberto) {
+    main.innerHTML = '<h1>Criar conta</h1><p class="aviso" role="status">O Raero está em teste e, por enquanto, só entra quem recebe convite. Entre na lista de espera em <a href="https://raero.com.br/">raero.com.br</a>.</p>';
+    return;
+  }
+  main.innerHTML = `
+    <h1>Criar conta no Raero</h1>
+    ${aviso ? `<p class="aviso" role="status">${esc(aviso)}</p>` : ''}
+    <form class="bloco" id="f-criar" novalidate>
+      <label class="campo">Seu e-mail
+        <input type="email" id="c-email" name="email" autocomplete="email" inputmode="email" spellcheck="false" required>
+      </label>
+      <label class="check"><input type="checkbox" id="c-termos" required><span>${esc(TEXTO_TERMOS)} <a href="https://raero.com.br/privacidade" target="_blank" rel="noopener">Ler a política de privacidade</a>.</span></label>
+      <label class="check"><input type="checkbox" id="c-novidades"><span>${esc(TEXTO_NOVIDADES)}</span></label>
+      <p class="erro" id="erro-criar" role="alert"></p>
+      <button class="btn primario largo" type="submit">Receber link e código</button>
+      <p class="small muted">Já tem conta? <a href="/entrar" data-nav>Entrar</a></p>
+    </form>
+    <form class="bloco" id="f-criar-codigo" hidden novalidate>
+      <h2>Confirme o seu e-mail</h2>
+      <p id="msg-criar" class="muted"></p>
+      <label class="campo">Código de 6 dígitos
+        <input type="text" id="c-codigo" name="codigo" class="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" spellcheck="false" required>
+      </label>
+      <p class="erro" id="erro-criar-codigo" role="alert"></p>
+      <button class="btn primario largo" type="submit">Confirmar e entrar</button>
+    </form>`;
+  main.querySelectorAll('[data-nav]').forEach((a) => a.addEventListener('click', (ev) => (ev.preventDefault(), ir(a.getAttribute('href')))));
+  $('#f-criar').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const btn = ev.submitter ?? $('#f-criar button');
+    $('#erro-criar').textContent = '';
+    if (!$('#c-email').value.trim()) { $('#erro-criar').textContent = 'Digite o seu e-mail.'; $('#c-email').focus(); return; }
+    if (!$('#c-termos').checked) { $('#erro-criar').textContent = 'Para criar a conta, marque a primeira caixa.'; $('#c-termos').focus(); return; }
+    ocupado(btn, true, 'Enviando…');
+    try {
+      const r = await api('/api/app/criar-conta', { method: 'POST', body: { email: $('#c-email').value.trim(), termos: true, novidades: $('#c-novidades').checked } });
+      $('#msg-criar').textContent = r.mensagem;
+      $('#f-criar').hidden = true;
+      $('#f-criar-codigo').hidden = false;
+      $('#c-codigo').focus();
+    } catch (e) {
+      $('#erro-criar').textContent = e.message;
+      ocupado(btn, false, 'Receber link e código');
+    }
+  });
+  $('#f-criar-codigo').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const btn = ev.submitter ?? $('#f-criar-codigo button');
+    const code = $('#c-codigo').value.replace(/\D/g, '');
+    if (code.length !== 6) { $('#erro-criar-codigo').textContent = 'O código tem 6 números.'; $('#c-codigo').focus(); return; }
+    ocupado(btn, true, 'Confirmando…');
+    try {
+      const r = await api('/api/app/criar-conta/confirmar', { method: 'POST', body: { email: $('#c-email').value.trim(), code } });
+      ir(r.novaConta ? '/nova-viagem' : '/conta');
+    } catch (e) {
+      $('#erro-criar-codigo').textContent = e.message;
+      ocupado(btn, false, 'Confirmar e entrar');
+    }
+  });
+}
+
+async function criarComLink(token) {
+  main.innerHTML = '<p class="muted">Confirmando o seu e-mail…</p>';
+  try {
+    const r = await api('/api/app/criar-conta/confirmar', { method: 'POST', body: { token } });
+    ir(r.novaConta ? '/nova-viagem' : '/conta');
+  } catch (e) {
+    telaCriar(await api('/api/app/estado'), e.message);
   }
 }
 
@@ -903,12 +980,17 @@ async function render() {
   try {
     if (path === '/convite') return telaConvite(tokenDoEndereco());
     if (path === '/junto') return telaJunto(tokenDoEndereco());
+    if (path === '/criar') {
+      const token = tokenDoEndereco();
+      if (token) return criarComLink(token);
+    }
     if (path === '/entrar') {
       const token = tokenDoEndereco();
       if (token) return entrarComLink(token);
     }
     const estado = await api('/api/app/estado');
     if (estado.entrou && path !== '/conta' && path !== '/nova-viagem') return ir('/conta');
+    if (!estado.entrou && path === '/criar') return telaCriar(estado);
     if (!estado.entrou && path !== '/entrar') return ir('/entrar');
     if (path === '/nova-viagem') return telaNovaViagem();
     if (path === '/conta') return telaConta();

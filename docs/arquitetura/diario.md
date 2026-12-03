@@ -172,3 +172,12 @@ Uma entrada por etapa publicada: o que entrou no ar, como testar, o que vem depo
 **Verificação:** 134 testes (logo, botão, texto puro, contato e motivo em todos; código no texto; escape de HTML); capturas na largura de celular.
 
 **Teste manual:** Admin → Convites → "Enviar e-mails de teste para mim" → abra no Gmail do celular (claro e escuro) e, se tiver, no Outlook.
+
+## Backlog do CEO, item 4: conta com verificação de e-mail — publicado, DESLIGADO (03/12/2026)
+
+- Fluxo pronto para abrir ao público sem reescrever: `/criar` pede o e-mail e o "concordo", manda link e código de 6 dígitos ("Confirme o seu e-mail"), e só cria a conta depois da confirmação (com consentimento registrado e boas-vindas). Vai direto para "Nova viagem".
+- Mesmas proteções do login: hash no banco, 15 minutos, uso único, 5 tentativas, limite por IP e por e-mail; a resposta não revela se o e-mail já tem conta (quem já tem só entra).
+- **Atrás da chave `CADASTRO_ABERTO`, desligada.** Enquanto isso, a Alfa continua só por convite e `/criar` explica isso. Migration 0013 (aditiva): `signups`.
+- **Para abrir (decisão do CEO):** revisar a política de privacidade (hoje diz "conta só para quem recebeu convite") e pôr `"CADASTRO_ABERTO": "1"` em `wrangler.jsonc` → `vars`.
+
+**Verificação:** 137 testes (fechado por padrão; código, link, tentativas, conta existente); tela verificada com a chave ligada só no ambiente local, axe-core sem violações.

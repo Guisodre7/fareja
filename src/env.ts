@@ -32,4 +32,6 @@ export interface Env {
   STAGING?: string;
   /** Token da API dos agentes (secret, 32+ caracteres). Sem ele, agentes.raero.com.br responde 503. */
   AGENT_API_TOKEN?: string;
+  /** "1" abre o cadastro ao público (com confirmação de e-mail). Desligado por padrão: Alfa só por convite. Abrir depende do CEO. */
+  CADASTRO_ABERTO?: string;
 }

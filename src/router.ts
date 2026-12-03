@@ -35,7 +35,7 @@ export const APP_HOST = 'app.raero.com.br';
 export const AGENTS_HOST = 'agentes.raero.com.br';
 const PUBLIC_API = ['/api/health', '/api/lista'];
 /** Páginas do app do público (uma página só, que decide o que mostrar pelo endereço). */
-const APP_PAGES = ['/', '/entrar', '/convite', '/junto', '/conta', '/nova-viagem'];
+const APP_PAGES = ['/', '/entrar', '/criar', '/convite', '/junto', '/conta', '/nova-viagem'];
 
 export type HostRole = 'site' | 'admin' | 'app' | 'agentes' | 'reserva' | 'local';
 

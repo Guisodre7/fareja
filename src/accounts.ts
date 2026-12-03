@@ -7,7 +7,7 @@
  */
 import { audit } from './audit';
 import { loginRateLimited } from './auth';
-import { brevoSender, emailConfigured, inviteEmail, loginEmail, welcomeEmail, type EmailSender } from './email';
+import { brevoSender, emailConfigured, inviteEmail, loginEmail, verifyEmail, welcomeEmail, type EmailSender } from './email';
 import type { Env } from './env';
 import { logEvent } from './log';
 import { bestForTrip, type TripRow } from './targets';
@@ -121,6 +121,8 @@ async function grantConsent(db: D1Database, userId: number, purpose: 'termos' | 
     .run();
 }
 
+export const cadastroAberto = (env: Env) => env.CADASTRO_ABERTO === '1';
+
 /** Boas-vindas depois de criar a conta. Falha no envio não impede a conta (fica no log). */
 async function sendWelcome(env: Env, deps: AppDeps, email: string) {
   const r = await (deps.mailer ?? brevoSender(env, deps.fetch)).send({ to: email, ...welcomeEmail(`${APP_ORIGIN}/nova-viagem`) });
@@ -217,7 +219,72 @@ export async function handleAppApi(req: Request, env: Env, deps: AppDeps): Promi
 
   if (path === '/api/app/estado' && method === 'GET') {
     const me = await currentUser(req, db, now);
-    return json({ entrou: Boolean(me), emailDisponivel: emailConfigured(env) || Boolean(deps.mailer) });
+    return json({ entrou: Boolean(me), emailDisponivel: emailConfigured(env) || Boolean(deps.mailer), cadastroAberto: cadastroAberto(env) });
+  }
+
+  // ---------- criar conta sem convite (só com CADASTRO_ABERTO = "1") ----------
+  if (path === '/api/app/criar-conta' && method === 'POST') {
+    if (!cadastroAberto(env)) return err(403, 'O Raero está em teste e, por enquanto, só entra quem recebe convite. Entre na lista de espera em raero.com.br.');
+    if (await loginRateLimited(env, `cadastro:${ip}`, now, false)) return err(429, 'Muitos pedidos seguidos. Tente de novo daqui a 15 minutos.');
+    await loginRateLimited(env, `cadastro:${ip}`, now, true);
+    const email = normalizeEmail(body?.email);
+    if (!validEmail(email)) return err(400, 'Confira o e-mail: ele parece incompleto.');
+    if (body?.termos !== true) return err(400, 'Para criar a conta, marque que concorda com os termos e a política de privacidade.');
+    const generic = json({ ok: true, mensagem: 'Enviamos um link e um código de 6 dígitos para este e-mail. Confira também o spam.' });
+    const mailer = deps.mailer ?? brevoSender(env, deps.fetch);
+    const existente = await db.prepare('SELECT id FROM users WHERE email = ?').bind(email).first<{ id: number }>();
+    const recentes = await db.prepare('SELECT COUNT(*) AS n FROM signups WHERE email = ? AND created_at >= ?').bind(email, new Date(now.getTime() - 3_600_000).toISOString()).first<{ n: number }>();
+    if ((recentes?.n ?? 0) >= LOGIN_PER_USER_PER_HOUR) return generic;
+    const token = randomToken();
+    const code = randomCode();
+    await db.batch([
+      db.prepare('DELETE FROM signups WHERE expires_at < ?').bind(new Date(now.getTime() - 86_400_000).toISOString()),
+      db
+        .prepare('INSERT INTO signups (token_hash, code_hash, email, novidades, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)')
+        .bind(await sha256(token), await sha256(`${email}:${code}`), email, body?.novidades === true ? 1 : 0, now.toISOString(), new Date(now.getTime() + LOGIN_TTL_MIN * 60_000).toISOString()),
+    ]);
+    // quem já tem conta recebe a mesma confirmação, que vale como entrada: a resposta não revela se a conta existe
+    const sent = await mailer.send({ to: email, ...verifyEmail(`${APP_ORIGIN}/criar#t=${token}`, code) });
+    if (!sent.ok) logEvent(env, 'signup_email_error', { msg: sent.error, existente: Boolean(existente) });
+    return generic;
+  }
+  if (path === '/api/app/criar-conta/confirmar' && method === 'POST') {
+    if (!cadastroAberto(env)) return err(403, 'O cadastro está fechado no momento.');
+    if (await loginRateLimited(env, `cadastro-codigo:${ip}`, now, false)) return err(429, 'Muitas tentativas. Aguarde 15 minutos e peça um código novo.');
+    const ts = now.toISOString();
+    let row: { token_hash: string; email: string; novidades: number; attempts: number } | null = null;
+    if (typeof body?.token === 'string' && body.token.length >= 20) {
+      row = await db.prepare('SELECT token_hash, email, novidades, attempts FROM signups WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?').bind(await sha256(body.token), ts).first();
+    } else {
+      const email = normalizeEmail(body?.email);
+      const code = String(body?.code ?? '').replace(/\D/g, '');
+      if (validEmail(email) && code.length === 6) {
+        const last = await db
+          .prepare('SELECT token_hash, code_hash, email, novidades, attempts FROM signups WHERE email = ? AND used_at IS NULL AND expires_at > ? ORDER BY created_at DESC LIMIT 1')
+          .bind(email, ts)
+          .first<{ token_hash: string; code_hash: string; email: string; novidades: number; attempts: number }>();
+        if (last && last.attempts < LOGIN_MAX_ATTEMPTS) {
+          if (last.code_hash === (await sha256(`${email}:${code}`))) row = last;
+          else await db.prepare('UPDATE signups SET attempts = attempts + 1 WHERE token_hash = ?').bind(last.token_hash).run();
+        }
+      }
+    }
+    if (!row || row.attempts >= LOGIN_MAX_ATTEMPTS) {
+      await loginRateLimited(env, `cadastro-codigo:${ip}`, now, true);
+      return err(400, 'Link ou código inválido ou vencido. Peça um novo.');
+    }
+    const used = await db.prepare('UPDATE signups SET used_at = ? WHERE token_hash = ? AND used_at IS NULL').bind(ts, row.token_hash).run();
+    if (!used.meta.changes) return err(400, 'Este link já foi usado. Peça um novo.');
+    const novo = await db.prepare('INSERT OR IGNORE INTO users (email, created_at) VALUES (?, ?)').bind(row.email, ts).run();
+    const user = (await db.prepare('SELECT id FROM users WHERE email = ?').bind(row.email).first<{ id: number }>())!;
+    if (novo.meta.changes) {
+      await grantConsent(db, user.id, 'termos', now);
+      if (row.novidades) await grantConsent(db, user.id, 'novidades', now);
+      await audit(env, now, `usuario:${user.id}`, 'conta.criada', `usuario:${user.id}`, 'cadastro com e-mail confirmado');
+      await sendWelcome(env, deps, row.email);
+    }
+    const session = await createSession(db, user.id, now, deviceLabel(req));
+    return json({ ok: true, novaConta: Boolean(novo.meta.changes) }, 200, { 'set-cookie': sessionCookie(session) });
   }
 
   // pedir link + código
