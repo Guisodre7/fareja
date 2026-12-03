@@ -20,7 +20,7 @@ import {
 import type { Env } from './env';
 import { emReais, fixLegacyAviasalesLink, manualLinks, officialPartnerLink } from './links';
 import { phase0Metrics } from './metrics';
-import { redact } from './log';
+import { logEvent, redact } from './log';
 import { broadcastPush, getVapid } from './push';
 import { classifyOffer, evaluateCriteria, loadOffersForConfig, type OfferRow } from './offers';
 import { runCycle, sourceStatuses } from './scheduler';
@@ -300,7 +300,8 @@ export async function handleApi(req: Request, env: Env, deps: ApiDeps = {}): Pro
       if (!offer?.deep_link || !/^https:\/\//.test(offer.deep_link)) return Response.redirect(`${url.origin}/painel/#ofertas`, 302);
       const subId = `o${offer.id}`;
       // links antigos gravados antes de 03/12/2026 abriam a página inicial: converte na hora
-      const { url: target } = await officialPartnerLink(env, deps.fetch ?? fetch, emReais(fixLegacyAviasalesLink(offer.deep_link)), subId);
+      const { url: target, via } = await officialPartnerLink(env, deps.fetch ?? fetch, emReais(fixLegacyAviasalesLink(offer.deep_link)), subId);
+      if (via === 'direto' && env.TRAVELPAYOUTS_TRS && /aviasales\.com/.test(target)) logEvent(env, 'link_oficial_indisponivel', { subId });
       const from = ['ofertas', 'alertas', 'painel'].includes(url.searchParams.get('from') ?? '') ? url.searchParams.get('from')! : 'outro';
       await db
         .prepare('INSERT INTO offer_clicks (offer_id, offer_key, source, sub_id, from_page, created_at) VALUES (?,?,?,?,?,?)')
