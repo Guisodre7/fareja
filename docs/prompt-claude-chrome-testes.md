@@ -20,7 +20,7 @@ ETAPA 2 — Link de compra do Raero
 ETAPA 3 — E-mails fora da aba Promoções
 1. Na Brevo (app.brevo.com): procure em Transacional → Configurações, ou Settings → Tracking, uma opção para desligar o rastreamento de ABERTURA e de CLIQUE dos e-mails transacionais. Se existir, desligue e me diga onde estava.
 2. Se não existir, abra o suporte/chat da Brevo e envie exatamente: "Please disable open and click tracking for transactional emails sent from avisos@raero.com.br. Account owner request." Me diga o número do chamado.
-3. Em admin.raero.com.br → Convites → "Enviar e-mails de teste para mim". Espere 2 minutos e, no Gmail, diga em qual aba cada um dos 5 e-mails caiu (Principal ou Promoções), e se aparecem com o logo, o botão e o rodapé.
+3. Em admin.raero.com.br → Convites → "Enviar e-mails de teste para mim". Espere 2 minutos e, no Gmail, diga em qual aba cada um dos 5 e-mails caiu (Principal ou Promoções), e confira que vêm SEM imagem, com o nome "Raero" em texto, um único botão verde e o rodapé em texto.
 
 ETAPA 4 — Notificação neste computador
 1. Em app.raero.com.br/conta, clique em "Ativar avisos neste computador" e permita.
@@ -31,6 +31,22 @@ ETAPA 4 — Notificação neste computador
 ETAPA 5 — Viagem internacional
 1. Em app.raero.com.br, clique em "Acompanhar outra viagem" e crie: São Paulo → Lisboa, em março de 2027, 1 adulto, sem preço máximo.
 2. Diga se as 4 etapas funcionaram e se a viagem aparece em "Suas viagens". (O preço pode levar até 1 hora; eu confiro depois.)
+
+ETAPA 6 — Aviso de preço por e-mail
+1. No Gmail, procure o e-mail "Mudamos a política de privacidade do Raero" (enviado em 03/12). Diga se chegou, em qual aba (Principal ou Promoções) e se o botão "Abrir Sua conta" leva a app.raero.com.br/conta.
+2. Em app.raero.com.br/conta, abra "Sua conta" e marque "Receber também por e-mail os avisos de queda de preço". Diga se apareceu "Pronto: os avisos também chegam por e-mail."
+3. Desmarque e diga se apareceu "Pronto: sem avisos por e-mail." Depois MARQUE DE NOVO (deixe ligado).
+4. Não tente provocar um aviso de preço: ele só sai quando o preço cai de verdade.
+
+ETAPA 7 — Aparência (tema claro padrão)
+1. Em app.raero.com.br/conta, confira que a tela está CLARA (fundo claro), mesmo que o computador esteja no modo escuro.
+2. Em "Sua conta" → Aparência, escolha "Escura". A tela deve ficar escura na hora. Recarregue: deve continuar escura.
+3. Escolha "Clara (padrão)" de novo e recarregue: deve voltar a clara. Print das duas.
+
+ETAPA 8 — O bilhete e a criação em etapas
+1. Em "Suas viagens", confira em cada viagem: a cidade escrita grande e o código do aeroporto pequeno embaixo (ex.: "Salvador" e "SSA · …"), quem vai, a linha picotada, o preço por pessoa e o carimbo ("Vigiando" ou "↓ X% desde o início").
+2. Clique em "Acompanhar outra viagem" e NÃO salve: escolha Recife → Brasília e confira que o bilhete do topo mostra "Recife" e "Brasília". Clique em Continuar; escolha um mês e confira que o bilhete mostra o mês; Continuar; aumente Adultos para 2 e confira "2 adultos"; Continuar. Na etapa 4, clique em Voltar até a etapa 1 e saia pelo link "← Suas viagens" (sem criar a viagem).
+3. Diga se algo ficou cortado, sobreposto ou difícil de ler.
 
 FIM: relatório com OK / FALHOU por etapa, o que viu e os prints.
 ```
