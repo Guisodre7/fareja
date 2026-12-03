@@ -61,3 +61,13 @@ describe('conferência do preço', () => {
     expect(ondeEsta({ conferencia: 'sem_cota', conferidoEm: null, googleMenor: null, googleMenorCia: null, googleBr: null, googleBrCia: null, googleLink: null }, 350)).toBe('Preço visto na Aviasales; não deu para conferir em tempo real agora.');
   });
 });
+
+describe('onde está o mais barato', () => {
+  it('não diz "na Aviasales" quando o mais barato é do Google Flights', () => {
+    const c = { conferencia: 'confirmado' as const, conferidoEm: NOW.toISOString(), googleMenor: 300, googleMenorCia: 'Azul', googleBr: 420, googleBrCia: 'GOL', googleLink: null };
+    const t = ondeEsta(c, 350);
+    expect(t).toMatch(/está no Google Flights \(Azul\)/);
+    expect(t).not.toMatch(/na Aviasales/);
+    expect(ondeEsta({ ...c, googleMenor: 400 }, 350)).toMatch(/está na Aviasales/);
+  });
+});

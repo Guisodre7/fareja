@@ -122,7 +122,11 @@ export function ondeEsta(c: ConfirmResult, aviasalesPerPax: number): string {
       return `${brl(c.googleBr)} por pessoa no site da ${c.googleBrCia}, em reais (conferido no Google Flights às ${hora(c.conferidoEm)}).`;
     }
     const br = c.googleBr !== null && c.googleBrCia ? ` No site da ${c.googleBrCia}: ${brl(c.googleBr)}.` : '';
-    return `Conferido no Google Flights às ${hora(c.conferidoEm)}. O mais barato (${brl(menor)}) está na Aviasales, em que alguns vendedores cobram em dólar.${br}`;
+    // diz onde o mais barato está de verdade: na Aviasales ou no Google Flights (com a companhia)
+    const onde = aviasalesPerPax <= (c.googleMenor ?? Infinity)
+      ? 'está na Aviasales, em que alguns vendedores cobram em dólar'
+      : `está no Google Flights${c.googleMenorCia ? ` (${c.googleMenorCia})` : ''}`;
+    return `Conferido no Google Flights às ${hora(c.conferidoEm)}. O mais barato (${brl(menor)}) ${onde}.${br}`;
   }
   if (c.conferencia === 'diferente' && c.conferidoEm && c.googleMenor !== null) {
     return `No Google Flights às ${hora(c.conferidoEm)}, a partir de ${brl(c.googleMenor)}: o preço pode ter mudado.`;

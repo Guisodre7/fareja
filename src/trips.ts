@@ -352,6 +352,9 @@ function conferenciaDoCartao(p: any, aviasalesPerPax: number) {
     companhiaBr: p.google_br_cia as string | null,
     precoBr: p.google_br as number | null,
     maisBarato: menor,
-    maisBaratoGanha: cheapestWins(p.google_br ?? null, menor),
+    maisBaratoOnde: aviasalesPerPax <= (p.google_menor ?? Infinity) ? 'aviasales' : 'google',
+    maisBaratoCia: aviasalesPerPax <= (p.google_menor ?? Infinity) ? null : (p.google_menor_cia as string | null),
+    // só com preço confirmado: um "diferente" não pode tirar a companhia do destaque
+    maisBaratoGanha: p.conferencia === 'confirmado' && cheapestWins(p.google_br ?? null, menor),
   };
 }

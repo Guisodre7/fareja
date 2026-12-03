@@ -524,7 +524,10 @@ function blocoConferencia(v, b) {
   if (c.precoBr === null || c.maisBarato < c.precoBr) {
     const eco = c.precoBr !== null ? c.precoBr - c.maisBarato : 0;
     const grupo = v.pessoasPagantes > 1 && eco > 0 ? `: economia de ${brl(eco * v.pessoasPagantes)} para o grupo` : eco > 0 ? `: economia de ${brl(eco)}` : '';
-    linhas.push(`<li><strong>${brl(c.maisBarato)}</strong> por pessoa, o mais barato, na Aviasales (alguns vendedores cobram em dólar, com IOF e câmbio)${grupo}</li>`);
+    const onde = c.maisBaratoOnde === 'google'
+      ? `no Google Flights${c.maisBaratoCia ? ` (${esc(c.maisBaratoCia)})` : ''}`
+      : 'na Aviasales (alguns vendedores cobram em dólar, com IOF e câmbio)';
+    linhas.push(`<li><strong>${brl(c.maisBarato)}</strong> por pessoa, o mais barato, ${onde}${grupo}</li>`);
   }
   return `<div class="conferido"><p class="small"><span aria-hidden="true">✓</span> Conferido no Google Flights às ${hora}</p><ul class="dois-precos">${linhas.join('')}</ul></div>`;
 }
