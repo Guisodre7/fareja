@@ -24,13 +24,13 @@ Atualizado em 03/12/2026.
 - [ ] **Notificações no computador** (Chrome/Edge/Firefox no Mac e Windows, Safari no Mac), com instruções.
 - [ ] **Aviso por e-mail** para quem não quer notificação (preferência por pessoa, limite de frequência, parar de receber).
 - [ ] **E-mails fora da aba Promoções** do Gmail (sem rastreamento nos transacionais, modelo leve).
-- [ ] **E-mails redesenhados** (convite, código, verificação, boas-vindas) com a marca.
-- [ ] **Conta padrão com verificação de e-mail** (Alfa continua por convite atrás de uma chave).
-- [ ] **Foto de perfil** (R2 já ativo).
-- [ ] **Engajamento com dado real:** "próxima consulta em mm:ss", último preço visto, histórico, linha do tempo, guia para ativar notificações.
+- [x] 03/12 · **E-mails redesenhados** (convite, código, verificação, boas-vindas) com a marca (cfb5fe9). Teste no Gmail/Outlook em pendências.
+- [x] 03/12 · **Conta padrão com verificação de e-mail**, desligada atrás de `CADASTRO_ABERTO` (4e2c106). Abrir ao público: decisão do CEO.
+- [ ] **Foto de perfil** (R2 já ativo): iniciais no ar; upload espera o "sim" do CEO para mudar a política de privacidade (foto é dado pessoal).
+- [x] 03/12 · **Engajamento com dado real** (publicado no item 2): "próxima consulta em mm:ss", último preço visto, histórico, linha do tempo, guia para ativar notificações.
 - [x] 03/12 · App no celular: tela de viagens e formulário novo (8aab09f).
-- [ ] **Viagens internacionais** (se as fontes cobrirem; sempre em R$).
-- [ ] **Erros do console** em app.raero.com.br/conta.
+- [x] 03/12 · **Viagens internacionais**: 19 destinos, um lado no Brasil, sempre em R$ (ee0c2ee, ADR 0015). Teste manual em pendências.
+- [x] 03/12 · **Erros do console** em app.raero.com.br/conta: beacon injetado, histórico e meta (3a17358); conferido em produção sem erros.
 - [ ] **Testes de ponta a ponta** no CI + teste de fumaça pós-publicação.
 - [x] 03/12 · Sala de Gestão com Markdown formatado (ecc430a).
 - [ ] **App nativo** (Google Play, como app empacotado do site) — a avaliar depois da Alfa; até lá, o app instalado pelo navegador.
