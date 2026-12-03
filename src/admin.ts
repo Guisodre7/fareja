@@ -134,7 +134,7 @@ export async function handleAdmin(req: Request, env: Env, now: Date, actor: stri
 
 // ---------- Fase 0 ----------
 
-/** Situação de uma taxa diante da meta: só há veredito com janelas fechadas suficientes. */
+/** Situação de uma taxa diante da meta: só há veredito com janelas fechadas suficientes na faixa que o produto atende (7+ dias). */
 export function gateVerdict(rate: { activations: number; rate: number | null }, minActivations = 30): 'acima' | 'abaixo' | 'sem_dados' {
   if (rate.rate === null || rate.activations < minActivations) return 'sem_dados';
   return rate.rate >= PHASE0_GOAL ? 'acima' : 'abaixo';
@@ -161,15 +161,16 @@ async function phase0Detail(db: D1Database, now: Date) {
         points,
         lastObservedAt: last,
         currentMinPerPax: current.length ? Math.min(...current) : null,
-        rate5: { closed: r5.closed, open: r5.open },
-        rate10: { closed: r10.closed, open: r10.open },
+        // por rota, só a faixa que o produto atende (7+ dias de antecedência)
+        rate5: r5.atende,
+        rate10: r10.atende,
         dropMedianHours: median(d.finished),
       };
     })
     .sort((a, b) => a.route.localeCompare(b.route));
   return {
     goal: PHASE0_GOAL,
-    thresholds: m.thresholds.map((t) => ({ ...t, verdict: gateVerdict(t.closed) })),
+    thresholds: m.thresholds.map((t) => ({ ...t, verdict: gateVerdict(t.atende.closed) })),
     drops: m.drops,
     series: m.series,
     observations: m.observations,
@@ -319,7 +320,7 @@ async function overview(env: Env, now: Date) {
   ]);
   return {
     goal: PHASE0_GOAL,
-    thresholds: p0.thresholds.map((t) => ({ ...t, verdict: gateVerdict(t.closed) })),
+    thresholds: p0.thresholds.map((t) => ({ ...t, verdict: gateVerdict(t.atende.closed) })),
     drops: p0.drops,
     observations: p0.observations,
     since: p0.since,

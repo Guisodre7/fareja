@@ -160,15 +160,16 @@ function posicionarMarcadores(root) {
   });
 }
 
+/** A régua mede só o que o produto atende: quem começa a acompanhar com 7 dias ou mais até a partida. */
 function regua(thresholds, goal) {
-  const max = Math.max(0.4, ...thresholds.flatMap((t) => [t.closed.rate ?? 0, t.open.rate ?? 0]).map((r) => Math.ceil((r * 1.15) / 0.1) * 0.1));
+  const max = Math.max(0.4, ...thresholds.flatMap((t) => [t.atende.closed.rate ?? 0, t.atende.open.rate ?? 0]).map((r) => Math.ceil((r * 1.15) / 0.1) * 0.1));
   const W = 1000;
   const x = (r) => (Math.min(r, max) / max) * W;
   const linhas = thresholds.map((t) => {
-    const fechado = t.closed.rate;
-    const aberto = t.open.rate;
+    const fechado = t.atende.closed.rate;
+    const aberto = t.atende.open.rate;
     const principal = fechado ?? aberto;
-    const desc = `Queda de ${t.pct}% ou mais: ${fechado !== null ? `${fmtPct(fechado)} com janelas fechadas` : 'sem janelas fechadas ainda'}; ${aberto !== null ? `${fmtPct(aberto)} parcial` : 'sem parcial'}; meta ${fmtPct(goal)}.`;
+    const desc = `Queda de ${t.pct}% ou mais, com 7 dias ou mais de antecedência: ${fechado !== null ? `${fmtPct(fechado)} com janelas fechadas` : 'sem janelas fechadas ainda'}; ${aberto !== null ? `pelo menos ${fmtPct(aberto)} parcial` : 'sem parcial'}; meta ${fmtPct(goal)}.`;
     return `
       <div class="regua-linha">
         <span class="rotulo">Queda de ${t.pct}%</span>
@@ -180,35 +181,63 @@ function regua(thresholds, goal) {
         </svg>
         ${aberto !== null ? `<span class="marcador anel" data-pos="${(x(aberto) / W) * 100}" aria-hidden="true"></span>` : ''}
         ${fechado !== null ? `<span class="marcador ponto" data-pos="${(x(fechado) / W) * 100}" aria-hidden="true"></span>` : ''}</div>
-        <span class="valor"><b>${fmtPct(principal)}</b><span class="small muted">${fechado !== null ? `${fmtInt(t.closed.activations)} ativações` : 'parcial'}</span></span>
+        <span class="valor"><b>${fechado !== null ? fmtPct(fechado) : aberto !== null ? `≥ ${fmtPct(aberto)}` : '—'}</b><span class="small muted">${fechado !== null ? `${fmtInt(t.atende.closed.activations)} ativações` : 'parcial (piso)'}</span></span>
       </div>`;
   });
   return `
     <div class="regua">${linhas.join('')}</div>
     <div class="legenda-regua">
       <span><i class="cheio"></i>Janelas fechadas (a data já partiu: número definitivo)</span>
-      <span><i class="vazio"></i>Parcial (datas que ainda não partiram)</span>
-      <span>Linha tracejada: meta de ${fmtPct(goal)}. A régua vai até ${fmtPct(max)}.</span>
+      <span><i class="vazio"></i>Parcial: datas que ainda não partiram. É um piso: só pode subir até a partida.</span>
+      <span>Só quem começa a acompanhar com 7 dias ou mais de antecedência. Linha tracejada: meta de ${fmtPct(goal)}. A régua vai até ${fmtPct(max)}.</span>
     </div>`;
 }
 
 function fraseFase0(thresholds) {
   const t10 = thresholds.find((t) => t.pct === 10);
   const t5 = thresholds.find((t) => t.pct === 5);
-  const usa = (t) => t && (t.closed.rate ?? t.open.rate) !== null;
-  const t = usa(t10) ? t10 : usa(t5) ? t5 : null;
-  if (!t) return 'Ainda não há medição suficiente: as rotas de medição precisam de alguns dias de coleta.';
-  const fechado = t.closed.rate !== null;
-  const r = fechado ? t.closed.rate : t.open.rate;
+  const usa = (t) => t && (t.atende.closed.rate ?? t.atende.open.rate) !== null;
+  const t = usa(t5) ? t5 : usa(t10) ? t10 : null;
+  if (!t) return 'Ainda não há medição suficiente com 7 dias ou mais de antecedência: as rotas de medição precisam de alguns dias de coleta.';
+  const fechado = t.atende.closed.activations >= 30 && t.atende.closed.rate !== null;
+  if (fechado) {
+    const n = Math.round(t.atende.closed.rate * 100);
+    return `Para quem começa a acompanhar com <b>7 dias ou mais</b> de antecedência, em <b>${n} de cada 100</b> vezes o menor preço caiu <b>${t.pct}% ou mais</b> antes da partida.`;
+  }
+  const r = t.atende.open.rate ?? t.atende.closed.rate;
   const n = Math.round(r * 100);
-  const base = `Em <b>${n} de cada 100</b> vezes, o menor preço caiu <b>${t.pct}% ou mais</b> depois que alguém começaria a acompanhar`;
-  return fechado ? `${base}.` : `${base}. <span class="muted">Número parcial: as datas medidas ainda não partiram.</span>`;
+  return `Até agora, para quem começa a acompanhar com <b>7 dias ou mais</b> de antecedência, o menor preço já caiu <b>${t.pct}% ou mais</b> em <b>pelo menos ${n} de cada 100</b> vezes. <span class="muted">Número parcial: a maior parte dessas datas ainda não partiu, e o número só pode subir até lá. Sem selo de meta enquanto não houver 30 ativações com a data já partida nessa faixa (hoje: ${fmtInt(t.atende.closed.activations)}).</span>`;
+}
+
+const FAIXAS = { '0-6': '0 a 6 dias', '7-20': '7 a 20 dias', '21-60': '21 a 60 dias', '61+': '61 dias ou mais' };
+
+/** Tabela por antecedência: mostra de onde vem o número e por que a última hora não conta. */
+function tabelaAntecedencia(thresholds) {
+  const t5 = thresholds.find((t) => t.pct === 5);
+  const t10 = thresholds.find((t) => t.pct === 10);
+  if (!t5?.byLead) return '';
+  const cel = (r, fechado) => (r.rate === null ? '<td class="n">—</td>' : `<td class="n">${fechado ? '' : '≥ '}${fmtPct(r.rate)} <span class="small muted">(${fmtInt(r.results)} de ${fmtInt(r.activations)})</span></td>`);
+  const linhas = t5.byLead
+    .map((b, i) => {
+      const b10 = t10.byLead[i];
+      const atende = b.band !== '0-6';
+      return `<tr${atende ? '' : ' class="muted"'}><th scope="row">${FAIXAS[b.band]}${atende ? '' : ' <span class="small">(última hora: fora do produto)</span>'}</th>${cel(b.closed, true)}${cel(b.open, false)}${cel(b10.closed, true)}${cel(b10.open, false)}</tr>`;
+    })
+    .join('');
+  return `
+    <div class="superficie rolagem">
+      <table>
+        <caption>Taxa de queda por antecedência (dias entre começar a acompanhar e a partida). Fechadas: a data já partiu. Parcial: ainda não partiu (piso).</caption>
+        <thead><tr><th>Antecedência</th><th class="n">Caiu 5%, fechadas</th><th class="n">Caiu 5%, parcial</th><th class="n">Caiu 10%, fechadas</th><th class="n">Caiu 10%, parcial</th></tr></thead>
+        <tbody>${linhas}</tbody>
+      </table>
+    </div>`;
 }
 
 const VEREDITO = {
   acima: '<span class="estado ok">Acima da meta</span>',
   abaixo: '<span class="estado atencao">Abaixo da meta</span>',
-  sem_dados: '<span class="estado neutro">Amostra ainda pequena</span>',
+  sem_dados: '<span class="estado neutro">Sem selo: amostra ainda pequena</span>',
 };
 
 // ---------- gráfico de barras ----------
@@ -256,6 +285,10 @@ async function renderVisaoGeral(main) {
         ${d.thresholds.map((t) => `Queda de ${t.pct}%: ${VEREDITO[t.verdict]}`).join(' ')}
       </p>
     </section>
+    <section class="secao" aria-labelledby="t-antecedencia">
+      <h2 id="t-antecedencia">Por antecedência</h2>
+      ${tabelaAntecedencia(d.thresholds)}
+    </section>
     <section class="secao" aria-labelledby="t-num">
       <h2 id="t-num">Números</h2>
       <div class="numeros">
@@ -300,12 +333,16 @@ async function renderFase0(main) {
     )
     .join('');
   const t = (pct) => d.thresholds.find((x) => x.pct === pct);
-  const det = (x) => `${fmtInt(x.closed.results)} de ${fmtInt(x.closed.activations)} (fechadas) e ${fmtInt(x.open.results)} de ${fmtInt(x.open.activations)} (parcial)`;
+  const det = (x) => `${fmtInt(x.atende.closed.results)} de ${fmtInt(x.atende.closed.activations)} (fechadas) e ${fmtInt(x.atende.open.results)} de ${fmtInt(x.atende.open.activations)} (parcial, piso)`;
   main.innerHTML = `
     ${cabeca('Fase 0', 'Simula alguém começando a acompanhar cada rota e data, em cada dia medido, e conta se o menor preço caiu depois disso e antes da partida. Fonte: preços em cache da Travelpayouts (indicativos).')}
     <section class="superficie">
       <p class="regua-frase">${fraseFase0(d.thresholds)}</p>
       ${regua(d.thresholds, d.goal)}
+    </section>
+    <section class="secao">
+      <h2>Por antecedência</h2>
+      ${tabelaAntecedencia(d.thresholds)}
     </section>
     <section class="secao">
       <h2>Como o número é feito</h2>
@@ -314,13 +351,13 @@ async function renderFase0(main) {
         <div class="numero"><b>${fmtInt(d.observations)}</b><span>mudanças de preço registradas</span></div>
         <div class="numero"><b>${fmtHoras(d.drops.medianHours)}</b><span>duração típica de uma queda (${fmtInt(d.drops.ongoing)} ainda valendo)</span></div>
       </div>
-      <p class="small muted secao-nota">Queda de 5%: ${det(t(5))}. Queda de 10%: ${det(t(10))}. Sem veredito enquanto houver menos de 30 ativações com a data já partida.</p>
+      <p class="small muted secao-nota">Queda de 5%: ${det(t(5))}. Queda de 10%: ${det(t(10))}. Contando só 7 dias ou mais de antecedência. Sem selo enquanto houver menos de 30 ativações com a data já partida nessa faixa.</p>
     </section>
     <section class="secao">
       <h2>Por rota</h2>
       <div class="superficie rolagem">
         <table>
-          <caption>Preço por pessoa, 1 adulto, ida. Taxas com janelas fechadas quando existem; senão, parciais.</caption>
+          <caption>Preço por pessoa, 1 adulto, ida. Taxas só com 7 dias ou mais de antecedência: fechadas quando existem; senão, parciais (piso).</caption>
           <thead><tr><th>Rota</th><th class="n">Datas</th><th class="n">Mudanças</th><th class="n">Caiu 5%</th><th class="n">Caiu 10%</th><th class="n">Duração da queda</th><th class="n">Menor preço agora</th><th class="n">Última coleta</th></tr></thead>
           <tbody>${rows || '<tr><td colspan="8" class="vazio-txt">Nenhuma rota medida ainda.</td></tr>'}</tbody>
         </table>

@@ -25,9 +25,32 @@ export interface Rate {
 
 const DAY = 86_400_000;
 
-export function resultRate(series: Series[], now: Date, thresholdPct: number): { closed: Rate; open: Rate } {
+/**
+ * Faixas de antecedência (dias entre começar a acompanhar e a partida). O produto atende quem acompanha
+ * com 7 dias ou mais: compra de última hora (0–6) quase sempre sobe e não diz nada sobre o Raero.
+ */
+export const LEAD_BANDS = [
+  { id: '0-6', min: 0, max: 6 },
+  { id: '7-20', min: 7, max: 20 },
+  { id: '21-60', min: 21, max: 60 },
+  { id: '61+', min: 61, max: Infinity },
+] as const;
+export const PRODUCT_MIN_LEAD = 7;
+
+type Counter = { activations: number; results: number };
+const rateOf = (b: Counter): Rate => ({ ...b, rate: b.activations ? b.results / b.activations : null });
+
+export interface LeadRates {
+  /** Por faixa de antecedência. */
+  byLead: { band: string; closed: Rate; open: Rate }[];
+  /** Só o que o produto atende (7 dias ou mais de antecedência). */
+  atende: { closed: Rate; open: Rate };
+}
+
+export function resultRate(series: Series[], now: Date, thresholdPct: number): { closed: Rate; open: Rate } & LeadRates {
   const closed = { activations: 0, results: 0 };
   const open = { activations: 0, results: 0 };
+  const bands = LEAD_BANDS.map(() => ({ closed: { activations: 0, results: 0 }, open: { activations: 0, results: 0 } }));
   const nowMs = now.getTime();
   const today = now.toISOString().slice(0, 10);
   const factor = 1 - thresholdPct / 100;
@@ -45,16 +68,29 @@ export function resultRate(series: Series[], now: Date, thresholdPct: number): {
       }
       if (base === null) continue;
       bucket.activations++;
+      const lead = Math.floor((departMs - act) / DAY);
+      const bi = LEAD_BANDS.findIndex((b) => lead >= b.min && lead <= b.max);
+      const bb = bucket === closed ? bands[bi].closed : bands[bi].open;
+      bb.activations++;
       const target = base * factor;
       const hit = s.points.some((p) => {
         const tp = Date.parse(p.t);
         return tp > act && tp < departMs && tp <= nowMs && p.price <= target;
       });
-      if (hit) bucket.results++;
+      if (hit) {
+        bucket.results++;
+        bb.results++;
+      }
     }
   }
-  const rate = (b: { activations: number; results: number }): Rate => ({ ...b, rate: b.activations ? b.results / b.activations : null });
-  return { closed: rate(closed), open: rate(open) };
+  const sum = (k: 'closed' | 'open') =>
+    bands.reduce((acc, b, i) => (LEAD_BANDS[i].min >= PRODUCT_MIN_LEAD ? { activations: acc.activations + b[k].activations, results: acc.results + b[k].results } : acc), { activations: 0, results: 0 });
+  return {
+    closed: rateOf(closed),
+    open: rateOf(open),
+    byLead: bands.map((b, i) => ({ band: LEAD_BANDS[i].id, closed: rateOf(b.closed), open: rateOf(b.open) })),
+    atende: { closed: rateOf(sum('closed')), open: rateOf(sum('open')) },
+  };
 }
 
 /** Quanto tempo um preço que acabou de cair ficou disponível antes de mudar de novo (em horas). */
@@ -103,7 +139,7 @@ export async function loadSeries(db: D1Database, now: Date, days = 120): Promise
 }
 
 export interface Phase0Metrics {
-  thresholds: { pct: number; closed: Rate; open: Rate }[];
+  thresholds: ({ pct: number; closed: Rate; open: Rate } & LeadRates)[];
   drops: { count: number; medianHours: number | null; ongoing: number };
   series: number;
   observations: number;

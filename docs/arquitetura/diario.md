@@ -218,3 +218,14 @@ Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entr
 **Verificação:** 147 testes; `npm run e2e` passou de ponta a ponta localmente; smoke test passou contra a produção.
 
 **O que continua manual** (aparelho de verdade): link de compra no celular, e-mails no Gmail/Outlook, notificação real no iPhone instalado e no Android, viagem internacional — em `pendencias-guilherme.md`.
+
+## Pedido 10 do CEO: régua honesta da Fase 0 — publicado (03/12/2026)
+
+- **O problema:** a Visão geral dizia "0 de cada 100" e "Abaixo da meta". Mas as únicas janelas fechadas eram datas que partiram entre 29/11 e 02/12, medidas só 0 a 4 dias antes: compra de última hora, quando o preço sobe. Não diziam nada sobre o produto.
+- **Agora:** a taxa é separada por antecedência (0–6, 7–20, 21–60 e 61+ dias entre começar a acompanhar e a partida). A régua, a frase, a tabela por rota e o selo contam **só 7 dias ou mais**, a faixa que o produto atende.
+- **Selo** ("Acima/Abaixo da meta") só com **30 ativações fechadas nessa faixa**. Até lá: "Sem selo: amostra ainda pequena", com a contagem de hoje.
+- **Parcial** (datas que ainda não partiram) aparece como **piso**: "pelo menos N de cada 100". As quedas já vistas não somem, então o número só pode subir até a partida.
+- Nova tabela "Por antecedência" na Visão geral e na Fase 0. A linha 0–6 dias aparece apagada, marcada como "última hora: fora do produto".
+- `metrics.ts` não tinha erro de conta: o problema era ler a amostra errada. A conta continua a mesma, agora repartida por faixa (`byLead`, `atende`).
+
+**Verificação:** 150 testes (última hora não gera selo; queda na faixa certa; faixas somam o total); tela conferida no iPhone emulado com dados sintéticos, sem erros no console.
