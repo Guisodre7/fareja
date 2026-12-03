@@ -420,7 +420,7 @@ async function telaConta() {
   main.innerHTML = `
     <div class="ola">
       <span class="avatar" aria-hidden="true">${esc(iniciais(eu.email))}</span>
-      <div><h1>${saudacao()}</h1><p class="resumo-viagens" id="resumo-viagens">${esc(eu.email)}</p></div>
+      <div><h1>${saudacao()}</h1><p class="resumo-viagens" id="resumo-viagens"></p><p class="small muted">${esc(eu.email)}</p></div>
     </div>
     ${avisoTopo ? `<p class="feito" role="status" id="aviso-topo">${avisoTopo}</p>` : ''}
     <section aria-labelledby="t-viagens" class="secao-viagens" aria-busy="true" id="sec-viagens">
@@ -644,13 +644,13 @@ function cartaoViagem(v) {
   }
   // Direção B (escolhida pelo CEO em 03/12/2026): a viagem é um bilhete. Cidade em destaque, código como detalhe.
   const cidade = (p) => esc(p.cidade ?? p.nome);
-  const detalhe = (p) => `${esc(p.code)}${p.nome && p.nome !== p.cidade ? ` · ${esc(String(p.nome).replace(/^.*\((.*)\)$/, '$1'))}` : ''}`;
+  const detalhe = (p) => `${esc(p.code)}${p.cidade && p.nome && p.nome !== p.cidade ? ` · ${esc(String(p.nome).replace(/^.*\((.*)\)$/, '$1'))}` : ''}`;
   const quandoVai = v.diaDe || v.diaAte ? resumoViagem(v).split(' · ').slice(0, 2).join(', ') : nomeMes(v.mes);
   const b = v.melhor;
   const queda = b && v.inicioPorPessoa && b.porPessoa < v.inicioPorPessoa ? Math.round((1 - b.porPessoa / v.inicioPorPessoa) * 100) : 0;
   const carimbo = v.situacao === 'pausada'
     ? '<span class="carimbo cinza">Pausada</span>'
-    : queda >= 5
+    : b && v.inicioPorPessoa && b.porPessoa <= v.inicioPorPessoa * 0.95
       ? `<span class="carimbo"><span aria-hidden="true">↓</span> ${queda}%<br>desde o início</span>`
       : '<span class="carimbo cinza">Vigiando</span>';
   return `
@@ -667,7 +667,7 @@ function cartaoViagem(v) {
       <div class="bilhete-baixo">
         ${b
           ? `<p class="preco"><strong>${brl(b.porPessoa)}</strong> <span>por pessoa, ${diaMes(b.data)}</span></p>
-             ${v.pessoasPagantes > 1 ? `<p class="total">${brl(b.totalEstimado)} para os ${v.pessoasPagantes} <span class="muted">(estimativa)</span></p>` : ''}`
+             ${v.pessoasPagantes > 1 ? `<p class="total">${brl(b.totalEstimado)} para ${v.pessoasPagantes} pessoas que pagam <span class="muted">(estimativa)</span></p>` : ''}`
           : `<p class="preco sem"><span>${v.situacao === 'ativa' ? 'Ainda sem preço' : 'Sem consulta enquanto pausada'}</span></p>`}
         ${carimbo}
       </div>
