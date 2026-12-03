@@ -18,6 +18,13 @@ Monitor de passagens aéreas para famílias: Cloudflare Worker (TypeScript) + ba
 - Mudança de banco = nova migration em `migrations/` (nunca editar uma já aplicada).
 - Nome técnico da infraestrutura continua `radar-aereo` (Worker, D1) até a troca de domínio.
 
+## Regras do CEO (permanentes)
+
+- **Todo pedido do CEO** entra em `docs/empresa/pedidos-do-ceo.md` no mesmo dia, com dono e situação; só sai quando estiver no ar e conferido.
+- **Antes de levar qualquer código para a `main`:** revisão de código (skill `code-review`), `npm run check` e os testes de ponta a ponta. Link de compra e preço mostrado ao usuário são caminho crítico: teste que falhe se quebrarem.
+- **Pendência não para o trabalho:** o que depende do CEO vai para `docs/arquitetura/pendencias-guilherme.md` e para a Sala de Gestão; siga com outro item enquanto isso.
+- **Resultado primeiro:** o produto existe para avisar queda de preço real e levar à compra daquele voo; prove o preço que afirmou.
+
 ## Skills do projeto (`.claude/skills`)
 
 Auditadas em 29/11/2026 (só texto, exceto o script de acessibilidade que roda axe-core e pa11y em versões fixas):

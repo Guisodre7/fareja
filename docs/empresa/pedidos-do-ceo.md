@@ -1,0 +1,55 @@
+# Pedidos do CEO — registro único
+
+**Regra:** todo pedido do Guilherme entra aqui no mesmo dia, com dono e situação. Nada sai desta lista sem estar **no ar e conferido**, ou sem o CEO desistir por escrito. O Chefe de Gabinete lê este arquivo todo dia e põe no boletim o que está atrasado ou parado. Quem concluir um item marca `[x]`, data e commit.
+
+Situações: **a fazer** · **fazendo** · **aguarda CEO** · **feito** (com data e commit).
+
+Atualizado em 03/12/2026.
+
+## Regras permanentes que o CEO deu (valem para todos)
+1. **Resultado primeiro:** se não entregar o que promete (avisar queda de preço real e levar à compra), interface nenhuma salva. Toda decisão passa por isso.
+2. **Nunca esquecer pedido:** tudo entra neste arquivo.
+3. **Pendência não para o trabalho:** se algo precisa de aprovação, token ou ação do CEO, anote em `docs/arquitetura/pendencias-guilherme.md`, peça pela Sala de Gestão e **siga com outro item** até ele responder.
+4. **Code review sempre antes da `main`:** revisão de código (skill `code-review`) + testes + teste de ponta a ponta; erro grave como o do link de compra não pode chegar ao usuário.
+5. **Link de compra:** leva ao voo daquele preço, pronto para "Comprar"; nunca à página inicial; nunca a busca genérica com filtro (só como último recurso, completa e certa).
+6. **Prova do preço:** quando o Raero afirma um preço num aviso, guarda a prova (fonte, valor, hora, link) e mostra.
+7. Autonomia para publicar o backlog sem pedir confirmação; continuam precisando do "sim": gasto, mudança na política de privacidade, apagar dados, abrir cadastro ao público.
+
+## Produto (dono: Head de Produto / Engenheiro — sessão "Raero — arquitetura de software")
+- [x] 03/12 · Link "Ver no site de compra" abria a página inicial da Aviasales — corrigido (b5b7a80). **Conferir com o CEO** nos 2 exemplos.
+- [ ] **Página do voo com preço atualizado na hora** (preferência do CEO); se impossível, busca completa da data/rota certa. Mostrar quando o preço mudou desde o aviso.
+- [ ] **Prova do preço do aviso** ("comprovante"): fonte, valor, hora da consulta e link guardados por aviso; e **confirmar o preço antes de avisar** quando houver fonte em tempo real dentro da cota.
+- [ ] **Resultado da Fase 0 melhor de verdade** (não só a régua): mais consultas nas datas próximas, frescor das fontes, uso dirigido da SerpApi. E a régua honesta (por antecedência, sem selo antes da amostra mínima).
+- [ ] **App atualiza sozinho em tempo real** (web e app instalado), sem F5.
+- [ ] **Notificações no computador** (Chrome/Edge/Firefox no Mac e Windows, Safari no Mac), com instruções.
+- [ ] **Aviso por e-mail** para quem não quer notificação (preferência por pessoa, limite de frequência, parar de receber).
+- [ ] **E-mails fora da aba Promoções** do Gmail (sem rastreamento nos transacionais, modelo leve).
+- [ ] **E-mails redesenhados** (convite, código, verificação, boas-vindas) com a marca.
+- [ ] **Conta padrão com verificação de e-mail** (Alfa continua por convite atrás de uma chave).
+- [ ] **Foto de perfil** (R2 já ativo).
+- [ ] **Engajamento com dado real:** "próxima consulta em mm:ss", último preço visto, histórico, linha do tempo, guia para ativar notificações.
+- [x] 03/12 · App no celular: tela de viagens e formulário novo (8aab09f).
+- [ ] **Viagens internacionais** (se as fontes cobrirem; sempre em R$).
+- [ ] **Erros do console** em app.raero.com.br/conta.
+- [ ] **Testes de ponta a ponta** no CI + teste de fumaça pós-publicação.
+- [x] 03/12 · Sala de Gestão com Markdown formatado (ecc430a).
+- [ ] **App nativo** (Google Play, como app empacotado do site) — a avaliar depois da Alfa; até lá, o app instalado pelo navegador.
+
+## Companhia de agentes (dono: sessão principal)
+- [x] 02/12 · Estrutura aprovada; Chefe de Gabinete e Head de Receita ativos, ligados à Sala de Gestão.
+- [ ] Ativar Head de Produto + Revisor e QA (revisão diária do que vai para a `main`).
+- [ ] Ativar Head de Operações + Jurídico (antes de qualquer peça pública).
+- [ ] Ativar Head de Marketing + Coordenação de Conteúdo (orgânico primeiro).
+
+## Marketing e receita
+- [ ] Awin: aprovação da conta; depois pedir GOL, Azul, Decolar. (CEO acompanha o e-mail)
+- [ ] Trip.com na Travelpayouts: em análise.
+- [ ] LATAM: pergunta ao suporte da Travelpayouts (CEO).
+- [ ] Prompts de aplicações no ChatGPT (Instagram, posts, site) — CEO roda; trazer o resultado da etapa 8.
+- [ ] Teste de Meta Ads: preparado antes do São João, só com o "sim" do CEO para a verba.
+
+## Para lembrar o CEO em 09/12 (lembrete agendado)
+- [ ] Decidir o Workers Paid da Cloudflare (depois do backlog).
+- [ ] Testar e-mail num endereço Outlook.
+- [ ] Revisar a política de privacidade.
+- [ ] Staging (opcional).
