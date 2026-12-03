@@ -1045,7 +1045,9 @@ async function telaNovaViagem() {
 /** Sistema e navegador, só para escolher o passo a passo certo (nada é enviado ao servidor). */
 function ondeEstou() {
   const ua = navigator.userAgent;
-  const so = /iPhone|iPad/.test(ua) ? 'ios' : /Android/.test(ua) ? 'android' : /Mac OS X|Macintosh/.test(ua) ? 'mac' : /Windows/.test(ua) ? 'windows' : 'outro';
+  // iPad (iPadOS 13+) se apresenta como Mac: a tela de toque denuncia
+  const ipad = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
+  const so = /iPhone|iPad/.test(ua) || ipad ? 'ios' : /Android/.test(ua) ? 'android' : /Mac OS X|Macintosh/.test(ua) ? 'mac' : /Windows/.test(ua) ? 'windows' : 'outro';
   const nav = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'navegador';
   return { so, nav, computador: so === 'mac' || so === 'windows' || so === 'outro' };
 }
@@ -1067,7 +1069,7 @@ function passosSistema({ so, nav }) {
 }
 
 function situacaoPush() {
-  const ios = /iPhone|iPad/.test(navigator.userAgent);
+  const ios = /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   const instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return ios && !instalado ? 'ios-instalar' : 'sem-suporte';
   return Notification.permission === 'denied' ? 'negado' : 'ok';
