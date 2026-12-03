@@ -45,6 +45,7 @@ Tokens em `public/styles.css` (painel) e `public/site.css` (site). Contraste con
 | Preço subiu (`--bad`) | `#A52828` sobre `#FCE8E6` | `#FFAAA3` sobre `#44201F` | só alta de preço, sempre com seta ou palavra |
 
 Regras:
+- **Tema claro é o padrão em todas as telas** (decisão do CEO, 03/12/2026: confiança). O escuro só entra se a pessoa escolher em "Sua conta → Aparência"; a escolha fica guardada no aparelho (`public/tema.js`, `:root[data-tema="escuro"]`). O tema do sistema não muda o Raero.
 - Vermelho nunca é cor de marca nem de preço comum.
 - Bom e ruim nunca só pela cor: sempre com ícone, seta ou palavra (daltonismo atinge 6% a 10% dos homens).
 - Contraste mínimo 4,5:1 em texto e 3:1 em bordas de campo, nos dois temas.

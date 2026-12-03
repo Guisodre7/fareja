@@ -14,23 +14,27 @@
   --field: #7a8981;
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #101a17;
-    --panel: #182520;
-    --text: #f1f5f2;
-    --muted: #b2c1b9;
-    --line: #34463e;
-    --accent: #48b99a;
-    --accent-ink: #101a17;
-    --accent-soft: #193b2d;
-    --warn: #ffd27a;
-    --bad: #ffaaa3;
-    --shadow: none;
-    --field: #71857a;
-    color-scheme: dark;
-  }
+/* Tema escuro só quando a pessoa escolhe (padrão: claro, pedido do CEO em 03/12/2026). */
+:root[data-tema="escuro"] {
+  --bg: #101a17;
+  --panel: #182520;
+  --text: #f1f5f2;
+  --muted: #b2c1b9;
+  --line: #34463e;
+  --accent: #48b99a;
+  --accent-ink: #101a17;
+  --accent-soft: #193b2d;
+  --warn: #ffd27a;
+  --bad: #ffaaa3;
+  --shadow: none;
+  --field: #71857a;
+  color-scheme: dark;
 }
+
+/* Logo: a versão clara do desenho só no tema escuro escolhido pela pessoa */
+.so-escuro { display: none !important; }
+:root[data-tema="escuro"] .so-escuro { display: block !important; }
+:root[data-tema="escuro"] .so-claro { display: none !important; }
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }

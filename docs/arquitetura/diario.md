@@ -289,3 +289,8 @@ Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entr
 - No máximo 1 e-mail por viagem a cada 12 horas (migration 0015, `trips.last_emailed_at`). O e-mail segue o modelo leve do ADR 0009 e leva `List-Unsubscribe` de um clique (RFC 8058).
 - "Parar de receber" sem login: link assinado (HMAC). Ao abrir o link, a página só mostra o botão, para robôs que abrem links não desligarem nada; o clique no botão, ou o "um clique" do cliente de e-mail, desliga.
 - **Para ligar:** o sim do CEO no pedido #3 → atualizar a política (data e texto) → avisar quem já tem conta → `"AVISO_EMAIL": "1"` em `wrangler.jsonc → vars`.
+
+## Tema claro como padrão e "desde o aviso" (03/12/2026)
+
+- **Tema claro em todas as telas** (site, app, admin, painel, política, acesso restrito), mesmo com o celular ou o computador no modo escuro. O escuro só entra se a pessoa escolher em "Sua conta → Aparência", guardado no aparelho (`public/tema.js` roda antes de pintar a tela, sem piscar). Logo clara e escura trocam junto. Essa parte do pedido de UX vale para qualquer das 3 direções.
+- **Desde o aviso:** no cartão, "↓ R$ 13 mais barato do que no aviso de 03/12 às 14:02" ou "↑ Subiu…", comparando o preço da mesma data. Se a data sumiu da consulta, o cartão diz isso.

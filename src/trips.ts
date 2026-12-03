@@ -144,6 +144,12 @@ export async function handleTripsApi(req: Request, env: Env, deps: AppDeps, me: 
       .bind(me.id)
       .all<{ trip_id: number; enviados: number; aceitos: number }>();
     const convitesPorViagem = new Map(convites.map((c) => [c.trip_id, c]));
+    // último aviso de cada viagem, para mostrar quanto o preço mudou desde ele
+    const { results: ultimos } = await db
+      .prepare('SELECT a.trip_id, a.created_at, a.depart_date, a.price_per_pax FROM trip_alerts a JOIN (SELECT trip_id, MAX(id) AS id FROM trip_alerts WHERE user_id = ? GROUP BY trip_id) u ON u.id = a.id')
+      .bind(me.id)
+      .all<{ trip_id: number; created_at: string; depart_date: string | null; price_per_pax: number | null }>();
+    const ultimoAviso = new Map(ultimos.map((u) => [u.trip_id, u]));
     return json({
       limite: MAX_ACTIVE_TRIPS,
       meses: allowedMonths(now),
@@ -171,6 +177,13 @@ export async function handleTripsApi(req: Request, env: Env, deps: AppDeps, me: 
           melhor: best
             ? { data: best.depart_date, porPessoa: best.price_per_pax, totalEstimado: Math.round(best.price_per_pax * n), companhia: airline(best.airline)?.nome ?? null, companhiaCodigo: best.airline, siteCompanhia: brazilianAirline(best.airline)?.nome ?? null, buscaCompanhiaConferida: Boolean(brazilianAirline(best.airline)) && airlineSearchVerified(best.airline, env), conferencia: conferenciaDoCartao(provas.get(`${t.target_key}|${best.depart_date}`), best.price_per_pax), horario: best.depart_time, paradas: best.stops, vistoEm: best.observed_at }
             : null,
+          ultimoAviso: (() => {
+            const u = ultimoAviso.get(t.id);
+            if (!u || u.price_per_pax === null || !u.depart_date) return null;
+            // o preço de agora na MESMA data do aviso (se ainda houver), para comparar maçã com maçã
+            const mesma = (prices.get(t.target_key) ?? []).find((p) => p.depart_date === u.depart_date);
+            return { em: u.created_at, data: u.depart_date, porPessoa: u.price_per_pax, agoraPorPessoa: mesma?.price_per_pax ?? null };
+          })(),
           inicioPorPessoa: t.baseline_per_pax,
           ultimaConsulta: tgt?.last_success_at ?? null,
           proximaConsulta: t.status === 'ativa' ? nextConsultAt({ last_success_at: tgt?.last_success_at ?? null, next_allowed_at: tgt?.next_allowed_at ?? null }, now) : null,

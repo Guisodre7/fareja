@@ -422,6 +422,11 @@ async function telaConta() {
       ${eu.avisoEmailDisponivel ? `<label class="check"><input type="checkbox" id="aviso-email" ${eu.avisoEmail ? 'checked' : ''}><span>Receber também por e-mail os avisos de queda de preço (no máximo 1 e-mail por viagem a cada 12 horas)</span></label>` : ''}
       <p class="small muted">E-mails de entrada e de convite sempre chegam, porque fazem parte da conta.</p>
       <p class="feito" id="ok-novidades" role="status" hidden>Preferência salva.</p>
+      <h3>Aparência</h3>
+      <div class="aparencia" role="radiogroup" aria-label="Aparência">
+        <label class="check"><input type="radio" name="tema" value="claro"><span>Clara (padrão)</span></label>
+        <label class="check"><input type="radio" name="tema" value="escuro"><span>Escura</span></label>
+      </div>
       <h3>Aparelhos conectados</h3>
       <ul class="lista-aparelhos">${aparelhos}</ul>
       <div class="acoes"><button class="btn" id="sair">Sair deste aparelho</button><button class="btn" id="sair-todos">Sair de todos</button></div>
@@ -444,6 +449,21 @@ async function telaConta() {
   ligarTempoReal();
   montarNotificacoes().then((ligado) => {
     if (acabouDeCriar && !ligado) $('#bloco-notif')?.classList.add('destaque');
+  });
+  // aparência: clara por padrão; a escura fica guardada só neste aparelho (public/tema.js aplica antes de pintar)
+  const temaAtual = document.documentElement.dataset.tema === 'escuro' ? 'escuro' : 'claro';
+  main.querySelectorAll('input[name=tema]').forEach((r) => {
+    r.checked = r.value === temaAtual;
+    r.addEventListener('change', () => {
+      if (r.value === 'escuro') document.documentElement.dataset.tema = 'escuro';
+      else delete document.documentElement.dataset.tema;
+      try {
+        if (r.value === 'escuro') localStorage.setItem('raero-tema', 'escuro');
+        else localStorage.removeItem('raero-tema');
+      } catch {
+        /* sem armazenamento: vale só até fechar */
+      }
+    });
   });
   $('#aviso-email')?.addEventListener('change', async (ev) => {
     $('#ok-novidades').hidden = true;
@@ -523,6 +543,19 @@ function grupoTexto(v) {
  * Onde comprar (ADR 0018). Voo de companhia brasileira: o botão principal leva ao site dela (português,
  * reais, Pix, parcelado), com o que preencher. O preço visto na Aviasales nunca some: fica no botão ao lado.
  */
+/** Quanto o preço daquela data mudou desde o último aviso (para quem chegou pelo aviso). */
+function desdeOAviso(v) {
+  const u = v.ultimoAviso;
+  if (!u) return '';
+  const quando = `no aviso de ${fmtDataHora(u.em)} (${diaMes(u.data)})`;
+  if (u.agoraPorPessoa === null) return `<p class="small muted">${brl(u.porPessoa)} por pessoa ${quando}. Essa data não aparece mais na consulta de agora.</p>`;
+  const dif = Math.round(u.agoraPorPessoa - u.porPessoa);
+  if (dif === 0) return `<p class="small muted">Igual ${quando}: ${brl(u.porPessoa)} por pessoa.</p>`;
+  return dif < 0
+    ? `<p class="small caiu-txt"><span aria-hidden="true">↓</span> ${brl(-dif)} mais barato do que ${quando}, que era ${brl(u.porPessoa)}.</p>`
+    : `<p class="small subiu-txt"><span aria-hidden="true">↑</span> Subiu ${brl(dif)} desde ${quando}, que era ${brl(u.porPessoa)}.</p>`;
+}
+
 /** Conferência em tempo real (Google Flights, em reais) e os dois preços às claras. */
 function blocoConferencia(v, b) {
   const c = b.conferencia;
@@ -585,6 +618,7 @@ function cartaoViagem(v) {
       ${voo ? `<p class="small muted">${esc(voo)}</p>` : ''}
       <p class="small muted">Visto ${b.vistoEm ? `em ${fmtDataHora(b.vistoEm)} ` : ''}na fonte: ${esc(v.fonte)}. Pode mudar: confira no site antes de pagar.</p>
       ${historicoViagem(v)}
+      ${desdeOAviso(v)}
       ${blocoConferencia(v, b)}
       ${botoesCompra(v, b)}`;
   }

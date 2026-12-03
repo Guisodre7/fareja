@@ -18,28 +18,32 @@
   --field: #7a8981;
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #101a17;
-    --panel: #182520;
-    --text: #f1f5f2;
-    --muted: #b2c1b9;
-    --line: #34463e;
-    --accent: #48b99a;
-    --accent-ink: #101a17;
-    --ok: #9be3b6;
-    --ok-bg: #193b2d;
-    --warn: #ffd27a;
-    --warn-bg: #3b2d12;
-    --bad: #ffaaa3;
-    --bad-bg: #44201f;
-    --info: #b2c1b9;
-    --info-bg: #22332b;
-    --shadow: none;
-    --field: #71857a;
-    color-scheme: dark;
-  }
+/* Tema escuro só quando a pessoa escolhe (padrão: claro, pedido do CEO em 03/12/2026). */
+:root[data-tema="escuro"] {
+  --bg: #101a17;
+  --panel: #182520;
+  --text: #f1f5f2;
+  --muted: #b2c1b9;
+  --line: #34463e;
+  --accent: #48b99a;
+  --accent-ink: #101a17;
+  --ok: #9be3b6;
+  --ok-bg: #193b2d;
+  --warn: #ffd27a;
+  --warn-bg: #3b2d12;
+  --bad: #ffaaa3;
+  --bad-bg: #44201f;
+  --info: #b2c1b9;
+  --info-bg: #22332b;
+  --shadow: none;
+  --field: #71857a;
+  color-scheme: dark;
 }
+
+/* Logo: a versão clara do desenho só no tema escuro escolhido pela pessoa */
+.so-escuro { display: none !important; }
+:root[data-tema="escuro"] .so-escuro { display: block !important; }
+:root[data-tema="escuro"] .so-claro { display: none !important; }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 "Nunito Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 a { color: var(--accent); }
