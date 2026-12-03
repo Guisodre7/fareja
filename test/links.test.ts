@@ -3,7 +3,7 @@
  * o bilhete daquele preço quando a fonte manda, e o marker com SubID. Dados sintéticos.
  */
 import { describe, expect, it } from 'vitest';
-import { aviasalesLink, fixLegacyAviasalesLink, paxCode, withSubId } from '../src/links';
+import { aviasalesLink, emReais, fixLegacyAviasalesLink, officialPartnerLink, paxCode, withSubId } from '../src/links';
 import { handleApi } from '../src/api';
 import { PASSWORD, NOW, testEnv } from './helpers/env';
 
@@ -62,5 +62,49 @@ describe('link de compra da Aviasales', () => {
     const loc = r.headers.get('location')!;
     linkDeCompraValido(loc, 'SSA', 'GRU', '2026-12-09');
     expect(new URL(loc).searchParams.get('marker')).toBe('12345.o1');
+  });
+});
+
+describe('link oficial de parceiro (Travelpayouts, ADR 0017)', () => {
+  const env = { TRAVELPAYOUTS_TOKEN: 'token-de-teste', TRAVELPAYOUTS_MARKER: '12345', TRAVELPAYOUTS_TRS: '999' };
+  const destino = 'https://www.aviasales.com/search/SSA0912SAO21?t=G3_sintetico&currency=brl&locale=pt';
+
+  it('pede o link à API com trs, marker e sub_id, sem marker no destino, e usa o tp.media devolvido', async () => {
+    let pedido: any = null;
+    const fake = (async (_u: string, init: RequestInit) => {
+      pedido = JSON.parse(String(init.body));
+      // resposta SINTÉTICA no formato verificado em 03/12/2026
+      return new Response(JSON.stringify({ result: { links: [{ code: 'success', partner_url: `https://tp.media/r?marker=12345&sub_id=${pedido.links[0].sub_id}&trs=999&u=${encodeURIComponent(pedido.links[0].url)}` }] }, code: 'success' }));
+    }) as unknown as typeof fetch;
+    const r = await officialPartnerLink(env, fake, withSubId(destino, '12345', 'x'), 't7');
+    expect(pedido).toMatchObject({ trs: 999, marker: 12345, shorten: false });
+    expect(pedido.links[0].sub_id).toBe('t7');
+    expect(new URL(pedido.links[0].url).searchParams.has('marker')).toBe(false);
+    expect(r.via).toBe('oficial');
+    const volta = new URL(new URL(r.url).searchParams.get('u')!);
+    linkDeCompraValido(volta.toString(), 'SSA', 'SAO', '2026-12-09');
+    expect(volta.searchParams.get('t')).toBe('G3_sintetico');
+  });
+
+  it('se a API falhar, demorar ou faltar configuração, usa o link direto com marker e SubID', async () => {
+    const quebrada = (async () => new Response('erro', { status: 500 })) as unknown as typeof fetch;
+    const semRede = (async () => { throw new Error('timeout'); }) as unknown as typeof fetch;
+    for (const f of [quebrada, semRede]) {
+      const r = await officialPartnerLink(env, f, destino, 't7');
+      expect(r.via).toBe('direto');
+      linkDeCompraValido(r.url, 'SSA', 'SAO', '2026-12-09');
+      expect(new URL(r.url).searchParams.get('marker')).toBe('12345.t7');
+    }
+    const naoChama = (async () => { throw new Error('não devia chamar'); }) as unknown as typeof fetch;
+    expect((await officialPartnerLink({ ...env, TRAVELPAYOUTS_TRS: undefined }, naoChama, destino, 't7')).via).toBe('direto');
+    expect((await officialPartnerLink(env, naoChama, 'https://www.google.com/travel/flights?q=x', 'o1')).url).toBe('https://www.google.com/travel/flights?q=x');
+  });
+
+  it('pede reais e português na Aviasales sem apagar o que já existe', () => {
+    const u = new URL(emReais('https://www.aviasales.com/search/SSA0912SAO1?t=x'));
+    expect(u.searchParams.get('currency')).toBe('brl');
+    expect(u.searchParams.get('locale')).toBe('pt');
+    expect(u.searchParams.get('t')).toBe('x');
+    expect(emReais('https://www.google.com/x')).toBe('https://www.google.com/x');
   });
 });

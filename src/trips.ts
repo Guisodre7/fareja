@@ -5,7 +5,8 @@ import { normalizeEmail, randomToken, sha256, validEmail, type AppDeps } from '.
 import { audit } from './audit';
 import { brevoSender, tripInviteEmail } from './email';
 import type { Env } from './env';
-import { aviasalesLink, withSubId } from './links';
+import { aviasalesLink, emReais, officialPartnerLink } from './links';
+import { logEvent } from './log';
 import { CITIES, PLACES, cityName, isInternational, shortCity } from './places';
 import { getVapid } from './push';
 import { bestForTrip, nextConsultAt, payingPax, pushToUser, targetKey, tripSeries, type TripRow } from './targets';
@@ -296,7 +297,9 @@ export async function handleTripsApi(req: Request, env: Env, deps: AppDeps, me: 
     if (!trip || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !date.startsWith(trip.month)) return Response.redirect(`${url.origin}/conta`, 302);
     const subId = `t${trip.id}`;
     const bilhete = await db.prepare('SELECT link FROM target_prices WHERE target_key = ? AND depart_date = ?').bind(trip.target_key, date).first<{ link: string | null }>();
-    const target = withSubId(tripSearchLink(trip, date, env.TRAVELPAYOUTS_MARKER, bilhete?.link ?? null), env.TRAVELPAYOUTS_MARKER, subId);
+    const destino = emReais(tripSearchLink(trip, date, env.TRAVELPAYOUTS_MARKER, bilhete?.link ?? null));
+    const { url: target, via } = await officialPartnerLink(env, deps.fetch, destino, subId);
+    if (via === 'direto' && env.TRAVELPAYOUTS_TRS) logEvent(env, 'link_oficial_indisponivel', { subId });
     await db
       .prepare('INSERT INTO offer_clicks (offer_id, offer_key, source, sub_id, from_page, created_at, user_id) VALUES (?,?,?,?,?,?,?)')
       .bind(0, `${trip.target_key}|${date}`, 'alvos', env.TRAVELPAYOUTS_MARKER ? subId : null, 'app', ts, me.id)

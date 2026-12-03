@@ -244,3 +244,9 @@ Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entr
 - Vale para o site e para o app instalado (mesma página, mesmo service worker).
 
 **Verificação:** 150 testes. O e2e agora exige que o preço apareça **sem recarregar a página** e que a tela aberta receba o aviso do push.
+
+## Pedido do CEO: link oficial de afiliado — publicado (03/12/2026)
+
+- "Ver no site de compra" agora passa pelo **rastreador oficial da Travelpayouts** (`tp.media/r`, criado pela API de links com `trs` 608860, marker e `sub_id` da viagem). O rastreador registra o clique e leva ao mesmo bilhete na Aviasales, com o marker e o identificador do clique.
+- Conferido com chamadas reais: o destino final mantém a rota, a data, os passageiros, o bilhete (`t=`), a moeda e o idioma (`currency=brl&locale=pt`).
+- Reserva: se a API falhar ou demorar mais de 1,5 s, vale o link direto de antes. O e2e exige o link oficial; os testes de unidade cobrem a reserva. ADR 0017.

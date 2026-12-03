@@ -9,6 +9,8 @@ export interface Env {
   TRAVELPAYOUTS_TOKEN?: string;
   /** Marker de afiliado Travelpayouts (opcional, não é segredo). */
   TRAVELPAYOUTS_MARKER?: string;
+  /** Projeto (trs) na Travelpayouts, para a API de links oficiais (não é segredo; ADR 0017). */
+  TRAVELPAYOUTS_TRS?: string;
   /** Chave da SerpApi — Google Flights API (secret). */
   SERPAPI_KEY?: string;
   /** Bot do Telegram para alertas externos (secrets, opcionais). */

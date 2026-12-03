@@ -119,3 +119,63 @@ export function withSubId(url: string, marker: string | undefined, subId: string
   u.searchParams.set('marker', `${base}.${subId.replace(/[^A-Za-z0-9_]/g, '')}`);
   return u.toString();
 }
+
+/** Idioma e moeda para o público brasileiro (a Aviasales mantém estes parâmetros; se a página os honra, o teste manual confirma). */
+export function emReais(url: string): string {
+  try {
+    const u = new URL(url);
+    if (!/(^|\.)aviasales\.com$/.test(u.hostname)) return url;
+    if (!u.searchParams.has('currency')) u.searchParams.set('currency', 'brl');
+    if (!u.searchParams.has('locale')) u.searchParams.set('locale', 'pt');
+    return u.toString();
+  } catch {
+    return url;
+  }
+}
+
+const LINKS_API = 'https://api.travelpayouts.com/links/v1/create';
+
+/**
+ * Link oficial de parceiro (ADR 0017): passa pelo rastreador da Travelpayouts (tp.media), que registra o clique
+ * e devolve a pessoa ao mesmo endereço com o marker e o identificador do clique. Conferido em 03/12/2026:
+ * o destino final mantém o caminho, o bilhete (t=), a moeda e o idioma.
+ * Se faltar configuração ou a API falhar/demorar, usa o link direto com marker e SubID (o formato anterior).
+ */
+export async function officialPartnerLink(
+  env: { TRAVELPAYOUTS_TOKEN?: string; TRAVELPAYOUTS_MARKER?: string; TRAVELPAYOUTS_TRS?: string; DEV_UPSTREAM_URL?: string },
+  doFetch: typeof fetch,
+  destination: string,
+  subId: string,
+): Promise<{ url: string; via: 'oficial' | 'direto' }> {
+  const clean = subId.replace(/[^A-Za-z0-9_]/g, '');
+  const direto = { url: withSubId(destination, env.TRAVELPAYOUTS_MARKER, clean), via: 'direto' as const };
+  const marker = Number(env.TRAVELPAYOUTS_MARKER?.split('.')[0]);
+  const trs = Number(env.TRAVELPAYOUTS_TRS);
+  if (!env.TRAVELPAYOUTS_TOKEN || !Number.isInteger(marker) || marker <= 0 || !Number.isInteger(trs) || trs <= 0) return direto;
+  // o rastreador põe o marker sozinho: o destino vai sem ele
+  let dest: URL;
+  try {
+    dest = new URL(destination);
+  } catch {
+    return direto;
+  }
+  if (!/(^|\.)aviasales\.com$/.test(dest.hostname)) return direto;
+  dest.searchParams.delete('marker');
+  try {
+    const res = await doFetch(env.DEV_UPSTREAM_URL ? `${env.DEV_UPSTREAM_URL}/links` : LINKS_API, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'X-Access-Token': env.TRAVELPAYOUTS_TOKEN },
+      body: JSON.stringify({ trs, marker, shorten: false, links: [{ url: dest.toString(), sub_id: clean }] }),
+      signal: AbortSignal.timeout(1500),
+    });
+    if (!res.ok) return direto;
+    const body = (await res.json()) as { result?: { links?: { code?: string; partner_url?: string }[] } };
+    const link = body.result?.links?.[0];
+    if (link?.code === 'success' && typeof link.partner_url === 'string' && link.partner_url.startsWith('https://tp.media/r?')) {
+      return { url: link.partner_url, via: 'oficial' };
+    }
+  } catch {
+    // timeout ou rede: segue com o link direto
+  }
+  return direto;
+}

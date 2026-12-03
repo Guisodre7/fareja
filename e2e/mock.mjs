@@ -14,6 +14,13 @@ export function startMock(port) {
       emails.push({ to: m.to?.[0]?.email, subject: m.subject, text: m.textContent });
       return json({ messageId: `sintetico-${emails.length}` }, 201);
     }
+    if (url.pathname === '/links' && req.method === 'POST') {
+      // API de links oficiais da Travelpayouts, no formato verificado em 03/12/2026
+      const b = JSON.parse(body);
+      const l = b.links[0];
+      const partner = `https://tp.media/r?campaign_id=100&marker=${b.marker}&p=4114&sub_id=${encodeURIComponent(l.sub_id ?? '')}&trs=${b.trs}&u=${encodeURIComponent(l.url)}`;
+      return json({ result: { trs: b.trs, marker: b.marker, links: [{ url: l.url, code: 'success', partner_url: partner }] }, code: 'success', status: 200 });
+    }
     if (url.pathname === '/tp') {
       const mes = url.searchParams.get('departure_at'); // AAAA-MM
       const o = url.searchParams.get('origin');

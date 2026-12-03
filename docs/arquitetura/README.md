@@ -23,6 +23,7 @@ Documentos de decisão (ADRs) e plano de entrega. Um arquivo por decisão, curto
 | [0014](0014-sala-de-gestao.md) | Sala de Gestão: telas no admin e API dos agentes em endereço próprio com token | aceita |
 | [0015](0015-viagens-internacionais.md) | Viagens internacionais: 19 destinos fora do Brasil, um lado sempre no Brasil, preço em reais | aceita |
 | [0016](0016-pegar-mais-quedas.md) | Pegar mais quedas: medição a cada 3 h (no ar); datas próximas mais vezes, SerpApi para confirmar e frescor (propostos) | parcial |
+| [0017](0017-link-oficial-de-afiliado.md) | Link de compra pelo rastreador oficial da Travelpayouts (tp.media, com sub_id), com reserva no link direto | aceita |
 | [0013](0013-aquisicao-medida.md) | Aquisição medida: campanha no cadastro (utm, sem cookie) e indicação "acompanhar junto" | aceita |
 | [0012](0012-escopo-alfa.md) | Escopo da Alfa: até 50 pessoas, 3 viagens cada, viagem simples, aviso por push | decidido por padrão, revisável |
 
