@@ -323,3 +323,7 @@ Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entr
 
 - Regra do CEO: tudo o que só um navegador de verdade confere vira etapa em `docs/prompt-claude-chrome-testes.md`, com etapas numeradas, travas de segurança e relatório OK/FALHOU com prints. Acrescentadas as etapas 6 (aviso por e-mail), 7 (aparência clara/escura) e 8 (bilhete e criação em etapas); a etapa 3 agora espera e-mails sem imagem.
 - Situação do plano: Alfa (etapas 1 a 5) entregue. Abertos e datados: medição da Fase 0 depois do ADR 0016 (10/12 e 17/12). Dependem do CEO ou do relatório do Chrome: links das companhias (`CIAS_VERIFICADAS`), rastreamento da Brevo e moeda na Aviasales.
+
+## Conferência de 03/12, 23h UTC
+
+- Sala: nenhum pedido pendente nem mensagem nova do CEO (engenheiro, designer-produto, head-produto). Sem relatório do Claude in Chrome. Nada aberto que dependa só do engenheiro: aguardando o CEO. Próxima conferência em 3 horas.
