@@ -58,5 +58,7 @@ O que só o dono pode fazer (o token desta sessão não tem DNS, Zero Trust, con
 
 - [ ] **E-mails em Promoções (5 min, você ou o Claude in Chrome, sem segredos):** no painel da Brevo, procure em Transacional → Configurações (ou Settings → Tracking) se dá para **desligar o rastreamento de abertura e de clique** dos e-mails transacionais e desligue. Se não houver a opção, mande ao suporte da Brevo: "Please disable open and click tracking for transactional emails sent from avisos@raero.com.br". Depois, Admin → Convites → "Enviar e-mails de teste para mim" e veja se chegam em **Principal** no Gmail.
 
+- [ ] **Notificação no computador (5 min):** em app.raero.com.br/conta, no Chrome do Mac (e, se tiver, no Edge/Chrome do Windows e no Safari do Mac): "Ativar avisos neste computador" → Permitir → "Enviar um teste". Se não aparecer, siga o passo que a própria tela mostra e me diga o que aconteceu.
+
 ## Rotina
 - [ ] Uma vez por mês, até o backup automático existir: `npx wrangler d1 export radar-aereo --remote --output=backup-AAAA-MM.sql` (guardar fora do repositório: o arquivo tem e-mails da lista de espera).

@@ -273,3 +273,11 @@ Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entr
 
 - E-mails sem nenhuma imagem (o nome "Raero" em texto), um só link clicável (o botão), endereço alternativo e rodapé em texto, Reply-To contato@ e "é só responder este e-mail".
 - A Brevo não deixa desligar o rastreamento de abertura e de clique por mensagem (só pelo painel ou pelo suporte): ficou como pendência, com o texto pronto para o suporte. ADR 0009 atualizado.
+
+## Pedido 12: notificações no computador — publicado (03/12/2026)
+
+- O envio já seguia o padrão aceito por Chrome, Edge, Firefox e Safari do Mac (VAPID, aes128gcm, TTL e Urgency). O que faltava era a tela.
+- "Avisos neste aparelho": o app reconhece computador ou celular e o navegador, e diz "Ativar avisos neste computador", avisando que o navegador vai perguntar e que é para escolher "Permitir".
+- Bloqueado: passo a passo para liberar no Safari do Mac, no Firefox, ou no Chrome/Edge (ícone ao lado do endereço).
+- "Enviar um teste" agora diz o que conferir se não chegar: no Mac, Ajustes do Sistema → Notificações → navegador e o modo Foco; no Windows, Configurações → Sistema → Notificações e o Não incomodar.
+- No computador, o aviso só chega com o navegador aberto (pode estar minimizado); a tela diz isso.

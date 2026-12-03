@@ -407,7 +407,7 @@ async function telaConta() {
       <p class="small muted atualizado" id="atualizado" role="status"></p>
     </section>
     <section class="bloco" aria-labelledby="t-notif" id="bloco-notif">
-      <h2 id="t-notif">Avisos no celular</h2>
+      <h2 id="t-notif">Avisos neste aparelho</h2>
       <div id="notif"></div>
     </section>
     <section class="bloco" aria-labelledby="t-avisos" id="avisos-bloco" hidden>
@@ -1042,6 +1042,30 @@ async function telaNovaViagem() {
 
 // ---------- notificações ----------
 
+/** Sistema e navegador, só para escolher o passo a passo certo (nada é enviado ao servidor). */
+function ondeEstou() {
+  const ua = navigator.userAgent;
+  const so = /iPhone|iPad/.test(ua) ? 'ios' : /Android/.test(ua) ? 'android' : /Mac OS X|Macintosh/.test(ua) ? 'mac' : /Windows/.test(ua) ? 'windows' : 'outro';
+  const nav = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'navegador';
+  return { so, nav, computador: so === 'mac' || so === 'windows' || so === 'outro' };
+}
+
+/** Como desbloquear no navegador (quando a permissão foi negada). */
+function passosDesbloquear({ so, nav }) {
+  if (nav === 'Safari' && so === 'mac') return ['No menu <strong>Safari</strong>, abra <strong>Ajustes</strong> e depois <strong>Sites</strong> → <strong>Notificações</strong>.', 'Ache <strong>app.raero.com.br</strong> e escolha <strong>Permitir</strong>.', 'Recarregue esta página.'];
+  if (nav === 'Firefox') return ['Clique no ícone à esquerda do endereço (o cadeado ou os controles).', 'Em <strong>Permissões</strong>, tire o bloqueio de <strong>Enviar notificações</strong>.', 'Recarregue esta página.'];
+  return [`Clique no ícone à esquerda do endereço, no ${nav}.`, 'Em <strong>Notificações</strong>, escolha <strong>Permitir</strong>.', 'Recarregue esta página.'];
+}
+
+/** O sistema também precisa deixar o navegador mostrar notificações (o motivo mais comum de "não chegou"). */
+function passosSistema({ so, nav }) {
+  if (so === 'mac') return `No Mac: <strong>Ajustes do Sistema</strong> → <strong>Notificações</strong> → <strong>${nav}</strong> → ligue <strong>Permitir notificações</strong>. Se o modo <strong>Foco</strong> (lua) estiver ligado, os avisos ficam escondidos.`;
+  if (so === 'windows') return `No Windows: <strong>Configurações</strong> → <strong>Sistema</strong> → <strong>Notificações</strong> → ligue para o <strong>${nav}</strong>. Se o <strong>Não incomodar</strong> estiver ligado, os avisos ficam escondidos.`;
+  if (so === 'android') return `No Android: <strong>Configurações</strong> → <strong>Apps</strong> → <strong>${nav}</strong> → <strong>Notificações</strong> → ligado.`;
+  if (so === 'ios') return 'No iPhone: <strong>Ajustes</strong> → <strong>Notificações</strong> → <strong>Raero</strong> → <strong>Permitir notificações</strong>.';
+  return 'Confira nas configurações do sistema se o navegador pode mostrar notificações.';
+}
+
 function situacaoPush() {
   const ios = /iPhone|iPad/.test(navigator.userAgent);
   const instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -1063,23 +1087,25 @@ async function montarNotificacoes() {
         <li>No Safari, toque no botão <strong>Compartilhar</strong> (o quadrado com a seta para cima).</li>
         <li>Toque em <strong>Adicionar à Tela de Início</strong> e depois em <strong>Adicionar</strong>.</li>
         <li>Abra o Raero <strong>pelo ícone</strong> na tela de início e entre com o seu e-mail.</li>
-        <li>Volte aqui e toque em <strong>Ativar avisos neste aparelho</strong>.</li>
+        <li>Volte aqui e toque em <strong>Ativar avisos neste celular</strong>.</li>
       </ol>`;
     return false;
   }
   if (st === 'sem-suporte') {
-    alvo.innerHTML = '<p>Este navegador não recebe notificações. Os avisos continuam aparecendo aqui no app.</p>';
+    alvo.innerHTML = '<p>Este navegador não recebe notificações. No computador, use Chrome, Edge, Firefox ou o Safari do Mac; os avisos continuam aparecendo aqui no app.</p>';
     return false;
   }
   if (st === 'negado') {
-    alvo.innerHTML = '<p>As notificações do Raero estão bloqueadas neste aparelho. Libere nas configurações do navegador e volte aqui.</p>';
+    alvo.innerHTML = `<p>As notificações do Raero estão bloqueadas neste navegador. Para liberar:</p><ol class="passos">${passosDesbloquear(ondeEstou()).map((t) => `<li>${t}</li>`).join('')}</ol>`;
     return false;
   }
   const reg = await navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).catch(() => null);
   const sub = reg ? await reg.pushManager.getSubscription() : null;
+  const aqui = ondeEstou();
+  const aparelho = aqui.computador ? 'computador' : 'celular';
   alvo.innerHTML = sub
-    ? '<p>Este aparelho recebe os avisos das suas viagens.</p><div class="acoes"><button class="btn" id="push-teste">Enviar um teste</button><button class="btn" id="push-desligar">Desligar neste aparelho</button></div><p class="erro" id="erro-push" role="alert"></p>'
-    : '<p>Receba um aviso no celular quando o preço de uma viagem sua cair.</p><button class="btn primario" id="push-ligar">Ativar avisos neste aparelho</button><p class="erro" id="erro-push" role="alert"></p>';
+    ? `<p>Este ${aparelho} recebe os avisos das suas viagens${aqui.computador ? `, mesmo com o ${aqui.nav} minimizado (precisa estar aberto)` : ''}.</p><div class="acoes"><button class="btn" id="push-teste">Enviar um teste</button><button class="btn" id="push-desligar">Desligar neste ${aparelho}</button></div><p class="feito" id="ok-push" role="status" hidden></p><p class="erro" id="erro-push" role="alert"></p>`
+    : `<p>Receba um aviso neste ${aparelho} quando o preço de uma viagem sua cair.${aqui.computador ? ' Dá para ligar no celular e no computador.' : ''}</p><button class="btn primario" id="push-ligar">Ativar avisos neste ${aparelho}</button><p class="small muted">O ${aqui.nav} vai perguntar se o Raero pode mostrar notificações: escolha <strong>Permitir</strong>.</p><p class="erro" id="erro-push" role="alert"></p>`;
   $('#push-ligar')?.addEventListener('click', async (ev) => {
     ocupado(ev.target, true, 'Ativando…');
     try {
@@ -1090,12 +1116,16 @@ async function montarNotificacoes() {
       montarNotificacoes();
     } catch (e) {
       $('#erro-push').textContent = e.message;
-      ocupado(ev.target, false, 'Ativar avisos neste aparelho');
+      ocupado(ev.target, false, `Ativar avisos neste ${aparelho}`);
     }
   });
   $('#push-teste')?.addEventListener('click', async () => {
     try {
       await api('/api/app/push/teste', { method: 'POST' });
+      // se não aparecer, quase sempre é o sistema segurando as notificações do navegador
+      const ok = $('#ok-push');
+      ok.innerHTML = `Teste enviado. Deve aparecer em alguns segundos. Se não aparecer: ${passosSistema(aqui)}`;
+      ok.hidden = false;
     } catch (e) {
       $('#erro-push').textContent = e.message;
     }
