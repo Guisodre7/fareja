@@ -18,14 +18,17 @@ export const avisoEmailLigado = (env: Env) => env.AVISO_EMAIL === '1';
 
 const b64u = (buf: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
-async function assinatura(env: Env, userId: number): Promise<string> {
+async function assinatura(env: Env, userId: number): Promise<string | null> {
+  // sem segredo de verdade, não há link de "parar" (senão qualquer um forjaria)
+  if (!env.SESSION_SECRET && !env.ADMIN_PASSWORD) return null;
   const segredo = env.SESSION_SECRET || `ra:${env.ADMIN_PASSWORD}`;
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(segredo), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return b64u(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(`parar-avisos:${userId}`))).slice(0, 32);
 }
 
-export async function pararUrl(env: Env, userId: number): Promise<string> {
-  return `${APP}/api/app/parar-avisos?u=${userId}&t=${await assinatura(env, userId)}`;
+export async function pararUrl(env: Env, userId: number): Promise<string | null> {
+  const t = await assinatura(env, userId);
+  return t ? `${APP}/api/app/parar-avisos?u=${userId}&t=${t}` : null;
 }
 
 export async function querAvisoEmail(db: D1Database, userId: number): Promise<boolean> {
@@ -55,7 +58,8 @@ export async function handlePararAvisos(req: Request, env: Env, now: Date): Prom
   const url = new URL(req.url);
   const u = Number(url.searchParams.get('u'));
   const t = url.searchParams.get('t') ?? '';
-  const valido = Number.isInteger(u) && u > 0 && t.length === 32 && t === (await assinatura(env, u));
+  const certo = Number.isInteger(u) && u > 0 ? await assinatura(env, u) : null;
+  const valido = certo !== null && t.length === 32 && t === certo;
   if (!valido) return pagina('Link inválido', '<p>Este link não vale. Para parar os avisos por e-mail, entre em app.raero.com.br e desligue em "Sua conta".</p>');
   if (req.method.toUpperCase() === 'POST') {
     await definirAvisoEmail(env, u, false, now, 'link do e-mail');
@@ -78,11 +82,17 @@ export async function talvezAvisarPorEmail(
 ): Promise<boolean> {
   if (!avisoEmailLigado(env)) return false;
   const db = env.DB;
-  if (trip.last_emailed_at && now.getTime() - Date.parse(trip.last_emailed_at) < EMAIL_INTERVAL_HOURS * 3_600_000) return false;
+  // o intervalo é lido aqui, do banco: não depende de quem chamou ter trazido a coluna
+  const ultimo = (await db.prepare('SELECT last_emailed_at FROM trips WHERE id = ?').bind(trip.id).first<{ last_emailed_at: string | null }>())?.last_emailed_at ?? trip.last_emailed_at ?? null;
+  if (ultimo && now.getTime() - Date.parse(ultimo) < EMAIL_INTERVAL_HOURS * 3_600_000) return false;
   if (!(await querAvisoEmail(db, trip.user_id))) return false;
   const user = await db.prepare('SELECT email FROM users WHERE id = ?').bind(trip.user_id).first<{ email: string }>();
   if (!user) return false;
   const parar = await pararUrl(env, trip.user_id);
+  if (!parar) {
+    logEvent(env, 'aviso_email_sem_segredo', {});
+    return false;
+  }
   const r = renderEmail({
     previa: aviso.body.slice(0, 110),
     titulo: aviso.title,

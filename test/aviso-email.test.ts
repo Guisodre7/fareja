@@ -52,7 +52,7 @@ describe('aviso por e-mail', () => {
     // consentimento e auditoria
     expect(await env.DB.prepare("SELECT version FROM consents WHERE user_id = ? AND purpose = 'aviso_email' AND revoked_at IS NULL").bind(a.id).first()).toMatchObject({ version: 'aviso-email-v1' });
     // parar: GET só mostra o botão; POST (sem cabeçalho do app, como o cliente de e-mail) desliga; link adulterado não vale
-    const url = new URL(await pararUrl(env, a.id));
+    const url = new URL((await pararUrl(env, a.id))!);
     const caminho = `${url.pathname}${url.search}`;
     expect((await (await call(env, caminho)).text())).toContain('Parar os avisos por e-mail');
     expect(await env.DB.prepare("SELECT 1 FROM consents WHERE user_id = ? AND purpose = 'aviso_email' AND revoked_at IS NULL").bind(a.id).first()).toBeTruthy();
