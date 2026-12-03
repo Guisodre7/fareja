@@ -198,3 +198,20 @@ input[type="text"]#v-max { font-variant-numeric: tabular-nums; font-size: 19px; 
 .grade2 input[type="date"] { min-width: 0; padding: 0 8px; }
 .rotulo-campo { font-weight: 600; }
 .btn.secundario { border-color: var(--accent); color: var(--accent); }
+
+/* item 2: consulta real, mini-gráfico e linha do tempo */
+.consulta { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--muted); }
+.consulta .proxima { display: block; color: var(--text); font-variant-numeric: tabular-nums; }
+.pulso { flex: none; width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px var(--ok-bg); }
+.mini-grafico { margin: 4px 0 0; display: grid; gap: 6px; }
+.mini-grafico svg { width: 100%; height: 64px; display: block; background: var(--panel-2); border-radius: 10px; }
+.mini-grafico .linha { fill: none; stroke: var(--accent); stroke-width: 2.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.mini-grafico .ponto { fill: var(--accent); stroke: var(--panel); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.linha-tempo summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 14px; min-height: 44px; display: flex; align-items: center; }
+.linha-tempo ul { list-style: none; margin: 0; padding: 0; }
+.linha-tempo li { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; font-variant-numeric: tabular-nums; }
+.linha-tempo li:last-child { border-bottom: 0; }
+.caiu-txt { color: var(--ok); font-weight: 700; }
+.subiu-txt { color: var(--bad); font-weight: 700; }
+.destaque { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.passos { margin: 0; padding-left: 22px; display: grid; gap: 6px; }

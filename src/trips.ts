@@ -8,7 +8,7 @@ import type { Env } from './env';
 import { aviasalesLink, withSubId } from './links';
 import { CITIES, PLACES, cityName, shortCity } from './places';
 import { getVapid } from './push';
-import { bestForTrip, payingPax, pushToUser, targetKey, type TripRow } from './targets';
+import { bestForTrip, nextConsultAt, payingPax, pushToUser, targetKey, tripSeries, type TripRow } from './targets';
 import { localDate } from './time';
 
 /** Limite de viagens ativas por pessoa na Alfa (ADR 0012, decidido por padrão). */
@@ -107,13 +107,19 @@ export async function handleTripsApi(req: Request, env: Env, deps: AppDeps, me: 
     const { results: trips } = await db.prepare('SELECT * FROM trips WHERE user_id = ? ORDER BY status, month, id').bind(me.id).all<TripRow & { created_at: string }>();
     const keys = [...new Set(trips.map((t) => t.target_key))];
     const prices = new Map<string, { depart_date: string; price_per_pax: number; airline: string | null; depart_time: string | null; stops: number | null; observed_at: string }[]>();
-    const targets = new Map<string, { last_success_at: string | null; last_status: string | null }>();
+    const targets = new Map<string, { last_success_at: string | null; last_status: string | null; next_allowed_at: string | null }>();
+    const historico = new Map<string, { depart_date: string; observed_at: string; price_per_pax: number }[]>();
     if (keys.length) {
       const ph = keys.map(() => '?').join(',');
       const [p, t] = await Promise.all([
         db.prepare(`SELECT target_key, depart_date, price_per_pax, airline, depart_time, stops, observed_at FROM target_prices WHERE target_key IN (${ph})`).bind(...keys).all<any>(),
-        db.prepare(`SELECT key, last_success_at, last_status FROM targets WHERE key IN (${ph})`).bind(...keys).all<any>(),
+        db.prepare(`SELECT key, last_success_at, last_status, next_allowed_at FROM targets WHERE key IN (${ph})`).bind(...keys).all<any>(),
       ]);
+      const h = await db
+        .prepare(`SELECT target_key, depart_date, observed_at, price_per_pax FROM target_price_history WHERE target_key IN (${ph}) AND observed_at >= ? ORDER BY observed_at LIMIT 5000`)
+        .bind(...keys, new Date(now.getTime() - 45 * 86_400_000).toISOString())
+        .all<any>();
+      for (const r of h.results) historico.set(r.target_key, [...(historico.get(r.target_key) ?? []), r]);
       for (const r of p.results) prices.set(r.target_key, [...(prices.get(r.target_key) ?? []), r]);
       for (const r of t.results) targets.set(r.key, r);
     }
@@ -156,6 +162,9 @@ export async function handleTripsApi(req: Request, env: Env, deps: AppDeps, me: 
             : null,
           inicioPorPessoa: t.baseline_per_pax,
           ultimaConsulta: tgt?.last_success_at ?? null,
+          proximaConsulta: t.status === 'ativa' ? nextConsultAt({ last_success_at: tgt?.last_success_at ?? null, next_allowed_at: tgt?.next_allowed_at ?? null }, now) : null,
+          fonte: 'Aviasales (Travelpayouts), preço em cache de 1 adulto',
+          historico: tripSeries(t, historico.get(t.target_key) ?? []),
           convites: { enviados: convitesPorViagem.get(t.id)?.enviados ?? 0, aceitos: convitesPorViagem.get(t.id)?.aceitos ?? 0, limite: MAX_INVITES_PER_TRIP },
           criadaEm: t.created_at,
         };

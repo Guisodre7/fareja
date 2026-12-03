@@ -231,6 +231,73 @@ const iniciais = (email) => {
 };
 const rotuloLocal = (p) => (p.aeroporto === 'todos os aeroportos' ? `${p.cidade}, todos os aeroportos` : p.cidade === p.aeroporto ? p.cidade : `${p.cidade}, ${p.aeroporto}`);
 
+const hora = (iso) => new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+const quando = (iso) => {
+  const d = new Date(iso);
+  const hojeBr = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short' }).format(new Date());
+  const dia = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short' }).format(d);
+  return dia === hojeBr ? `hoje às ${hora(iso)}` : `${dia.slice(0, 5)} às ${hora(iso)}`;
+};
+
+/** Mini-gráfico do menor preço (uma série, cor da marca), com resumo em texto e linha do tempo. */
+function historicoViagem(v) {
+  const h = v.historico ?? [];
+  if (h.length < 2) return '';
+  const W = 300;
+  const H = 64;
+  const ps = h.map((x) => x.p);
+  const min = Math.min(...ps);
+  const max = Math.max(...ps);
+  const t0 = Date.parse(h[0].t);
+  const t1 = Date.parse(h[h.length - 1].t);
+  const x = (t) => (t1 === t0 ? 0 : ((Date.parse(t) - t0) / (t1 - t0)) * (W - 8) + 4);
+  const y = (p) => (max === min ? H / 2 : H - 6 - ((p - min) / (max - min)) * (H - 12));
+  // degraus: o preço vale até a próxima mudança
+  let d = `M ${x(h[0].t).toFixed(1)} ${y(h[0].p).toFixed(1)}`;
+  for (let i = 1; i < h.length; i++) d += ` H ${x(h[i].t).toFixed(1)} V ${y(h[i].p).toFixed(1)}`;
+  const ult = h[h.length - 1];
+  const resumo = `Menor preço por pessoa: ${brl(h[0].p)} em ${quando(h[0].t)}; agora ${brl(ult.p)}. Mínimo ${brl(min)}, máximo ${brl(max)}.`;
+  const linhas = [...h]
+    .reverse()
+    .slice(0, 12)
+    .map((p, i, arr) => {
+      const ant = arr[i + 1];
+      const delta = ant ? Math.round((p.p / ant.p - 1) * 100) : null;
+      const seta = delta === null ? '' : delta < 0 ? `<span class="caiu-txt">↓ ${Math.abs(delta)}%</span>` : delta > 0 ? `<span class="subiu-txt">↑ ${delta}%</span>` : '';
+      return `<li><span>${quando(p.t)}</span><strong>${brl(p.p)}</strong>${seta}</li>`;
+    })
+    .join('');
+  return `
+    <figure class="mini-grafico">
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(resumo)}"><title>${esc(resumo)}</title>
+        <path d="${d}" class="linha"/>
+      </svg>
+      <figcaption class="small muted">${esc(resumo)}</figcaption>
+    </figure>
+    <details class="linha-tempo"><summary>Linha do tempo das mudanças</summary><ul>${linhas}</ul></details>`;
+}
+
+/** Contagem regressiva até a próxima consulta real do agendador (sem anunciar a cada segundo). */
+let relogio = null;
+function ligarRelogio() {
+  clearInterval(relogio);
+  const tic = () => {
+    const els = document.querySelectorAll('[data-proxima]');
+    if (!els.length) return clearInterval(relogio);
+    for (const el of els) {
+      const faltam = Math.round((Date.parse(el.dataset.proxima) - Date.now()) / 1000);
+      if (faltam <= 0) el.textContent = 'Consultando agora; o preço atualiza em alguns minutos.';
+      else {
+        const m = Math.floor(faltam / 60);
+        const ss = String(faltam % 60).padStart(2, '0');
+        el.textContent = `Próxima consulta prevista em ${m}:${ss}`;
+      }
+    }
+  };
+  tic();
+  relogio = setInterval(tic, 1000);
+}
+
 let dadosViagens = null; // cache da última leitura de /api/app/viagens (cidades, meses, limite)
 let avisoTopo = '';
 
@@ -288,9 +355,12 @@ async function telaConta() {
         <div class="acoes"><button class="btn perigo" type="submit">Excluir para sempre</button><button class="btn" type="button" id="cancelar-excluir">Cancelar</button></div>
       </form>
     </details>`;
+  const acabouDeCriar = Boolean(avisoTopo);
   avisoTopo = '';
   carregarViagens();
-  montarNotificacoes();
+  montarNotificacoes().then((ligado) => {
+    if (acabouDeCriar && !ligado) $('#bloco-notif')?.classList.add('destaque');
+  });
   $('#novidades').addEventListener('change', async (ev) => {
     $('#ok-novidades').hidden = true;
     try {
@@ -362,7 +432,8 @@ function cartaoViagem(v) {
       ${v.pessoasPagantes > 1 ? `<p class="total">${brl(b.totalEstimado)} para ${v.pessoasPagantes} pessoas <span class="muted">(estimativa)</span></p>` : ''}
       ${queda >= 1 ? `<p class="caiu"><span aria-hidden="true">↓</span> Caiu ${queda}% desde que você começou a acompanhar</p>` : ''}
       ${voo ? `<p class="small muted">${esc(voo)}</p>` : ''}
-      <p class="small muted">Preço indicativo, visto em ${fmtDataHora(b.vistoEm)}. Pode mudar: confira no site antes de pagar.</p>
+      <p class="small muted">Preço indicativo (${esc(v.fonte)}). Pode mudar: confira no site antes de pagar.</p>
+      ${historicoViagem(v)}
       <a class="btn primario largo" href="/api/app/ir/${v.id}?d=${b.data}" target="_blank" rel="noopener">Ver no site de compra</a>`;
   }
   return `
@@ -372,6 +443,7 @@ function cartaoViagem(v) {
         ${v.situacao === 'pausada' ? '<span class="selo pausada">pausada</span>' : ''}
       </header>
       <p class="small muted">${esc(resumoViagem(v))}</p>
+      ${v.situacao === 'ativa' ? `<p class="consulta"><span class="pulso" aria-hidden="true"></span><span>${v.ultimaConsulta ? `Última consulta ${quando(v.ultimaConsulta)}${v.melhor ? `: menor preço visto ${brl(v.melhor.porPessoa)} por pessoa` : ''}.` : 'Ainda não consultada.'} <span data-proxima="${v.proximaConsulta}" class="proxima"></span></span></p>` : ''}
       ${preco}
       <div class="acoes acoes-viagem">
         <button class="btn" data-acao="${v.situacao === 'ativa' ? 'pausar' : 'retomar'}" data-id="${v.id}">${v.situacao === 'ativa' ? 'Pausar' : 'Retomar'}</button>
@@ -424,6 +496,7 @@ async function carregarViagens() {
   $('#avisos').innerHTML = avisos.map((a) => `<li><strong>${esc(a.title)}</strong><span>${esc(a.body)}</span><span class="small muted">${fmtDataHora(a.created_at)}</span></li>`).join('');
   if (avisos.some((a) => !a.read_at)) api('/api/app/avisos/lidos', { method: 'POST' }).catch(() => {});
   alvo.querySelectorAll('[data-nav]').forEach((a) => a.addEventListener('click', (ev) => (ev.preventDefault(), ir(a.getAttribute('href')))));
+  ligarRelogio();
   alvo.querySelectorAll('[data-acao]').forEach((b) =>
     b.addEventListener('click', async () => {
       if (b.dataset.acao === 'apagar' && b.dataset.confirmar !== '1') {
@@ -772,16 +845,22 @@ async function montarNotificacoes() {
   const alvo = $('#notif');
   const st = situacaoPush();
   if (st === 'ios-instalar') {
-    alvo.innerHTML = '<p>No iPhone, os avisos só chegam com o Raero na tela de início: no Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início". Abra o Raero pelo ícone e volte aqui.</p>';
-    return;
+    alvo.innerHTML = `<p>No iPhone, os avisos só chegam com o Raero instalado na tela de início. Leva 20 segundos:</p>
+      <ol class="passos">
+        <li>No Safari, toque no botão <strong>Compartilhar</strong> (o quadrado com a seta para cima).</li>
+        <li>Toque em <strong>Adicionar à Tela de Início</strong> e depois em <strong>Adicionar</strong>.</li>
+        <li>Abra o Raero <strong>pelo ícone</strong> na tela de início e entre com o seu e-mail.</li>
+        <li>Volte aqui e toque em <strong>Ativar avisos neste aparelho</strong>.</li>
+      </ol>`;
+    return false;
   }
   if (st === 'sem-suporte') {
     alvo.innerHTML = '<p>Este navegador não recebe notificações. Os avisos continuam aparecendo aqui no app.</p>';
-    return;
+    return false;
   }
   if (st === 'negado') {
     alvo.innerHTML = '<p>As notificações do Raero estão bloqueadas neste aparelho. Libere nas configurações do navegador e volte aqui.</p>';
-    return;
+    return false;
   }
   const reg = await navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).catch(() => null);
   const sub = reg ? await reg.pushManager.getSubscription() : null;
@@ -813,6 +892,7 @@ async function montarNotificacoes() {
     await sub.unsubscribe().catch(() => {});
     montarNotificacoes();
   });
+  return Boolean(sub);
 }
 
 

@@ -180,8 +180,17 @@ export async function runTargets(env: Env, now: Date, doFetch: typeof fetch): Pr
         logEvent(env, 'target_error', { target: t.key, msg });
         continue;
       }
+      // histórico: grava só as datas cujo menor preço mudou (ou apareceu) desde a consulta anterior
+      const { results: antes } = await db.prepare('SELECT depart_date, price_per_pax FROM target_prices WHERE target_key = ?').bind(t.key).all<{ depart_date: string; price_per_pax: number }>();
+      const anterior = new Map(antes.map((r) => [r.depart_date, r.price_per_pax]));
       // estado atual do alvo: troca as datas do mês pelas da resposta (datas que sumiram deixam de valer)
       const stmts: D1PreparedStatement[] = [db.prepare('DELETE FROM target_prices WHERE target_key = ?').bind(t.key)];
+      for (const p of prices) {
+        const prev = anterior.get(p.date);
+        if (prev === undefined || Math.abs(prev - p.price) >= 0.01) {
+          stmts.push(db.prepare('INSERT INTO target_price_history (target_key, depart_date, observed_at, price_per_pax) VALUES (?, ?, ?, ?)').bind(t.key, p.date, ts, p.price));
+        }
+      }
       for (const p of prices) {
         stmts.push(
           db
@@ -264,4 +273,37 @@ export async function pushToUser(env: Env, userId: number, msg: { title: string;
     }
   }
   return sent;
+}
+
+/** Quando a próxima consulta deste alvo deve acontecer, pelo agendador real (batida a cada 5 min). */
+export function nextConsultAt(t: { last_success_at: string | null; next_allowed_at: string | null }, now: Date): string {
+  let due = t.last_success_at ? Date.parse(t.last_success_at) + TARGET_INTERVAL_MIN * 60_000 : now.getTime();
+  if (t.next_allowed_at) due = Math.max(due, Date.parse(t.next_allowed_at));
+  due = Math.max(due, now.getTime());
+  const tick = 5 * 60_000;
+  // o cron dispara no início de cada múltiplo de 5 minutos (com alguns segundos de atraso)
+  return new Date(Math.ceil(due / tick) * tick + 60_000).toISOString();
+}
+
+/** Série do menor preço da viagem (nas datas que ela aceita), a cada mudança registrada. */
+export function tripSeries(
+  t: Pick<TripRow, 'month' | 'day_from' | 'day_to'>,
+  history: { depart_date: string; observed_at: string; price_per_pax: number }[],
+): { t: string; p: number }[] {
+  const atual = new Map<string, number>();
+  const out: { t: string; p: number }[] = [];
+  const ordered = [...history].sort((a, b) => a.observed_at.localeCompare(b.observed_at));
+  for (let i = 0; i < ordered.length; i++) {
+    const h = ordered[i];
+    if (tripAccepts(t, h.depart_date, h.observed_at.slice(0, 10))) atual.set(h.depart_date, h.price_per_pax);
+    // fecha o ponto quando termina o lote daquela consulta
+    if (i === ordered.length - 1 || ordered[i + 1].observed_at !== h.observed_at) {
+      const dia = h.observed_at.slice(0, 10);
+      const validos = [...atual.entries()].filter(([d]) => d >= dia).map(([, p]) => p);
+      if (!validos.length) continue;
+      const min = Math.min(...validos);
+      if (!out.length || out[out.length - 1].p !== min) out.push({ t: h.observed_at, p: min });
+    }
+  }
+  return out.slice(-60);
 }

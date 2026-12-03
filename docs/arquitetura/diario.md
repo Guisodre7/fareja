@@ -152,3 +152,13 @@ Uma entrada por etapa publicada: o que entrou no ar, como testar, o que vem depo
 **Verificação:** `test/links.test.ts` falha se algum link virar página inicial ou perder rota, data ou grupo. 127 testes. Links gerados a partir de bilhetes reais seguidos com `curl -L`: HTTP 200, e a URL final mantém tudo.
 
 **Teste manual (1 minuto, no celular):** em app.raero.com.br, numa viagem com preço, toque em "Ver no site de compra" e confira se abre a busca daquela rota e data, com o voo daquele preço e o botão de compra.
+
+## Backlog do CEO, item 2: engajamento com dado real — publicado (03/12/2026)
+
+- Em cada viagem ativa: **"Última consulta hoje às 21:12: menor preço visto R$ 512 por pessoa"** e **"Próxima consulta prevista em mm:ss"**, contando até a próxima consulta que o agendador realmente vai fazer (60 minutos depois da última, na batida seguinte do cron; respeita a espera depois de erro). Ao chegar a zero: "Consultando agora; o preço atualiza em alguns minutos". Não anuncia cada segundo para leitores de tela.
+- **Mini-gráfico** em degraus do menor preço por pessoa nas datas da viagem, com resumo em texto ("de R$ 560 em 28/11 para R$ 512"), e **linha do tempo** das mudanças com ↓/↑ e porcentagem. Fonte escrita no cartão.
+- Histórico novo: `target_price_history` (migration 0012), gravado só quando o preço de uma data muda.
+- Depois de criar a viagem, se o aviso no celular ainda não está ligado, o bloco "Avisos no celular" fica destacado; no iPhone, o passo a passo vira uma lista de 4 passos.
+- Nada de urgência inventada: tudo vem do agendador e dos preços registrados.
+
+**Verificação:** 130 testes (próxima consulta, série só nas datas da viagem, histórico só quando muda); capturas no iPhone emulado, claro e escuro; axe-core sem violações.

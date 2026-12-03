@@ -166,3 +166,49 @@ async function chavesPush(): Promise<[string, string]> {
   const b64u = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   return [b64u(raw), b64u(crypto.getRandomValues(new Uint8Array(16)))];
 }
+
+describe('item 2: próxima consulta e histórico com dado real', () => {
+  it('próxima consulta: 60 min depois da última, na batida seguinte do agendador', async () => {
+    const { nextConsultAt } = await import('../src/targets');
+    expect(nextConsultAt({ last_success_at: '2026-10-30T12:00:00.000Z', next_allowed_at: null }, NOW)).toBe('2026-10-30T13:01:00.000Z');
+    // atrasada: agora mesmo (na próxima batida)
+    expect(nextConsultAt({ last_success_at: '2026-10-30T09:00:00.000Z', next_allowed_at: null }, NOW)).toBe('2026-10-30T12:01:00.000Z');
+    // esperando depois de erro
+    expect(nextConsultAt({ last_success_at: null, next_allowed_at: '2026-10-30T12:22:00.000Z' }, NOW)).toBe('2026-10-30T12:26:00.000Z');
+  });
+
+  it('série do menor preço da viagem, só nas datas que ela aceita, só quando muda', async () => {
+    const { tripSeries } = await import('../src/targets');
+    const t = { month: '2026-12', day_from: 10, day_to: 20 } as any;
+    const h = [
+      { depart_date: '2026-12-15', observed_at: '2026-11-01T10:00:00Z', price_per_pax: 600 },
+      { depart_date: '2026-12-25', observed_at: '2026-11-01T10:00:00Z', price_per_pax: 300 }, // fora da faixa
+      { depart_date: '2026-12-12', observed_at: '2026-11-02T10:00:00Z', price_per_pax: 550 },
+      { depart_date: '2026-12-15', observed_at: '2026-11-03T10:00:00Z', price_per_pax: 610 }, // não muda o mínimo
+      { depart_date: '2026-12-12', observed_at: '2026-11-04T10:00:00Z', price_per_pax: 500 },
+    ];
+    expect(tripSeries(t, h)).toEqual([
+      { t: '2026-11-01T10:00:00Z', p: 600 },
+      { t: '2026-11-02T10:00:00Z', p: 550 },
+      { t: '2026-11-04T10:00:00Z', p: 500 },
+    ]);
+  });
+
+  it('a rodada grava o histórico só quando o preço muda; a viagem traz próxima consulta e série', async () => {
+    const env = testEnv({ TRAVELPAYOUTS_TOKEN: 'token-de-teste' });
+    const a = await pessoa(env, 'kai@exemplo.com');
+    await call(env, '/api/app/viagens', VIAGEM, a.cookie);
+    let preco = 600;
+    const f = (async (u: string) => (String(u).includes('travelpayouts') ? tp([['2026-12-10', preco]]) : new Response(null, { status: 201 }))) as any;
+    await runTargets(env, NOW, f);
+    await runTargets(env, new Date(NOW.getTime() + 61 * 60_000), f); // mesmo preço: não grava
+    preco = 540;
+    await runTargets(env, new Date(NOW.getTime() + 122 * 60_000), f);
+    const n = (await env.DB.prepare('SELECT COUNT(*) AS n FROM target_price_history').first<any>()).n;
+    expect(n).toBe(2);
+    const v: any = await (await call(env, '/api/app/viagens', undefined, a.cookie, new Date(NOW.getTime() + 125 * 60_000))).json();
+    expect(v.viagens[0].historico.map((x: any) => x.p)).toEqual([600, 540]);
+    expect(v.viagens[0].proximaConsulta).toBe('2026-10-30T15:06:00.000Z');
+    expect(v.viagens[0].fonte).toMatch(/Aviasales/);
+  });
+});
