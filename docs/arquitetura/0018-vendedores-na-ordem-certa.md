@@ -54,3 +54,14 @@ O CEO testou o botão de compra. A Aviasales abriu o voo certo, mas **em inglês
 ## Fase 2 sem gasto (correção da sessão principal)
 
 - O volume atual cabe na cota grátis da SerpApi, então não há gasto a aprovar agora. A fase 2 pode ser feita **dentro da cota grátis**, com um teto que nunca a ultrapasse. A aprovação fica só para o dia de subir para um plano pago. O pedido #1 na Sala foi ajustado para dizer isso.
+
+## Fase 2 no ar (03/12/2026, dentro da cota grátis)
+
+- **Antes de cada aviso**, uma busca no Google Flights pela SerpApi (`gl=br`, `hl=pt-BR`, `currency=BRL`, 1 adulto, só ida). Cidade com vários aeroportos vira a lista deles (ex.: SAO → GRU, CGH, VCP).
+- **Teto:** a conta soma o uso antigo da SerpApi (painel, parado desde 12/11) e as conferências, e para em **230 por mês** (abaixo das 250 grátis). Ainda há 15 por dia e 6 por hora. Sem cota, sem chave ou com erro, o aviso sai mesmo assim e diz: "Preço visto na Aviasales; não deu para conferir em tempo real agora."
+- **Prova do preço** (migration 0014, `price_proofs`, ligada ao aviso por `trip_alerts.proof_id`): fonte, valor, hora em que foi visto, link do bilhete, companhia e o resultado da conferência (confirmado, diferente, sem cota, sem dado, erro ou desligado), com o menor preço do Google, o da companhia brasileira e o link do Google Flights.
+- **O aviso diz onde está o preço:**
+  - "R$ 355 por pessoa no site da GOL, em reais (conferido no Google Flights às 14:02)", quando a companhia brasileira está a menos de 8% e menos de R$ 50 do mais barato;
+  - senão, "O mais barato (R$ 330) está na Aviasales, em que alguns vendedores cobram em dólar. No site da GOL: R$ 355.";
+  - se o Google mostrar mais de 10% acima: "o preço pode ter mudado".
+- **No cartão:** "✓ Conferido no Google Flights às hh:mm", com os dois preços (o da companhia em reais e o mais barato, com a economia para o grupo) e "Visto em … na fonte". Com busca preenchida conferida e sem economia grande, o botão principal é o da companhia; com economia de 8% ou R$ 50 por pessoa, o mais barato vai para o destaque. O mais barato nunca some.

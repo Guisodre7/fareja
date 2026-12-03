@@ -216,3 +216,7 @@ input[type="text"]#v-max { font-variant-numeric: tabular-nums; font-size: 19px; 
 .destaque { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .passos { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
 .atualizado:empty { display: none; }
+.conferido { border-left: 3px solid var(--accent); padding: 4px 0 4px 12px; margin: 8px 0; }
+.conferido p { margin: 0 0 4px; }
+.dois-precos { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 15px; }
+.aviso-preco { color: var(--warn); }

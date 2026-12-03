@@ -6,6 +6,7 @@
  * Fonte: Travelpayouts Data API (preço de 1 adulto em cache: sempre INDICATIVO). Nada é inventado:
  * sem resposta da fonte, não há preço nem aviso.
  */
+import { confirmPrice, ondeEsta } from './confirm';
 import type { SourceSettings } from './config';
 import { acquireLock, releaseLock, reserveCall } from './db';
 import type { Env } from './env';
@@ -237,9 +238,23 @@ export async function evaluateTrips(env: Env, key: string, now: Date, doFetch: t
     }
     const a = decideAlert(t, best, now);
     if (!a) continue;
+    // prova do preço + conferência em tempo real (dentro da cota grátis) antes de avisar
+    const visto = await db
+      .prepare('SELECT observed_at, link, airline FROM target_prices WHERE target_key = ? AND depart_date = ?')
+      .bind(key, best.depart_date)
+      .first<{ observed_at: string; link: string | null; airline: string | null }>();
+    const conf = await confirmPrice(env, t.origin, t.destination, best.depart_date, best.price_per_pax, now, doFetch);
+    const prova = await db
+      .prepare(
+        `INSERT INTO price_proofs (target_key, depart_date, fonte, preco_por_pessoa, visto_em, link, companhia, conferencia, conferido_em, google_menor, google_menor_cia, google_br, google_br_cia, google_link, created_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      )
+      .bind(key, best.depart_date, 'Aviasales (Travelpayouts)', best.price_per_pax, visto?.observed_at ?? ts, visto?.link ?? null, visto?.airline ?? null, conf.conferencia, conf.conferidoEm, conf.googleMenor, conf.googleMenorCia, conf.googleBr, conf.googleBrCia, conf.googleLink, ts)
+      .run();
+    a.body = `${a.body} ${ondeEsta(conf, best.price_per_pax)}`;
     const ins = await db
-      .prepare('INSERT INTO trip_alerts (trip_id, user_id, created_at, title, body, depart_date, price_per_pax) VALUES (?,?,?,?,?,?,?)')
-      .bind(t.id, t.user_id, ts, a.title, a.body, best.depart_date, best.price_per_pax)
+      .prepare('INSERT INTO trip_alerts (trip_id, user_id, created_at, title, body, depart_date, price_per_pax, proof_id) VALUES (?,?,?,?,?,?,?,?)')
+      .bind(t.id, t.user_id, ts, a.title, a.body, best.depart_date, best.price_per_pax, Number(prova.meta.last_row_id))
       .run();
     await db.prepare('UPDATE trips SET last_notified_per_pax = ?, last_notified_at = ? WHERE id = ?').bind(best.price_per_pax, ts, t.id).run();
     alerts++;

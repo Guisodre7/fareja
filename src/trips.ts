@@ -7,6 +7,7 @@ import { brevoSender, tripInviteEmail } from './email';
 import type { Env } from './env';
 import { aviasalesLink, emReais, officialPartnerLink } from './links';
 import { logEvent } from './log';
+import { cheapestWins } from './confirm';
 import { airline, airlineLink, airlineSearchUrl, airlineSearchVerified, brazilianAirline } from './airlines';
 import { CITIES, PLACES, cityName, isInternational, shortCity } from './places';
 import { getVapid } from './push';
@@ -112,6 +113,7 @@ export async function handleTripsApi(req: Request, env: Env, deps: AppDeps, me: 
     const prices = new Map<string, { depart_date: string; price_per_pax: number; airline: string | null; depart_time: string | null; stops: number | null; observed_at: string }[]>();
     const targets = new Map<string, { last_success_at: string | null; last_status: string | null; next_allowed_at: string | null }>();
     const historico = new Map<string, { depart_date: string; observed_at: string; price_per_pax: number }[]>();
+    const provas = new Map<string, any>();
     if (keys.length) {
       const ph = keys.map(() => '?').join(',');
       const [p, t] = await Promise.all([
@@ -123,6 +125,12 @@ export async function handleTripsApi(req: Request, env: Env, deps: AppDeps, me: 
         .bind(...keys, new Date(now.getTime() - 45 * 86_400_000).toISOString())
         .all<any>();
       for (const r of h.results) historico.set(r.target_key, [...(historico.get(r.target_key) ?? []), r]);
+      // última conferência (prova do preço) de cada rota e data, dos últimos 2 dias
+      const pv = await db
+        .prepare(`SELECT target_key, depart_date, conferencia, conferido_em, google_menor, google_menor_cia, google_br, google_br_cia, preco_por_pessoa, visto_em FROM price_proofs WHERE target_key IN (${ph}) AND created_at >= ? ORDER BY id DESC LIMIT 500`)
+        .bind(...keys, new Date(now.getTime() - 2 * 86_400_000).toISOString())
+        .all<any>();
+      for (const r of pv.results) if (!provas.has(`${r.target_key}|${r.depart_date}`)) provas.set(`${r.target_key}|${r.depart_date}`, r);
       for (const r of p.results) prices.set(r.target_key, [...(prices.get(r.target_key) ?? []), r]);
       for (const r of t.results) targets.set(r.key, r);
     }
@@ -161,7 +169,7 @@ export async function handleTripsApi(req: Request, env: Env, deps: AppDeps, me: 
           situacao: t.status,
           pessoasPagantes: n,
           melhor: best
-            ? { data: best.depart_date, porPessoa: best.price_per_pax, totalEstimado: Math.round(best.price_per_pax * n), companhia: airline(best.airline)?.nome ?? null, companhiaCodigo: best.airline, siteCompanhia: brazilianAirline(best.airline)?.nome ?? null, buscaCompanhiaConferida: Boolean(brazilianAirline(best.airline)) && airlineSearchVerified(best.airline, env), horario: best.depart_time, paradas: best.stops, vistoEm: best.observed_at }
+            ? { data: best.depart_date, porPessoa: best.price_per_pax, totalEstimado: Math.round(best.price_per_pax * n), companhia: airline(best.airline)?.nome ?? null, companhiaCodigo: best.airline, siteCompanhia: brazilianAirline(best.airline)?.nome ?? null, buscaCompanhiaConferida: Boolean(brazilianAirline(best.airline)) && airlineSearchVerified(best.airline, env), conferencia: conferenciaDoCartao(provas.get(`${t.target_key}|${best.depart_date}`), best.price_per_pax), horario: best.depart_time, paradas: best.stops, vistoEm: best.observed_at }
             : null,
           inicioPorPessoa: t.baseline_per_pax,
           ultimaConsulta: tgt?.last_success_at ?? null,
@@ -331,4 +339,19 @@ export async function handleTripsApi(req: Request, env: Env, deps: AppDeps, me: 
   }
 
   return err(404, 'Rota não encontrada.');
+}
+
+/** Os dois preços às claras no cartão (ADR 0018): companhia brasileira em reais x o mais barato, com o destaque. */
+function conferenciaDoCartao(p: any, aviasalesPerPax: number) {
+  if (!p || !['confirmado', 'diferente'].includes(p.conferencia)) return null;
+  const menor = Math.min(aviasalesPerPax, p.google_menor ?? Infinity);
+  return {
+    situacao: p.conferencia as 'confirmado' | 'diferente',
+    conferidoEm: p.conferido_em as string,
+    googleMenor: p.google_menor as number | null,
+    companhiaBr: p.google_br_cia as string | null,
+    precoBr: p.google_br as number | null,
+    maisBarato: menor,
+    maisBaratoGanha: cheapestWins(p.google_br ?? null, menor),
+  };
 }

@@ -511,6 +511,24 @@ function grupoTexto(v) {
  * Onde comprar (ADR 0018). Voo de companhia brasileira: o botão principal leva ao site dela (português,
  * reais, Pix, parcelado), com o que preencher. O preço visto na Aviasales nunca some: fica no botão ao lado.
  */
+/** Conferência em tempo real (Google Flights, em reais) e os dois preços às claras. */
+function blocoConferencia(v, b) {
+  const c = b.conferencia;
+  if (!c) return '';
+  const hora = new Date(c.conferidoEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  if (c.situacao === 'diferente') {
+    return `<p class="small aviso-preco">No Google Flights às ${hora}, a partir de ${brl(c.googleMenor)}: o preço pode ter mudado.</p>`;
+  }
+  const linhas = [];
+  if (c.precoBr !== null && c.companhiaBr) linhas.push(`<li><strong>${brl(c.precoBr)}</strong> por pessoa no site da ${esc(c.companhiaBr)}, em reais</li>`);
+  if (c.precoBr === null || c.maisBarato < c.precoBr) {
+    const eco = c.precoBr !== null ? c.precoBr - c.maisBarato : 0;
+    const grupo = v.pessoasPagantes > 1 && eco > 0 ? `: economia de ${brl(eco * v.pessoasPagantes)} para o grupo` : eco > 0 ? `: economia de ${brl(eco)}` : '';
+    linhas.push(`<li><strong>${brl(c.maisBarato)}</strong> por pessoa, o mais barato, na Aviasales (alguns vendedores cobram em dólar, com IOF e câmbio)${grupo}</li>`);
+  }
+  return `<div class="conferido"><p class="small"><span aria-hidden="true">✓</span> Conferido no Google Flights às ${hora}</p><ul class="dois-precos">${linhas.join('')}</ul></div>`;
+}
+
 function botoesCompra(v, b) {
   const aviasales = `/api/app/ir/${v.id}?d=${b.data}`;
   const avisoAviasales = '<p class="small muted">A Aviasales compara vendedores; o site é em inglês e alguns vendedores cobram em dólar (com IOF e câmbio).</p>';
@@ -519,7 +537,8 @@ function botoesCompra(v, b) {
   }
   const cia = esc(b.siteCompanhia);
   const siteCia = `/api/app/cia/${v.id}?d=${b.data}`;
-  if (b.buscaCompanhiaConferida) {
+  // o mais barato vai para o destaque se a economia passar de 8% ou R$ 50 por pessoa (ADR 0018)
+  if (b.buscaCompanhiaConferida && !(b.conferencia && b.conferencia.maisBaratoGanha)) {
     // busca preenchida conferida: o site da companhia brasileira vem primeiro; o preço da Aviasales continua à mostra
     return `
       <a class="btn primario largo" href="${siteCia}" target="_blank" rel="noopener">Comprar no site da ${cia}</a>
@@ -549,8 +568,9 @@ function cartaoViagem(v) {
       ${v.pessoasPagantes > 1 ? `<p class="total">${brl(b.totalEstimado)} para ${v.pessoasPagantes} pessoas <span class="muted">(estimativa)</span></p>` : ''}
       ${queda >= 1 ? `<p class="caiu"><span aria-hidden="true">↓</span> Caiu ${queda}% desde que você começou a acompanhar</p>` : ''}
       ${voo ? `<p class="small muted">${esc(voo)}</p>` : ''}
-      <p class="small muted">Preço indicativo (${esc(v.fonte)}). Pode mudar: confira no site antes de pagar.</p>
+      <p class="small muted">Visto ${b.vistoEm ? `em ${fmtDataHora(b.vistoEm)} ` : ''}na fonte: ${esc(v.fonte)}. Pode mudar: confira no site antes de pagar.</p>
       ${historicoViagem(v)}
+      ${blocoConferencia(v, b)}
       ${botoesCompra(v, b)}`;
   }
   return `

@@ -121,8 +121,13 @@ describe('consulta compartilhada e avisos por pessoa', () => {
     expect(chamadas).not.toContain('push.exemplo/painel');
     const avisos = await env.DB.prepare('SELECT user_id, title, body FROM trip_alerts ORDER BY id').all<any>();
     expect(avisos.results[0].title).toBe('Salvador → São Paulo, 10/dez: R$ 442');
-    expect(avisos.results[0].body).toBe('R$ 1.326 para 3 pessoas (estimativa). Caiu 15% desde que você começou a acompanhar. Preço indicativo: confira no site antes de pagar.');
+    expect(avisos.results[0].body).toBe('R$ 1.326 para 3 pessoas (estimativa). Caiu 15% desde que você começou a acompanhar. Preço indicativo: confira no site antes de pagar. Preço visto na Aviasales; não deu para conferir em tempo real agora.');
     expect(avisos.results[1].body).toMatch(/^Por pessoa, só ida\. Caiu 15%/);
+    // prova do preço guardada com cada aviso (fonte, valor, hora; conferência desligada sem chave da SerpApi)
+    const provas = await env.DB.prepare('SELECT p.fonte, p.preco_por_pessoa, p.visto_em, p.conferencia FROM trip_alerts a JOIN price_proofs p ON p.id = a.proof_id ORDER BY a.id').all<any>();
+    expect(provas.results).toHaveLength(2);
+    expect(provas.results[0]).toMatchObject({ fonte: 'Aviasales (Travelpayouts)', preco_por_pessoa: 442, conferencia: 'desligado' });
+    expect(provas.results[0].visto_em).toBeTruthy();
 
     // a mesma queda não avisa de novo (silêncio de 6 h e precisa cair mais 5%)
     expect((await runTargets(env, new Date(NOW.getTime() + 125 * 60_000), fakeFetch)).alerts).toBe(0);

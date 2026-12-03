@@ -262,3 +262,9 @@ Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entr
 
 - O botão principal não abre mais a página inicial da companhia: sem busca preenchida conferida, o principal é o voo na Aviasales, e "Prefiro o site da GOL" fica como secundário, dizendo o que escolher lá.
 - Os formatos de busca preenchida da Azul, GOL e LATAM foram testados num navegador real daqui: os três respondem 403 (bloqueio de robôs), e o CI teria o mesmo bloqueio. Ficam prontos atrás de `CIAS_VERIFICADAS`; a conferência num navegador de verdade está em pendências. O e2e falha se o botão principal não for o voo.
+
+## Vendedores, fase 2: conferência e prova do preço — publicada (03/12/2026)
+
+- Antes de cada aviso, uma busca no Google Flights em reais (SerpApi, 1 adulto). Fica dentro da cota grátis, com teto de 230 por mês somando o uso antigo.
+- Cada aviso guarda a prova (migration 0014): fonte, valor, hora, link e o resultado da conferência. O aviso diz onde está o preço: "R$ 355 no site da GOL, em reais (conferido às 14:02)" ou "o mais barato está na Aviasales…". Sem cota, diz que não deu para conferir.
+- O cartão mostra "✓ Conferido no Google Flights", os dois preços com a economia para o grupo e "Visto em … na fonte". O mais barato nunca some e vai para o destaque com economia de 8% ou R$ 50 por pessoa.
