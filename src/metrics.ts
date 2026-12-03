@@ -68,7 +68,7 @@ export function resultRate(series: Series[], now: Date, thresholdPct: number): {
       }
       if (base === null) continue;
       bucket.activations++;
-      const lead = Math.floor((departMs - act) / DAY);
+      const lead = Math.max(0, Math.floor((departMs - act) / DAY)); // o laço garante act < departMs; proteção extra
       const bi = LEAD_BANDS.findIndex((b) => lead >= b.min && lead <= b.max);
       const bb = bucket === closed ? bands[bi].closed : bands[bi].open;
       bb.activations++;
