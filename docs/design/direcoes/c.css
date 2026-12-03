@@ -1,0 +1,24 @@
+.manchete { margin: 6px 0 18px; }
+.manchete h1 { font-size: 30px; font-weight: 800; line-height: 1.12; letter-spacing: -.01em; }
+.manchete p { margin: 8px 0 0; color: var(--muted); }
+.cartao { background: var(--surface); border-top: 4px solid var(--line); border-radius: 0 0 18px 18px; padding: 16px 16px 14px; margin-bottom: 14px; }
+.cartao.boa { border-top-color: var(--accent); }
+.cartao .t { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.cartao h2 { font-size: 18px; font-weight: 800; }
+.cartao .t span { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.cartao .preco { font-size: 34px; font-weight: 800; margin: 6px 0 0; letter-spacing: -.01em; }
+.cartao .preco small { font-size: 14px; font-weight: 400; color: var(--muted); letter-spacing: 0; }
+.regua { position: relative; height: 44px; margin: 10px 4px 0; }
+.regua .trilho { position: absolute; left: 0; right: 0; top: 14px; height: 10px; border-radius: 5px; background: var(--surface-2); }
+.regua .faixa { position: absolute; top: 14px; height: 10px; border-radius: 5px; background: var(--ok-bg); box-shadow: inset 0 0 0 1px #9fcfb3; }
+.regua .agora { position: absolute; top: 6px; width: 4px; height: 26px; border-radius: 2px; background: var(--text); transform: translateX(-2px); }
+.regua .ext { position: absolute; top: 28px; font-size: 12px; color: var(--muted); }
+.regua .ext.max { right: 0; }
+.cartao .frase { font-size: 15px; margin: 4px 0 0; }
+.cartao .frase.ok { color: var(--ok); font-weight: 700; }
+.porque { margin-top: 22px; }
+.porque h2 { font-size: 18px; font-weight: 800; margin-bottom: 8px; }
+.porque table { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--surface); border-radius: 16px; overflow: hidden; }
+.porque th, .porque td { text-align: left; padding: 10px 12px; border-top: 1px solid var(--line); vertical-align: top; }
+.porque thead th { border-top: 0; background: var(--surface-2); font-size: 13px; }
+.porque td:last-child { color: var(--ok); font-weight: 600; }

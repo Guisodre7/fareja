@@ -1,0 +1,27 @@
+.ola { margin: 6px 0 16px; }
+.ola h1 { font-size: 26px; font-weight: 800; }
+.ola p { margin: 4px 0 0; color: var(--muted); }
+.bilhete { position: relative; background: var(--surface); border-radius: 22px; margin-bottom: 16px; box-shadow: 0 1px 0 var(--line), 0 0 0 1px var(--line); }
+.bilhete .cima { padding: 18px 18px 14px; }
+.bilhete .rota { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 8px; }
+.bilhete .rota .c { font-size: 30px; font-weight: 800; letter-spacing: .01em; line-height: 1; }
+.bilhete .rota .c small { display: block; font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0; margin-top: 4px; }
+.bilhete .rota .c:last-child { text-align: right; }
+.bilhete .rota .aviao { color: var(--accent); font-size: 20px; padding-bottom: 18px; }
+.bilhete .info { display: flex; justify-content: space-between; margin-top: 12px; font-size: 14px; color: var(--muted); }
+.bilhete .picote { position: relative; height: 0; border-top: 2px dashed var(--line); margin: 0 18px; }
+.bilhete .picote::before, .bilhete .picote::after { content: ''; position: absolute; top: -12px; width: 22px; height: 22px; border-radius: 50%; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); }
+.bilhete .picote::before { left: -30px; } .bilhete .picote::after { right: -30px; }
+.bilhete .baixo { padding: 14px 18px 18px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 12px; }
+.bilhete .preco { font-size: 30px; font-weight: 800; }
+.bilhete .preco small { font-size: 14px; font-weight: 400; color: var(--muted); }
+.bilhete .grupo { font-size: 14px; color: var(--muted); }
+.carimbo { justify-self: end; grid-row: span 2; border: 2px solid var(--ok); color: var(--ok); border-radius: 12px; padding: 6px 10px; font-weight: 800; font-size: 13px; line-height: 1.2; text-align: center; transform: rotate(-4deg); background: var(--ok-bg); }
+.carimbo.cinza { border-color: var(--field); color: var(--muted); background: var(--surface-2); transform: none; font-weight: 700; }
+.porque { margin: 24px 0 0; display: grid; gap: 12px; }
+.porque h2 { font-size: 18px; font-weight: 800; }
+.par { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.par div { border-radius: 16px; padding: 12px 14px; font-size: 14px; }
+.par .eles { background: var(--surface-2); color: var(--muted); }
+.par .nos { background: var(--ok-bg); color: var(--ok); font-weight: 600; }
+.par b { display: block; font-size: 13px; margin-bottom: 4px; color: var(--text); }

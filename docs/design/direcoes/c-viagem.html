@@ -1,0 +1,40 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Direção C — viagem</title><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="c.css">
+<style>
+.cab h1 { font-size: 28px; font-weight: 800; margin-top: 6px; }
+.cab p { margin: 2px 0 12px; color: var(--muted); }
+h2.sec { font-size: 18px; font-weight: 800; margin: 22px 0 8px; }
+.tabela { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 16px; overflow: hidden; font-size: 15px; }
+.tabela td, .tabela th { padding: 12px; border-top: 1px solid var(--line); text-align: left; }
+.tabela tr:first-child td, .tabela tr:first-child th { border-top: 0; }
+.tabela td.n { text-align: right; font-weight: 800; font-size: 18px; white-space: nowrap; }
+.tabela tr.dest th { box-shadow: inset 4px 0 0 var(--accent); }
+.tabela small { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }
+.hist { list-style: none; margin: 0; padding: 0; background: var(--surface); border-radius: 16px; }
+.hist li { display: grid; grid-template-columns: 64px 1fr auto; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--line); font-size: 15px; }
+.hist li:first-child { border-top: 0; }
+.hist .d { color: var(--muted); }
+.hist .x { font-weight: 700; }
+.hist .x.dn { color: var(--ok); } .hist .x.up { color: var(--bad); }
+</style></head><body><div class="tela">
+<header class="topo"><a class="voltar" href="#">← Suas viagens</a><span class="av">AN</span></header>
+<p class="exemplo">Direção C — "Régua de preço" · dados de exemplo</p>
+<div class="cab"><h1>Salvador → São Paulo</h1><p>Só ida, 20 de dezembro · 2 adultos e 1 criança</p></div>
+<article class="cartao boa">
+  <p class="preco" style="margin:0">R$ 342 <small>por pessoa · R$ 1.026 os 3</small></p>
+  <div class="regua" role="img" aria-label="Preço atual R$ 342, dentro da faixa boa."><span class="trilho"></span><span class="faixa" style="left:0%;width:24%"></span><span class="agora" style="left:10%"></span><span class="ext">R$ 330</span><span class="ext max">R$ 455</span></div>
+  <p class="frase ok">↓ Na faixa boa: entre os 25% mais baratos medidos nesta rota desde 29/11.</p>
+  <p class="frase muted small">Preços assim duraram cerca de 6 horas aqui. Visto às 14:02; pode mudar.</p>
+</article>
+<h2 class="sec">Onde comprar</h2>
+<table class="tabela"><tbody>
+<tr class="dest"><th>Site da GOL<small>Em reais, Pix ou parcelado · conferido às 14:02</small></th><td class="n">R$ 355</td></tr>
+<tr><th>Aviasales<small>O mais barato · em inglês, vendedor cobra em dólar · R$ 39 a menos para os 3</small></th><td class="n">R$ 342</td></tr>
+</tbody></table>
+<h2 class="sec">O que mudou</h2>
+<ul class="hist">
+<li><span class="d">hoje 14:02</span><span>R$ 389 → R$ 342</span><span class="x dn">↓ 12%</span></li>
+<li><span class="d">ontem 21:00</span><span>R$ 371 → R$ 389</span><span class="x up">↑ 5%</span></li>
+<li><span class="d">01/12</span><span>R$ 412 → R$ 371</span><span class="x dn">↓ 10%</span></li>
+<li><span class="d">29/11</span><span>Começou: R$ 412</span><span class="x"></span></li>
+</ul>
+</div><div class="fixo"><a class="btn p" href="#">Comprar no site da GOL</a></div></body></html>

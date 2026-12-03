@@ -1,0 +1,28 @@
+/* Maquetes das 3 direções visuais (03/12/2026). Paleta e fonte do DESIGN.md, tema claro. Dados de exemplo. */
+@font-face { font-family: 'Nunito Sans'; font-weight: 400; src: url(../../../public/fonts/nunito-sans-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Nunito Sans'; font-weight: 600; src: url(../../../public/fonts/nunito-sans-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Nunito Sans'; font-weight: 700; src: url(../../../public/fonts/nunito-sans-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Nunito Sans'; font-weight: 800; src: url(../../../public/fonts/nunito-sans-latin-800-normal.woff2) format('woff2'); }
+:root {
+  --accent: #176B57; --accent-2: #0F4F40; --bg: #F7F8F6; --surface: #FFFFFF; --surface-2: #E8EEEA;
+  --text: #172722; --muted: #52635C; --line: #DCE4DF; --field: #7A8981;
+  --ok: #145C3D; --ok-bg: #E3F3EA; --warn: #805400; --warn-bg: #FFF1CC; --bad: #A52828;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--text); font: 400 16px/1.5 'Nunito Sans', system-ui, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+.tela { max-width: 430px; margin: 0 auto; min-height: 100vh; padding: 0 16px 120px; }
+.topo { display: flex; align-items: center; justify-content: space-between; padding: 14px 0 10px; }
+.topo img { height: 26px; display: block; }
+.av { width: 36px; height: 36px; border-radius: 50%; background: var(--surface-2); color: var(--accent); display: grid; place-items: center; font-weight: 800; font-size: 14px; }
+.exemplo { font-size: 12px; color: var(--muted); text-align: center; margin: 4px 0 10px; }
+h1, h2, h3 { margin: 0; line-height: 1.2; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+.btn { display: block; width: 100%; text-align: center; padding: 15px 16px; border-radius: 14px; font-weight: 700; font-size: 17px; text-decoration: none; border: 2px solid var(--accent); }
+.btn.p { background: var(--accent); color: #fff; }
+.btn.s { background: var(--surface); color: var(--accent); }
+.fixo { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px 22px; background: linear-gradient(to top, var(--bg) 75%, transparent); }
+.fixo .btn { max-width: 398px; margin: 0 auto; }
+.caiu { color: var(--ok); background: var(--ok-bg); border-radius: 8px; padding: 2px 8px; font-weight: 700; font-size: 14px; display: inline-block; }
+.voltar { color: var(--accent); text-decoration: none; font-weight: 600; font-size: 15px; }

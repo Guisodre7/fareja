@@ -1,0 +1,53 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Direção A — viagem</title><link rel="stylesheet" href="base.css">
+<style>
+.cab { margin: 6px 0 14px; }
+.cab h1 { font-size: 26px; font-weight: 800; margin-top: 8px; }
+.cab p { margin: 2px 0 0; color: var(--muted); }
+.agora { background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 18px; }
+.agora .linha { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.agora .preco { font-size: 44px; font-weight: 800; letter-spacing: -.02em; }
+.agora .total { margin: 2px 0 10px; font-size: 16px; }
+.status { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--muted); margin-top: 10px; }
+.status .pulso { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px rgba(23,107,87,.18); }
+h2.sec { font-size: 18px; font-weight: 800; margin: 24px 0 8px; }
+.grafico { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 14px 14px 10px; }
+.grafico svg { width: 100%; height: auto; display: block; }
+.grafico p { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+.onde { display: grid; gap: 10px; }
+.op { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; }
+.op.dest { border: 2px solid var(--accent); }
+.op b { font-size: 16px; }
+.op .v { font-size: 22px; font-weight: 800; grid-row: span 2; }
+.op span.small { color: var(--muted); }
+.quem { display: flex; gap: 8px; margin-top: 10px; }
+.quem span { background: var(--surface-2); border-radius: 999px; padding: 6px 12px; font-size: 14px; font-weight: 600; }
+</style></head><body><div class="tela">
+<header class="topo"><a class="voltar" href="#">← Suas viagens</a><span class="av">AN</span></header>
+<p class="exemplo">Direção A — "O radar" · dados de exemplo</p>
+<div class="cab"><span class="caiu">↓ caiu 12% hoje</span><h1>Salvador → São Paulo</h1><p>Só ida, 20 de dezembro · 2 adultos e 1 criança</p></div>
+<section class="agora" aria-label="Preço agora">
+  <div class="linha"><span class="preco">R$ 342</span><span class="muted">por pessoa</span></div>
+  <p class="total">R$ 1.026 para os 3 <span class="muted">(estimativa)</span></p>
+  <div class="status"><span class="pulso" aria-hidden="true"></span>Vigiando · próxima consulta em 41 min</div>
+</section>
+<h2 class="sec">Onde comprar</h2>
+<div class="onde">
+  <div class="op dest"><b>No site da GOL</b><span class="v">R$ 355</span><span class="small">em reais, Pix ou parcelado · conferido às 14:02</span></div>
+  <div class="op"><b>Mais barato, na Aviasales</b><span class="v">R$ 342</span><span class="small">site em inglês, vendedor cobra em dólar · R$ 39 a menos para os 3</span></div>
+</div>
+<h2 class="sec">Como o preço andou</h2>
+<div class="grafico">
+  <svg viewBox="0 0 340 150" role="img" aria-label="Preço por pessoa nos últimos 20 dias: começou em R$ 412, chegou a R$ 455 e caiu para R$ 342 hoje, o menor visto.">
+    <rect x="0" y="96" width="340" height="40" fill="#E3F3EA"/>
+    <text x="6" y="130" font-size="11" fill="#145C3D" font-weight="700">faixa boa: abaixo de R$ 360</text>
+    <polyline fill="none" stroke="#176B57" stroke-width="3" stroke-linejoin="round" points="10,60 40,58 70,52 100,40 130,30 160,34 190,48 220,62 250,70 280,82 310,104 330,108"/>
+    <circle cx="330" cy="108" r="6" fill="#176B57" stroke="#fff" stroke-width="2"/>
+    <text x="10" y="20" font-size="11" fill="#52635C">R$ 455</text>
+  </svg>
+  <p>Nesta rota, preços na faixa boa duraram cerca de 6 horas (medido pelo Raero desde 29/11).</p>
+</div>
+<h2 class="sec">Quem vai</h2>
+<div class="quem"><span>Ana</span><span>Pedro</span><span>Bia, 7 anos</span></div>
+</div>
+<div class="fixo"><a class="btn p" href="#">Comprar no site da GOL</a></div>
+</body></html>

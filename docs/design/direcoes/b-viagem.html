@@ -1,0 +1,35 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Direção B — viagem</title><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="b.css">
+<style>
+.semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 10px; }
+.semana div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 2px; text-align: center; font-size: 12px; color: var(--muted); }
+.semana div b { display: block; font-size: 14px; color: var(--text); }
+.semana div.boa { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
+.semana div.boa b { color: var(--ok); }
+h2.sec { font-size: 18px; font-weight: 800; margin: 22px 0 6px; }
+.onde { display: grid; gap: 10px; margin-top: 8px; }
+.onde .op { background: var(--surface); border-radius: 16px; box-shadow: 0 0 0 1px var(--line); padding: 12px 14px; }
+.onde .op b { font-size: 20px; font-weight: 800; }
+.onde .op p { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+.onde .op.dest { box-shadow: 0 0 0 2px var(--accent); }
+.nota { font-size: 14px; color: var(--muted); margin: 10px 0 0; }
+</style></head><body><div class="tela">
+<header class="topo"><a class="voltar" href="#">← Suas viagens</a><span class="av">AN</span></header>
+<p class="exemplo">Direção B — "Bilhete da família" · dados de exemplo</p>
+<article class="bilhete">
+  <div class="cima"><div class="rota"><span class="c">SSA<small>Salvador</small></span><span class="aviao" aria-hidden="true">✈</span><span class="c">SAO<small>São Paulo</small></span></div>
+  <div class="info"><span>20 de dez., só ida</span><span>Ana, Pedro e Bia (7)</span></div></div>
+  <div class="picote" aria-hidden="true"></div>
+  <div class="baixo"><span class="preco">R$ 342 <small>por pessoa</small></span><span class="carimbo">Hora boa<br>↓ 12% hoje</span><span class="grupo">R$ 1.026 para os 3 (estimativa)</span></div>
+</article>
+<h2 class="sec">Dias perto do seu</h2>
+<p class="nota" style="margin-top:0">Por pessoa, visto hoje às 14:02. Verde: dentro da faixa boa da rota.</p>
+<div class="semana" aria-label="Preço por pessoa nos dias 17 a 23 de dezembro">
+  <div>qui<b>17</b>R$ 410</div><div>sex<b>18</b>R$ 455</div><div>sáb<b>19</b>R$ 398</div><div class="boa">dom<b>20</b>R$ 342</div><div>seg<b>21</b>R$ 371</div><div class="boa">ter<b>22</b>R$ 349</div><div>qua<b>23</b>R$ 388</div>
+</div>
+<h2 class="sec">Onde comprar</h2>
+<div class="onde">
+  <div class="op dest"><b>R$ 355 no site da GOL</b><p>Em reais, Pix ou parcelado. Conferido no Google Flights às 14:02.</p></div>
+  <div class="op"><b>R$ 342 na Aviasales</b><p>O mais barato. Site em inglês; o vendedor cobra em dólar, com IOF e câmbio. R$ 39 a menos para os 3.</p></div>
+</div>
+<p class="nota">Nesta rota, preços assim duraram cerca de 6 horas, medido pelo Raero desde 29/11. Pode mudar: confira antes de pagar.</p>
+</div><div class="fixo"><a class="btn p" href="#">Comprar no site da GOL</a></div></body></html>

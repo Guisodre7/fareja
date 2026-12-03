@@ -1,0 +1,65 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Direção A — O radar</title><link rel="stylesheet" href="base.css">
+<style>
+.radar-wrap { background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 18px 16px 16px; margin-top: 4px; }
+.radar-wrap h1 { font-size: 22px; font-weight: 800; }
+.radar-wrap p.sub { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+svg.radar { display: block; width: 100%; height: auto; margin: 8px 0 4px; }
+.legenda-r { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); padding: 0 6px; }
+.viagens { margin-top: 18px; display: grid; gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
+.v { display: grid; grid-template-columns: 14px 1fr auto; gap: 12px; align-items: center; padding: 14px 16px; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
+.v:first-child { border-top: 0; }
+.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--field); }
+.dot.on { background: var(--accent); box-shadow: 0 0 0 5px rgba(23,107,87,.18); }
+.v b { font-size: 17px; }
+.v .preco { text-align: right; font-weight: 800; font-size: 19px; }
+.v .preco small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+h2.sec { font-size: 18px; font-weight: 800; margin: 26px 0 10px; }
+.visto { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 2px solid var(--line); display: grid; gap: 14px; }
+.visto li { position: relative; font-size: 15px; }
+.visto li::before { content: ''; position: absolute; left: -21px; top: 7px; width: 12px; height: 12px; border-radius: 50%; background: var(--surface); border: 2px solid var(--accent); }
+.visto time { display: block; font-size: 13px; color: var(--muted); }
+.porque { margin-top: 26px; background: var(--surface-2); border-radius: 20px; padding: 18px; }
+.porque h2 { font-size: 18px; font-weight: 800; margin-bottom: 10px; }
+.porque dl { margin: 0; display: grid; gap: 10px; }
+.porque dt { font-weight: 700; }
+.porque dd { margin: 0; color: var(--muted); font-size: 15px; }
+</style></head><body><div class="tela">
+<header class="topo"><img src="../../../public/brand/raero-logo.svg" alt="Raero"><span class="av">AN</span></header>
+<p class="exemplo">Direção A — "O radar" · dados de exemplo</p>
+<section class="radar-wrap" aria-labelledby="t">
+  <h1 id="t">O Raero está vigiando 3 viagens</h1>
+  <p class="sub">Uma delas está em hora boa agora.</p>
+  <svg class="radar" viewBox="0 0 320 320" role="img" aria-label="Radar com 3 viagens: Salvador para São Paulo em 12 dias, em hora boa; Recife para Brasília em 40 dias; São Paulo para Lisboa em 95 dias.">
+    <defs><radialGradient id="g" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#176B57" stop-opacity=".22"/><stop offset="1" stop-color="#176B57" stop-opacity="0"/></radialGradient></defs>
+    <circle cx="160" cy="160" r="150" fill="#F7F8F6"/>
+    <circle cx="160" cy="160" r="150" fill="none" stroke="#DCE4DF"/>
+    <circle cx="160" cy="160" r="100" fill="none" stroke="#DCE4DF"/>
+    <circle cx="160" cy="160" r="50" fill="none" stroke="#DCE4DF"/>
+    <path d="M160 160 L160 10 A150 150 0 0 1 290 85 Z" fill="url(#g)"/>
+    <line x1="160" y1="160" x2="290" y2="85" stroke="#176B57" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="160" cy="160" r="5" fill="#176B57"/>
+    <circle cx="196" cy="128" r="16" fill="#176B57" opacity=".18"/><circle cx="196" cy="128" r="8" fill="#176B57"/>
+    <text x="210" y="122" font-size="13" font-weight="700" fill="#172722">SSA → SP</text><text x="210" y="138" font-size="12" fill="#145C3D" font-weight="700">R$ 342</text>
+    <circle cx="88" cy="218" r="6" fill="#7A8981"/><text x="40" y="244" font-size="12" fill="#52635C">REC → BSB</text>
+    <circle cx="232" cy="268" r="6" fill="#7A8981"/><text x="200" y="294" font-size="12" fill="#52635C">SP → Lisboa</text>
+  </svg>
+  <div class="legenda-r" aria-hidden="true"><span>centro: viaja logo</span><span>borda: daqui a meses</span></div>
+</section>
+<div class="viagens">
+  <a class="v" href="#"><span class="dot on"></span><span><b>Salvador → São Paulo</b><br><span class="small muted">20 de dez. · 2 adultos e 1 criança</span></span><span class="preco">R$ 342<small>por pessoa</small></span></a>
+  <a class="v" href="#"><span class="dot"></span><span><b>Recife → Brasília</b><br><span class="small muted">janeiro · 1 adulto</span></span><span class="preco">R$ 489<small>por pessoa</small></span></a>
+  <a class="v" href="#"><span class="dot"></span><span><b>São Paulo → Lisboa</b><br><span class="small muted">março · 2 adultos</span></span><span class="preco">R$ 3.120<small>por pessoa</small></span></a>
+</div>
+<h2 class="sec">O que o radar viu hoje</h2>
+<ol class="visto">
+  <li><time>14:02</time>Salvador → São Paulo caiu 12%: de R$ 389 para R$ 342 por pessoa. Conferido no Google Flights.</li>
+  <li><time>11:00</time>Recife → Brasília ficou igual nas 8 consultas da manhã.</li>
+  <li><time>08:00</time>São Paulo → Lisboa subiu 3%, R$ 3.120 por pessoa.</li>
+</ol>
+<section class="porque"><h2>Por que o Raero, e não só abrir a Aviasales?</h2>
+<dl><dt>Ele procura por você</dt><dd>De hora em hora, dia e noite. Você só recebe aviso quando cai de verdade.</dd>
+<dt>Pensa na família toda</dt><dd>Preço por pessoa e o total de quem vai, com crianças e bebês.</dd>
+<dt>Mostra quando costuma cair</dt><dd>O histórico de cada rota, medido pelo próprio Raero.</dd></dl></section>
+</div>
+<div class="fixo"><a class="btn p" href="#">Acompanhar outra viagem</a></div>
+</body></html>
