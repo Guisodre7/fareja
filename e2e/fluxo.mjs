@@ -25,8 +25,8 @@ export async function fluxo({ base, mock }) {
   const erros = [];
   const novo = async (host) => {
     const ctx = await browser.newContext({ ...devices['iPhone 13'], extraHTTPHeaders: { 'x-raero-dev-host': host } });
-    // o site de compra de verdade nunca é aberto no teste: só conferimos o endereço
-    await ctx.route('https://www.aviasales.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<p>aviasales (falso)</p>' }));
+    // nada de terceiros é carregado no teste
+    await ctx.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
     ctx.on('page', (p) => {
       // só as páginas do Raero contam (a aba falsa da Aviasales não)
       const nossa = () => p.url().startsWith(base);
@@ -104,14 +104,18 @@ export async function fluxo({ base, mock }) {
 
     // 6. Link de compra: rota, data, bilhete daquele preço e SubID
     console.log('6. Link de compra');
-    const [aba] = await Promise.all([app.waitForEvent('page'), pa.click('text=Ver no site de compra')]);
-    await aba.waitForURL(/aviasales\.com/);
-    const u = new URL(aba.url());
+    // o botão leva ao /api/app/ir do Raero, que responde com o endereço da Aviasales; conferimos esse endereço
+    // sem abrir o site de terceiros (ele mesmo pode redirecionar e mudar o endereço, o que não é nosso)
+    const botao = pa.locator('a', { hasText: 'Ver no site de compra' }).first();
+    confere((await botao.getAttribute('target')) === '_blank', 'o botão abre o site de compra em outra aba');
+    const href = new URL(await botao.getAttribute('href'), base).href;
+    const ida = await app.request.get(href, { maxRedirects: 0 });
+    confere(ida.status() === 302 || ida.status() === 303 || ida.status() === 307, `o Raero redireciona para a compra (HTTP ${ida.status()})`);
+    const u = new URL(ida.headers()['location']);
     confere(u.hostname === 'www.aviasales.com', 'abre a Aviasales');
     confere(/^\/search\/SSA15\d{2}LIS\d{1,3}$/.test(u.pathname), `na rota e na data da viagem (${u.pathname})`);
     confere(u.searchParams.get('t') === 'SINTETICO_E2E', `com o bilhete daquele preço (${u.search})`);
     confere(/^12345\.t\d+$/.test(u.searchParams.get('marker') ?? ''), `com o marcador de afiliado e SubID (${u.searchParams.get('marker')})`);
-    await aba.close();
 
     // 7. Notificação simulada: o service worker recebe um push no formato do aviso de queda
     console.log('7. Notificação');
