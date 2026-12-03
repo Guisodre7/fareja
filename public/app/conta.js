@@ -651,6 +651,7 @@ function ligarCidade(id, cidades) {
     busca.removeAttribute('aria-invalid');
     $(`#${id}-erro`).textContent = '';
     fechar();
+    valor.dispatchEvent(new Event('change'));
   };
   const marcar = (i) => {
     ativo = i;
@@ -669,7 +670,7 @@ function ligarCidade(id, cidades) {
     ).slice(0, 8);
     lista.innerHTML = itens.length
       ? itens.map((p, i) => `<li role="option" id="${id}-op-${i}" aria-selected="false" data-i="${i}"><strong>${esc(p.cidade)}</strong><span>${esc(p.aeroporto)} · ${esc(p.uf)}</span></li>`).join('')
-      : '<li class="nada" role="presentation">Nenhuma cidade com esse nome. Por enquanto o Raero acompanha cidades do Brasil.</li>';
+      : '<li class="nada" role="presentation">Nenhuma cidade com esse nome. O Raero acompanha cidades do Brasil e alguns destinos fora dele.</li>';
     lista.hidden = false;
     busca.setAttribute('aria-expanded', 'true');
     marcar(itens.length ? 0 : -1);
@@ -757,6 +758,7 @@ async function telaNovaViagem() {
         ${campoCidade('v-origem', 'De onde você sai', d.cidades)}
         <button type="button" class="trocar" id="trocar" aria-label="Trocar origem e destino">⇅ Trocar</button>
         ${campoCidade('v-destino', 'Para onde vai', d.cidades)}
+        <p class="aviso small" id="aviso-intl" hidden>Viagem internacional: o preço também vem das buscas recentes na Aviasales, em reais. Em rotas menos procuradas o primeiro preço pode demorar, e taxas, bagagem e documentos se confirmam no site de compra.</p>
       </fieldset>
       <fieldset class="bloco">
         <legend>Quando é a ida</legend>
@@ -794,6 +796,12 @@ async function telaNovaViagem() {
   main.querySelectorAll('[data-nav]').forEach((a) => a.addEventListener('click', (ev) => (ev.preventDefault(), ir(a.getAttribute('href')))));
   const origem = ligarCidade('v-origem', d.cidades);
   const destino = ligarCidade('v-destino', d.cidades);
+  const intl = (code) => Boolean(d.cidades.find((c) => c.code === code)?.internacional);
+  const avisoIntl = () => { $('#aviso-intl').hidden = !(intl($('#v-origem').value) || intl($('#v-destino').value)); };
+  $('#v-origem').addEventListener('change', avisoIntl);
+  $('#v-destino').addEventListener('change', avisoIntl);
+  $('#v-origem-busca').addEventListener('input', avisoIntl);
+  $('#v-destino-busca').addEventListener('input', avisoIntl);
   $('#trocar').addEventListener('click', () => {
     const o = $('#v-origem').value;
     const de = $('#v-destino').value;

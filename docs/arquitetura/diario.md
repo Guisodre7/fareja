@@ -191,3 +191,14 @@ Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entr
 - **Aviso:** `apple-mobile-web-app-capable` está obsoleto sozinho; a meta atual `mobile-web-app-capable` foi acrescentada (a da Apple fica para iPhones antigos).
 
 **Verificação:** 140 testes; console local sem erros. Conferência em produção depois do deploy: ver abaixo.
+
+**Conferido em produção (03/12, depois do deploy 3a17358):** `cache-control: public, max-age=0, must-revalidate, no-transform`; console de app.raero.com.br/conta, /entrar e raero.com.br sem erros nem issues (o beacon não é mais injetado).
+
+## Backlog do CEO, item 6: viagens internacionais — publicado (03/12/2026)
+
+- 19 destinos fora do Brasil (América do Sul, Caribe/EUA e Europa), com país na busca ("Humberto Delgado · Portugal"). Um lado da viagem sempre no Brasil. Preço em reais, mesma fonte e mesmos limites. ADR 0015.
+- Ao escolher um destino de fora, um aviso honesto: o preço vem das buscas recentes na Aviasales; em rotas menos procuradas o primeiro preço pode demorar; taxas, bagagem e documentos se confirmam no site de compra.
+
+**Verificação:** 144 testes (lista sem códigos repetidos, Brasil ↔ exterior aceito e exterior ↔ exterior recusado, consulta em reais com `market=br`, link de compra internacional com rota e data).
+
+**Teste manual:** criar uma viagem São Paulo → Lisboa e ver, em até 1 hora, o preço ou "ainda sem preço".

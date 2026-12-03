@@ -46,5 +46,7 @@ O que só o dono pode fazer (o token desta sessão não tem DNS, Zero Trust, con
 
 - [ ] **E-mails (2 min):** Admin → Convites → "Enviar e-mails de teste para mim". Confira os 5 no Gmail do celular, no modo claro e no escuro (e no Outlook, se tiver): logo, botão, código e rodapé.
 
+- [ ] **Viagem internacional (1 min + 1 hora):** crie uma viagem São Paulo → Lisboa e veja, em até 1 hora, o menor preço ou "ainda sem preço". Se rotas de fora ficarem sempre sem preço, me avise.
+
 ## Rotina
 - [ ] Uma vez por mês, até o backup automático existir: `npx wrangler d1 export radar-aereo --remote --output=backup-AAAA-MM.sql` (guardar fora do repositório: o arquivo tem e-mails da lista de espera).

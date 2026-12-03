@@ -6,7 +6,7 @@ import { audit } from './audit';
 import { brevoSender, tripInviteEmail } from './email';
 import type { Env } from './env';
 import { aviasalesLink, withSubId } from './links';
-import { CITIES, PLACES, cityName, shortCity } from './places';
+import { CITIES, PLACES, cityName, isInternational, shortCity } from './places';
 import { getVapid } from './push';
 import { bestForTrip, nextConsultAt, payingPax, pushToUser, targetKey, tripSeries, type TripRow } from './targets';
 import { localDate } from './time';
@@ -65,6 +65,7 @@ export function validateTrip(b: any, now: Date): { trip?: TripInput; errors: str
   if (!CITIES[origin]) errors.push('Escolha de onde você sai.');
   if (!CITIES[destination]) errors.push('Escolha para onde você vai.');
   if (origin && origin === destination) errors.push('A origem e o destino precisam ser diferentes.');
+  if (isInternational(origin) && isInternational(destination)) errors.push('Um dos lados da viagem precisa ser no Brasil.');
   const month = String(b?.month ?? '');
   if (!allowedMonths(now).includes(month)) errors.push('Escolha um mês entre este e os próximos 11.');
   const dayFrom = b?.dayFrom === null || b?.dayFrom === undefined || b?.dayFrom === '' ? null : int(b.dayFrom, 1, 31);
