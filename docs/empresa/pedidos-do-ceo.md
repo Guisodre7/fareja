@@ -42,8 +42,8 @@ Atualizado em 03/12/2026.
 ## Companhia de agentes (dono: sessão principal)
 - [x] 02/12 · Estrutura aprovada; Chefe de Gabinete e Head de Receita ativos, ligados à Sala de Gestão.
 - [ ] Ativar Head de Produto + Revisor e QA (revisão diária do que vai para a `main`).
-- [ ] Ativar Head de Operações + Jurídico (antes de qualquer peça pública).
-- [ ] Ativar Head de Marketing + Coordenação de Conteúdo (orgânico primeiro).
+- [x] 04/12 · Head de Operações ativo (sessão fixa + caixa 10h51/15h51), com Jurídico, Suporte e Pesquisador como subagentes. Primeira entrega: checklist de lançamento.
+- [x] 04/12 · Head de Marketing ativo (sessão fixa + caixa 10h41/15h41), com coordenadores e operadores como subagentes. Primeira entrega: plano de lançamento para aprovação na Sala.
 
 ## Marketing e receita
 - [ ] Awin: aprovação da conta; depois pedir GOL, Azul, Decolar. (CEO acompanha o e-mail)
