@@ -341,3 +341,7 @@ Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entr
 
 - Migration 0016: `head-marketing` e `head-operacoes` ativos no organograma, com registro na auditoria (`mesa.cargo_ativado`), por pedido do CEO.
 - `GET /api/mesa/agente/visao-geral?cargo=chefe-gabinete`: aprovações (pendentes e decididas nos últimos 7 dias) e mensagens do CEO não lidas de **todos** os cargos, só leitura. Não marca nada como lido nem muda o "visto por último" de ninguém. Outros cargos recebem 403.
+
+## Conferência de 04/12, 02h UTC
+
+- Sala sem pedidos nem mensagens novas (engenheiro, designer-produto, head-produto). O relatório do Chrome de 03/12 já foi tratado (etapa 9 do prompt aguarda nova rodada). Aguardando o CEO; próxima conferência em 3 horas.
