@@ -124,7 +124,7 @@ export async function loadSeries(db: D1Database, now: Date, days = 120): Promise
   const { results } = await db
     .prepare(
       `SELECT route_key, depart_date, observed_at, price_per_pax FROM research_observations
-       WHERE observed_at >= ? ORDER BY route_key, depart_date, observed_at LIMIT 50000`,
+       WHERE observed_at >= ? ORDER BY route_key, depart_date, observed_at LIMIT 120000`,
     )
     .bind(since)
     .all<{ route_key: string; depart_date: string; observed_at: string; price_per_pax: number }>();

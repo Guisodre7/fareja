@@ -4,7 +4,7 @@
 
 Situações: **a fazer** · **fazendo** · **aguarda CEO** · **feito** (com data e commit).
 
-Atualizado em 03/12/2026.
+Atualizado em 04/12/2026.
 
 ## Regras permanentes que o CEO deu (valem para todos)
 1. **Resultado primeiro:** se não entregar o que promete (avisar queda de preço real e levar à compra), interface nenhuma salva. Toda decisão passa por isso.
@@ -16,6 +16,9 @@ Atualizado em 03/12/2026.
 7. Autonomia para publicar o backlog sem pedir confirmação; continuam precisando do "sim": gasto, mudança na política de privacidade, apagar dados, abrir cadastro ao público.
 
 ## Produto (dono: Head de Produto / Engenheiro — sessão "Raero — arquitetura de software")
+- [ ] 04/12 · **Taxa de resultado o mais alta possível** (data fixa e com flexibilidade). Alavancas honestas, cada uma medida antes/depois e validada pela Receita antes de publicar: consulta de 1 h (no ar, c387517); mais fontes e frescor (outros endpoints da Travelpayouts, preço por aeroporto nas rotas de cidade); alvos que o produto usa (janela de dias, aeroportos) com amostragem igualada; promoções das companhias; "hora boa" quando houver amostra. **Admin com a evolução diária das duas taxas (5% e 10%).** Dono: engenheiro. Situação: fazendo.
+- [ ] 04/12 · **Revisão de código ampla de todo o repositório** (segurança: auth, sessões, CSRF, tokens, Access, API dos agentes; dados: migrations, LGPD, PII em logs; confiabilidade: cron, filas, limites das fontes), correções em PRs pequenos com testes. Dono: engenheiro. Situação: a fazer.
+- [ ] 04/12 · **UX/UI de todas as telas do público** (entrar/convite/conta, detalhe da viagem, avisos, raero.com.br) no estilo B, com as skills do repositório; protótipo ao CEO pela Sala antes de mudança grande. Dono: designer de produto / engenheiro. Situação: a fazer.
 - [x] 03/12 · Link "Ver no site de compra" abria a página inicial da Aviasales — corrigido (b5b7a80). **Conferir com o CEO** nos 2 exemplos.
 - [ ] **Página do voo com preço atualizado na hora** — o link já abre a busca ao vivo da Aviasales com o bilhete (ADR 0017) e o cartão mostra quanto o preço mudou desde o último aviso (no ar). Pedido original: (preferência do CEO); se impossível, busca completa da data/rota certa. Mostrar quando o preço mudou desde o aviso.
 - [x] 03/12 · **Prova do preço do aviso** — no ar: fonte, valor, hora e link guardados por aviso; conferência em tempo real dentro da cota grátis (ADR 0018). Pedido original: ("comprovante"): fonte, valor, hora da consulta e link guardados por aviso; e **confirmar o preço antes de avisar** quando houver fonte em tempo real dentro da cota.

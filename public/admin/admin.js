@@ -267,6 +267,29 @@ function tresMedidas(d) {
     </section>`;
 }
 
+function evolucao(d) {
+  const dias = (d.evolucao || []).filter((x) => [x.fixa5, x.flex5, x.fixa10, x.flex10].some((r) => r && r.activations));
+  if (!dias.length) return '';
+  const cel = (r) => (r ? `${fmtPct(r.rate)} <span class="small muted">(${fmtInt(r.results)} de ${fmtInt(r.activations)})</span>` : '—');
+  const linhas = dias
+    .slice()
+    .reverse()
+    .map((x) => `<tr><th scope="row">${esc(x.dia.split('-').reverse().slice(0, 2).join('/'))}</th><td>${cel(x.fixa5)}</td><td>${cel(x.flex5)}</td><td>${cel(x.fixa10)}</td><td>${cel(x.flex10)}</td></tr>`)
+    .join('');
+  return `
+    <section class="secao" aria-labelledby="t-evolucao">
+      <h2 id="t-evolucao">Evolução dia a dia</h2>
+      <p class="small muted">Cada linha é o que a medição sabia até o fim daquele dia (hoje: até a última hora). Só 7 dias ou mais de antecedência, fechadas e parciais somadas. Parcial ainda pode subir.</p>
+      <div class="superficie rolagem">
+        <table>
+          <caption>Taxa de resultado por dia: data fixa e com flexibilidade (±3 dias, mínimo de R$ 50 por pessoa), queda de 5% e de 10%.</caption>
+          <thead><tr><th>Dia</th><th>Data fixa, 5%</th><th>Flexível, 5%</th><th>Data fixa, 10%</th><th>Flexível, 10%</th></tr></thead>
+          <tbody>${linhas}</tbody>
+        </table>
+      </div>
+    </section>`;
+}
+
 const VEREDITO = {
   acima: '<span class="estado ok">Acima da meta</span>',
   abaixo: '<span class="estado atencao">Abaixo da meta</span>',
@@ -378,6 +401,7 @@ async function renderFase0(main) {
       ${tabelaAntecedencia(d.thresholds)}
     </section>
     ${tresMedidas(d)}
+    ${evolucao(d)}
     <section class="secao">
       <h2>Como o número é feito</h2>
       <div class="numeros">

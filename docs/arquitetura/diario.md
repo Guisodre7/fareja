@@ -384,3 +384,9 @@ Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entr
 
 - Deploys de c387517 (#9), 93f250a (texto de aceite) e 01cb37c (ADR 0019) verdes. `pesquisa-perto` rodando de hora em hora desde 13h: 42 a 48 consultas por hora (limite 50), sem falha; a de 3 h segue nos meses seguintes.
 - Sala sem pedidos nem mensagens novas para engenheiro, designer de produto e head de produto; sem relatório novo do Chrome (etapa 9). Próxima conferência em 3 horas.
+
+## Evolução dia a dia das taxas da Fase 0 (04/12/2026)
+
+- Pedido do CEO. O admin (Fase 0) ganha a tabela "Evolução dia a dia": data fixa e com flexibilidade, quedas de 5% e de 10%, 7+ dias. Cada linha é o que a medição sabia até o fim daquele dia.
+- Migration 0020 (aditiva): `fase0_evolucao`. O cron grava o dia corrente no máximo uma vez por hora e um dia passado por rodada (o que falta, o que parou antes da meia-noite ou o de versão antiga da conta); o admin só lê. Os dias desde 29/11 se preenchem sozinhos nas primeiras rodadas.
+- `loadSeries`: limite de 50 mil para 120 mil linhas (cortava rotas inteiras quando a tabela crescesse). Vai para a revisão ampla: agregar em vez de carregar tudo.

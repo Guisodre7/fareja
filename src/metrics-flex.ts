@@ -18,7 +18,7 @@
  *
  * Nada aqui é estimativa de mercado: só o que a medição registrou (research_observations).
  */
-import { LEAD_BANDS, PRODUCT_MIN_LEAD, type Rate, type Series } from './metrics';
+import { LEAD_BANDS, PRODUCT_MIN_LEAD, resultRate, type Rate, type Series } from './metrics';
 
 const DAY = 86_400_000;
 const dayMs = (d: string) => Date.parse(`${d}T00:00:00Z`);
@@ -214,4 +214,30 @@ export function horaBoaAccuracy(series: Series[], now: Date, opts: HoraBoaOption
 export function horizonteDias(series: Series[], now: Date): number {
   const primeiro = Math.min(...series.flatMap((s) => s.points.map((p) => Date.parse(p.t))));
   return Number.isFinite(primeiro) ? Math.floor((now.getTime() - primeiro) / DAY) : 0;
+}
+
+/**
+ * Evolução diária (pedido do CEO, 04/12/2026): para cada dia, as taxas 7+ dias (fechadas e parciais somadas)
+ * recalculadas só com o que tinha sido medido até o fim daquele dia. Data fixa e com flexibilidade, 5% e 10%.
+ */
+export interface DiaEvolucao {
+  dia: string;
+  fixa5: Rate;
+  fixa10: Rate;
+  flex5: Rate;
+  flex10: Rate;
+}
+
+/** Retrato de um dia: as quatro taxas com o que tinha sido medido até `ate`. */
+export function retratoDoDia(series: Series[], ate: Date): DiaEvolucao {
+  const iso = ate.toISOString();
+  const parcial = series.map((s) => ({ ...s, points: s.points.filter((p) => p.t <= iso) })).filter((s) => s.points.length);
+  const total = (a: { closed: Rate; open: Rate }): Rate => rateOf({ activations: a.closed.activations + a.open.activations, results: a.closed.results + a.open.results });
+  return {
+    dia: iso.slice(0, 10),
+    fixa5: total(resultRate(parcial, ate, 5).atende),
+    fixa10: total(resultRate(parcial, ate, 10).atende),
+    flex5: total(flexResultRate(parcial, ate, { minPct: 5 }).atende),
+    flex10: total(flexResultRate(parcial, ate, { minPct: 10 }).atende),
+  };
 }
