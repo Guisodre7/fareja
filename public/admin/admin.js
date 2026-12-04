@@ -234,6 +234,33 @@ function tabelaAntecedencia(thresholds) {
     </div>`;
 }
 
+/** As três medidas lado a lado (ADR 0019), por antecedência, cada uma com a sua frase e o horizonte. */
+function tresMedidas(d) {
+  const m = d.medidas;
+  if (!m) return '';
+  const t5 = d.thresholds.find((t) => t.pct === 5);
+  const cel = (r) => (r.closed.activations ? `${fmtPct(r.closed.rate)} <span class="small muted">(${fmtInt(r.closed.results)} de ${fmtInt(r.closed.activations)}, fechadas)</span>` : r.open.rate !== null ? `≥ ${fmtPct(r.open.rate)} <span class="small muted">(${fmtInt(r.open.results)} de ${fmtInt(r.open.activations)}, parcial)</span>` : '—');
+  const celHb = (r) => (r.closed.activations ? `${fmtPct(r.closed.rate)} <span class="small muted">(${fmtInt(r.closed.results)} de ${fmtInt(r.closed.activations)})</span>` : r.open.rate !== null ? `≤ ${fmtPct(r.open.rate)} <span class="small muted">(teto: ${fmtInt(r.open.results)} de ${fmtInt(r.open.activations)}, datas abertas)</span>` : '—');
+  const linhas = t5.byLead.map((b, i) => `<tr${b.band === '0-6' ? ' class="muted"' : ''}><th scope="row">${FAIXAS[b.band]}</th><td>${cel(b)}</td><td>${cel(m.flex.byLead[i])}</td><td>${celHb(m.horaBoa.byLead[i])}</td></tr>`).join('');
+  return `
+    <section class="secao" aria-labelledby="t-tres">
+      <h2 id="t-tres">Três medidas, lado a lado</h2>
+      <p class="small muted">Horizonte de observação: <b>${fmtInt(m.horizonteDias)} ${m.horizonteDias === 1 ? 'dia' : 'dias'}</b> de medição. Com tão pouco tempo, quase nenhuma data partiu: os números são parciais e <b>não se comparam com a meta</b> ainda.</p>
+      <ul class="small medidas-frases">
+        <li><b>Data fixa:</b> o preço daquela data caiu 5% ou mais depois de começar a acompanhar.</li>
+        <li><b>Com flexibilidade:</b> o menor preço da janela de ±3 dias (todos os aeroportos da cidade) caiu 5% ou mais e pelo menos R$ 50 por pessoa. Economia mediana nos acertos: <b>${m.flex.economiaMedianaPorPessoa === null ? '—' : fmtBrl(m.flex.economiaMedianaPorPessoa)}</b> por pessoa, <b>${m.flex.economiaMedianaGrupo4 === null ? '—' : fmtBrl(m.flex.economiaMedianaGrupo4)}</b> para 4.</li>
+        <li><b>Acerto da "hora boa":</b> quando o preço estava entre os 25% mais baixos já medidos na janela, ele não caiu 5% depois. Enquanto as datas não partem, é um teto (ainda pode cair). ${fmtInt(m.horaBoa.semAmostra)} casos ficaram fora por falta de amostra (mínimo de 12 preços medidos).</li>
+      </ul>
+      <div class="superficie rolagem">
+        <table>
+          <caption>Por antecedência (dias entre começar a acompanhar e a partida). Fechadas: a data já partiu.</caption>
+          <thead><tr><th>Antecedência</th><th>Data fixa</th><th>Com flexibilidade</th><th>Acerto da "hora boa"</th></tr></thead>
+          <tbody>${linhas}</tbody>
+        </table>
+      </div>
+    </section>`;
+}
+
 const VEREDITO = {
   acima: '<span class="estado ok">Acima da meta</span>',
   abaixo: '<span class="estado atencao">Abaixo da meta</span>',
@@ -344,6 +371,7 @@ async function renderFase0(main) {
       <h2>Por antecedência</h2>
       ${tabelaAntecedencia(d.thresholds)}
     </section>
+    ${tresMedidas(d)}
     <section class="secao">
       <h2>Como o número é feito</h2>
       <div class="numeros">

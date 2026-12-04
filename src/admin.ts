@@ -11,6 +11,7 @@ import { verifySession } from './auth';
 import { ensureSeed, getActiveConfig, getState, getUsage } from './db';
 import type { Env } from './env';
 import { loadSeries, median, phase0Metrics, resultRate, dropDurations, type Series } from './metrics';
+import { flexResultRate, horaBoaAccuracy, horizonteDias } from './metrics-flex';
 import { sourceStatuses } from './scheduler';
 import { ADAPTERS } from './sources';
 import { minutesBetween } from './time';
@@ -176,6 +177,12 @@ async function phase0Detail(db: D1Database, now: Date) {
     observations: m.observations,
     since: m.since,
     routes,
+    // as três medidas lado a lado (ADR 0019): data fixa, com flexibilidade e acerto da "hora boa"
+    medidas: {
+      horizonteDias: horizonteDias(series, now),
+      flex: flexResultRate(series, now),
+      horaBoa: horaBoaAccuracy(series, now),
+    },
   };
 }
 
