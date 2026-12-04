@@ -1,6 +1,6 @@
 # 0019 — Outra estratégia para a taxa de resultado da Fase 0
 
-**Situação:** proposta (04/12/2026). Primeira versão **não validada** pelo Head de Receita (viés de cobertura, ver abaixo); corrigida e reenviada para validação. Só publica depois do "validado". Pedido do CEO: "não estou contente com a taxa de queda por antecedência; dá para aplicar outra estratégia e trazer resultado melhor?"
+**Situação:** aceita (04/12/2026). Primeira versão não validada pelo Head de Receita (viés de cobertura, ver abaixo); versão corrigida (757487a) **validada** às 13h22 UTC, com a condição de a tela dizer que janelas vizinhas dividem datas. Pedido do CEO: "não estou contente com a taxa de queda por antecedência; dá para aplicar outra estratégia e trazer resultado melhor?"
 
 ## O problema da régua atual
 
@@ -26,7 +26,7 @@ Os aeroportos já entram juntos: a medição pede à Travelpayouts pelo código 
 - **Correção da Receita (bloqueante):** na primeira versão, o "menor depois" usava datas que ainda não tinham preço no momento de começar; uma data medida só depois entrava mais barata e contava como queda. Isso respondia por cerca de metade dos acertos (na faixa de 61+, por quase todos). Com o conjunto fixo, os números batem com os da Receita.
 - **Resultado honesto:** com 4 dias de dado, a flexibilidade **não** melhora a taxa; fica abaixo da data fixa em 7 a 20 e em 61+, e empata em 21 a 60. O mínimo de R$ 50 não é a causa (sem ele, 7 a 20 continua igual); a causa é medir o menor preço da janela, que já começa mais baixo e cai menos.
 - Janelas distintas (rota e data, 7+ dias): 51 de 428 com queda, todas abertas. Economia mediana, um valor por janela: **R$ 99 por pessoa (R$ 396 para 4)**.
-- "Hora boa": 115 de 116 sinais sem queda depois, **contra 93,0% (1.499/1.612) sem sinal nenhum**. 57 janelas, nenhuma fechada; 1.367 casos sem amostra. Não diz nada ainda.
+- "Hora boa": 115 de 116 sinais sem queda depois, **contra 93,0% (1.499/1.612) sem sinal nenhum**. 57 janelas, nenhuma fechada; 1.367 casos sem amostra. Não diz nada ainda. O histórico da janela é feito de mudanças de preço, então datas mais voláteis pesam mais no quartil (nota da Receita); o quartil de 25% e o mínimo de 12 são ponto de partida.
 - Com 4 dias de medição, nenhuma das três se compara com a meta de 15%. A tela diz isso.
 
 ## Para pegar mais quedas

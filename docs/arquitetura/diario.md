@@ -374,3 +374,8 @@ Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entr
 - Pedido #9 aprovado pelo CEO pelo botão (ADR 0016, passo 2). Fonte nova `pesquisa-perto`: mês atual e o seguinte a cada 1 h; a medição de 3 h fica com os meses seguintes. Não custa dinheiro (Data API da Travelpayouts, dentro do limite).
 - Migration 0019: "Consultas por execução" 3 → 6 na configuração ativa, com linha na auditoria (`config.consultas_por_execucao`).
 - Como conferir: no admin, Fontes mostra "Medição das datas próximas (Fase 0)" com consultas na última hora; a medição de 17/12 compara quedas vistas por dia.
+
+## Três medidas da Fase 0 no admin (04/12/2026)
+
+- ADR 0019, validado pelo Head de Receita depois da correção do viés de cobertura. O admin mostra, por antecedência, a data fixa e a taxa com flexibilidade (±3 dias, ≥5% e ≥R$ 50, conjunto de datas fixo no início), com janelas distintas e economia mediana por janela. A "hora boa" só aparece com 30 janelas fechadas, ao lado da linha de base sem sinal.
+- Resultado honesto com 4 dias: flexibilidade 5,2% contra 7,0% da data fixa; não melhora a taxa. Nova medição em 10/12 e 17/12.
