@@ -55,3 +55,30 @@ describe('acerto da hora boa', () => {
     expect(horizonteDias([s('A-B', '2027-01-10', [['2026-11-29T15:00:00Z', 500]])], NOW)).toBe(4);
   });
 });
+
+describe('correções da Receita (04/12/2026)', () => {
+  it('uma data medida pela primeira vez depois não conta como queda', () => {
+    // dia 10 parado em 1000 desde 30/11; dia 12 aparece só em 02/12 já a 800
+    const series = [s('A-B', '2027-01-10', [['2026-11-30T10:00:00Z', 1000]]), s('A-B', '2027-01-12', [['2026-12-02T10:00:00Z', 800]])];
+    const r = flexResultRate(series, NOW);
+    expect(r.acertos).toBe(0);
+    expect(r.atende.open.results).toBe(0);
+  });
+
+  it('conta janelas distintas e usa um valor de economia por janela', () => {
+    // uma janela só (rota A-B, dia 10), com 3 momentos de começar que acertam
+    const series = [s('A-B', '2027-01-10', [['2026-11-29T10:00:00Z', 1000], ['2026-12-03T10:00:00Z', 900]])];
+    const r = flexResultRate(series, NOW);
+    expect(r.atende.open.results).toBeGreaterThanOrEqual(3);
+    expect(r.janelas.open).toEqual({ janelas: 1, comAcerto: 1 });
+    expect(r.acertos).toBe(1);
+    expect(r.economiaMedianaPorPessoa).toBe(100);
+  });
+
+  it('a hora boa vem com a linha de base sem sinal', () => {
+    const series = [s('A-B', '2027-01-10', [['2026-11-30T10:00:00Z', 1000], ['2026-12-02T10:00:00Z', 900]])];
+    const r = horaBoaAccuracy(series, NOW);
+    // 30/11 e 01/12 caíram depois (erro); 02/12 e 03/12 não
+    expect(r.linhaDeBase.atende.open).toMatchObject({ activations: 4, results: 2 });
+  });
+});

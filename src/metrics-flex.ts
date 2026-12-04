@@ -5,10 +5,16 @@
  * 1. Taxa com flexibilidade: quem acompanha uma data aceita a janela de ±3 dias em volta dela (o app tem
  *    "mês inteiro" e "dias X a Y"), e a medição já consulta pelo código da cidade (todos os aeroportos dela).
  *    Resultado: o menor preço da janela caiu pelo menos 5% E pelo menos R$ 50 por pessoa abaixo do menor
- *    preço da janela no momento em que a pessoa começaria a acompanhar, antes da partida.
+ *    preço da janela no momento em que a pessoa começaria a acompanhar, antes da partida. O conjunto de datas
+ *    fica fixo no momento de começar (só as que já tinham preço): uma data medida pela primeira vez depois
+ *    não conta como queda (correção da Receita, 04/12/2026).
  * 2. Acerto da "hora boa": quando o preço de uma data, no momento de começar, está no quartil mais baixo de
  *    tudo o que já medimos para aquela janela (com amostra mínima), o sinal "compre agora" acerta se o preço
- *    daquela data NÃO caiu 5% ou mais depois, até a partida.
+ *    daquela data NÃO caiu 5% ou mais depois, até a partida. Sempre ao lado da linha de base sem sinal (o
+ *    mesmo acerto para todos os momentos de começar, com ou sem sinal), e só vale com janelas fechadas.
+ *
+ * Os momentos de começar (um por dia) se sobrepõem; por isso cada medida também conta janelas distintas
+ * (rota + data acompanhada), e a economia mediana usa um valor por janela.
  *
  * Nada aqui é estimativa de mercado: só o que a medição registrou (research_observations).
  */
@@ -44,6 +50,18 @@ function resumo(bands: Band[]) {
   };
 }
 
+const mediana = (xs: number[]) => {
+  const o = [...xs].sort((a, b) => a - b);
+  return o.length ? (o.length % 2 ? o[(o.length - 1) / 2] : (o[o.length / 2 - 1] + o[o.length / 2]) / 2) : null;
+};
+
+/** Janelas distintas (rota + data acompanhada), só 7+ dias: quantas tiveram ativação e quantas, acerto. */
+interface Janelas {
+  closed: { janelas: number; comAcerto: number };
+  open: { janelas: number; comAcerto: number };
+}
+const novasJanelas = (): Janelas => ({ closed: { janelas: 0, comAcerto: 0 }, open: { janelas: 0, comAcerto: 0 } });
+
 function porRota(series: Series[]) {
   const rotas = new Map<string, Map<string, { t: number; price: number }[]>>();
   for (const s of series) {
@@ -69,7 +87,8 @@ export function flexResultRate(series: Series[], now: Date, opts: FlexOptions = 
   const nowMs = now.getTime();
   const hoje = dayMs(now.toISOString().slice(0, 10));
   const bands = novasFaixas();
-  const economias: number[] = [];
+  const janelas = novasJanelas();
+  const economias: number[] = []; // um valor por janela distinta: a mediana das economias dos seus acertos
   for (const datas of porRota(series).values()) {
     const lista = [...datas.keys()].sort();
     for (const d of lista) {
@@ -77,10 +96,10 @@ export function flexResultRate(series: Series[], now: Date, opts: FlexOptions = 
       const janela = lista.filter((x) => Math.abs(dayMs(x) - dMs) <= w * DAY);
       const ultimo = Math.max(...janela.map(dayMs));
       const fechada = ultimo <= hoje;
-      // menor preço da janela no instante t, só entre as datas que ainda não partiram
-      const menor = (t: number) => {
+      // menor preço no instante t, só entre as datas do conjunto que ainda não partiram
+      const menor = (conjunto: string[], t: number) => {
         let m: number | null = null;
-        for (const x of janela) {
+        for (const x of conjunto) {
           if (dayMs(x) <= t) continue;
           const p = priceAt(datas.get(x)!, t);
           if (p !== null && (m === null || p < m)) m = p;
@@ -89,28 +108,41 @@ export function flexResultRate(series: Series[], now: Date, opts: FlexOptions = 
       };
       const mudancas = [...new Set(janela.flatMap((x) => datas.get(x)!.map((p) => p.t)))].sort((a, b) => a - b);
       const primeiro = Date.parse(`${new Date(Math.min(...mudancas)).toISOString().slice(0, 10)}T12:00:00Z`);
+      const daJanela: number[] = [];
+      let ativada = false;
       for (let act = primeiro; act < dMs && act <= nowMs; act += DAY) {
-        const base = menor(act);
+        // conjunto fixo: as datas da janela que já tinham preço no momento de começar
+        const conjunto = janela.filter((x) => dayMs(x) > act && priceAt(datas.get(x)!, act) !== null);
+        const base = menor(conjunto, act);
         if (base === null) continue;
-        const b = bands[faixa(Math.floor((dMs - act) / DAY))];
+        const lead = Math.floor((dMs - act) / DAY);
+        const b = bands[faixa(lead)];
         const alvo = fechada ? b.closed : b.open;
         alvo.activations++;
         let melhor = 0;
         for (const t of mudancas) {
           if (t <= act || t > nowMs || t >= ultimo) continue;
-          const m = menor(t);
+          const m = menor(conjunto, t);
           if (m !== null && m <= base * fator && base - m >= minReais) melhor = Math.max(melhor, base - m);
         }
-        if (melhor > 0) {
-          alvo.results++;
-          economias.push(melhor);
+        if (melhor > 0) alvo.results++;
+        if (lead >= PRODUCT_MIN_LEAD) {
+          ativada = true;
+          if (melhor > 0) daJanela.push(melhor);
+        }
+      }
+      if (ativada) {
+        const j = fechada ? janelas.closed : janelas.open;
+        j.janelas++;
+        if (daJanela.length) {
+          j.comAcerto++;
+          economias.push(mediana(daJanela)!);
         }
       }
     }
   }
-  const ord = economias.sort((a, b) => a - b);
-  const mediana = ord.length ? (ord.length % 2 ? ord[(ord.length - 1) / 2] : (ord[ord.length / 2 - 1] + ord[ord.length / 2]) / 2) : null;
-  return { ...resumo(bands), economiaMedianaPorPessoa: mediana, economiaMedianaGrupo4: mediana === null ? null : mediana * 4, acertos: ord.length };
+  const med = mediana(economias);
+  return { ...resumo(bands), janelas, economiaMedianaPorPessoa: med, economiaMedianaGrupo4: med === null ? null : med * 4, acertos: economias.length };
 }
 
 export interface HoraBoaOptions {
@@ -129,6 +161,8 @@ export function horaBoaAccuracy(series: Series[], now: Date, opts: HoraBoaOption
   const nowMs = now.getTime();
   const hoje = dayMs(now.toISOString().slice(0, 10));
   const bands = novasFaixas();
+  const base0 = novasFaixas(); // linha de base sem sinal: todo momento de começar, com ou sem sinal
+  const janelas = novasJanelas();
   let semAmostra = 0;
   for (const datas of porRota(series).values()) {
     const lista = [...datas.keys()].sort();
@@ -137,9 +171,18 @@ export function horaBoaAccuracy(series: Series[], now: Date, opts: HoraBoaOption
       const pts = datas.get(d)!;
       const janela = lista.filter((x) => Math.abs(dayMs(x) - dMs) <= w * DAY);
       const primeiro = Date.parse(`${new Date(pts[0].t).toISOString().slice(0, 10)}T12:00:00Z`);
+      const fechada = dMs <= hoje;
+      let sinais = 0;
+      let acertos = 0;
       for (let act = primeiro; act < dMs && act <= nowMs; act += DAY) {
         const base = priceAt(pts, act);
         if (base === null) continue;
+        const lead = Math.floor((dMs - act) / DAY);
+        const caiuDepois = pts.some((p) => p.t > act && p.t < dMs && p.t <= nowMs && p.price <= base * fator);
+        const b0 = base0[faixa(lead)];
+        const alvo0 = fechada ? b0.closed : b0.open;
+        alvo0.activations++;
+        if (!caiuDepois) alvo0.results++;
         // tudo o que medimos na janela até agora (cada mudança de preço é uma observação)
         const hist = janela.flatMap((x) => datas.get(x)!.filter((p) => p.t <= act).map((p) => p.price)).sort((a, b) => a - b);
         if (hist.length < minAmostra) {
@@ -148,15 +191,23 @@ export function horaBoaAccuracy(series: Series[], now: Date, opts: HoraBoaOption
         }
         const corte = hist[Math.floor((hist.length - 1) * q)];
         if (base > corte) continue; // não é hora boa: sem sinal
-        const b = bands[faixa(Math.floor((dMs - act) / DAY))];
-        const alvo = dMs <= hoje ? b.closed : b.open;
+        const b = bands[faixa(lead)];
+        const alvo = fechada ? b.closed : b.open;
         alvo.activations++;
-        const caiuDepois = pts.some((p) => p.t > act && p.t < dMs && p.t <= nowMs && p.price <= base * fator);
         if (!caiuDepois) alvo.results++;
+        if (lead >= PRODUCT_MIN_LEAD) {
+          sinais++;
+          if (!caiuDepois) acertos++;
+        }
+      }
+      if (sinais) {
+        const j = fechada ? janelas.closed : janelas.open;
+        j.janelas++;
+        if (acertos * 2 > sinais) j.comAcerto++; // a janela acerta quando a maioria dos seus sinais acertou
       }
     }
   }
-  return { ...resumo(bands), semAmostra };
+  return { ...resumo(bands), linhaDeBase: resumo(base0), janelas, semAmostra };
 }
 
 /** Horizonte de observação disponível (dias desde a primeira medição), para não comparar com a meta antes da hora. */

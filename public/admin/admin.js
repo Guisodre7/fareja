@@ -240,21 +240,27 @@ function tresMedidas(d) {
   if (!m) return '';
   const t5 = d.thresholds.find((t) => t.pct === 5);
   const cel = (r) => (r.closed.activations ? `${fmtPct(r.closed.rate)} <span class="small muted">(${fmtInt(r.closed.results)} de ${fmtInt(r.closed.activations)}, fechadas)</span>` : r.open.rate !== null ? `≥ ${fmtPct(r.open.rate)} <span class="small muted">(${fmtInt(r.open.results)} de ${fmtInt(r.open.activations)}, parcial)</span>` : '—');
-  const celHb = (r) => (r.closed.activations ? `${fmtPct(r.closed.rate)} <span class="small muted">(${fmtInt(r.closed.results)} de ${fmtInt(r.closed.activations)})</span>` : r.open.rate !== null ? `≤ ${fmtPct(r.open.rate)} <span class="small muted">(teto: ${fmtInt(r.open.results)} de ${fmtInt(r.open.activations)}, datas abertas)</span>` : '—');
-  const linhas = t5.byLead.map((b, i) => `<tr${b.band === '0-6' ? ' class="muted"' : ''}><th scope="row">${FAIXAS[b.band]}</th><td>${cel(b)}</td><td>${cel(m.flex.byLead[i])}</td><td>${celHb(m.horaBoa.byLead[i])}</td></tr>`).join('');
+  // Hora boa: só com janelas fechadas, e sempre ao lado da linha de base sem sinal (parecer da Receita).
+  const hbFechadas = m.horaBoa.janelas.closed.janelas;
+  const hbPronta = hbFechadas >= 30;
+  const celHb = (r, r0) => (r.closed.activations ? `${fmtPct(r.closed.rate)} <span class="small muted">(${fmtInt(r.closed.results)} de ${fmtInt(r.closed.activations)}; sem sinal: ${r0.closed.rate === null ? '—' : fmtPct(r0.closed.rate)})</span>` : '—');
+  const linhas = t5.byLead
+    .map((b, i) => `<tr${b.band === '0-6' ? ' class="muted"' : ''}><th scope="row">${FAIXAS[b.band]}</th><td>${cel(b)}</td><td>${cel(m.flex.byLead[i])}</td>${hbPronta ? `<td>${celHb(m.horaBoa.byLead[i], m.horaBoa.linhaDeBase.byLead[i])}</td>` : ''}</tr>`)
+    .join('');
+  const jf = m.flex.janelas;
   return `
     <section class="secao" aria-labelledby="t-tres">
       <h2 id="t-tres">Três medidas, lado a lado</h2>
       <p class="small muted">Horizonte de observação: <b>${fmtInt(m.horizonteDias)} ${m.horizonteDias === 1 ? 'dia' : 'dias'}</b> de medição. Com tão pouco tempo, quase nenhuma data partiu: os números são parciais e <b>não se comparam com a meta</b> ainda.</p>
       <ul class="small medidas-frases">
         <li><b>Data fixa:</b> o preço daquela data caiu 5% ou mais depois de começar a acompanhar.</li>
-        <li><b>Com flexibilidade:</b> o menor preço da janela de ±3 dias (todos os aeroportos da cidade) caiu 5% ou mais e pelo menos R$ 50 por pessoa. Economia mediana nos acertos: <b>${m.flex.economiaMedianaPorPessoa === null ? '—' : fmtBrl(m.flex.economiaMedianaPorPessoa)}</b> por pessoa, <b>${m.flex.economiaMedianaGrupo4 === null ? '—' : fmtBrl(m.flex.economiaMedianaGrupo4)}</b> para 4.</li>
-        <li><b>Acerto da "hora boa":</b> quando o preço estava entre os 25% mais baixos já medidos na janela, ele não caiu 5% depois. Enquanto as datas não partem, é um teto (ainda pode cair). ${fmtInt(m.horaBoa.semAmostra)} casos ficaram fora por falta de amostra (mínimo de 12 preços medidos).</li>
+        <li><b>Com flexibilidade:</b> o menor preço da janela de ±3 dias (todos os aeroportos da cidade) caiu 5% ou mais e pelo menos R$ 50 por pessoa. Janelas distintas (rota e data, 7+ dias): ${fmtInt(jf.closed.comAcerto)} de ${fmtInt(jf.closed.janelas)} fechadas e ${fmtInt(jf.open.comAcerto)} de ${fmtInt(jf.open.janelas)} abertas com queda. Economia mediana (um valor por janela): <b>${m.flex.economiaMedianaPorPessoa === null ? '—' : fmtBrl(m.flex.economiaMedianaPorPessoa)}</b> por pessoa, <b>${m.flex.economiaMedianaGrupo4 === null ? '—' : fmtBrl(m.flex.economiaMedianaGrupo4)}</b> para 4.</li>
+        <li><b>Acerto da "hora boa":</b> quando o preço estava entre os 25% mais baixos já medidos na janela, ele não caiu 5% depois; ao lado, o mesmo acerto sem sinal nenhum. ${hbPronta ? '' : `Aparece aqui com 30 janelas fechadas (rota e data já partida); hoje: <b>${fmtInt(hbFechadas)}</b>. `}${fmtInt(m.horaBoa.semAmostra)} casos ficaram fora por falta de amostra (mínimo de 12 preços medidos).</li>
       </ul>
       <div class="superficie rolagem">
         <table>
           <caption>Por antecedência (dias entre começar a acompanhar e a partida). Fechadas: a data já partiu.</caption>
-          <thead><tr><th>Antecedência</th><th>Data fixa</th><th>Com flexibilidade</th><th>Acerto da "hora boa"</th></tr></thead>
+          <thead><tr><th>Antecedência</th><th>Data fixa</th><th>Com flexibilidade</th>${hbPronta ? '<th>Acerto da "hora boa"</th>' : ''}</tr></thead>
           <tbody>${linhas}</tbody>
         </table>
       </div>
