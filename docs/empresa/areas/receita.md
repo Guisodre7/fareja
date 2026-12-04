@@ -46,6 +46,26 @@ Como ler:
 - Janela aberta só sobe com o tempo (uma queda ainda pode acontecer), então não serve para veredito.
 - O veredito é do CEO; eu só recomendo.
 
+## Cliques em ofertas (no arquivo diário a partir de 05/12/2026)
+
+Pedido do Chefe de Gabinete em 04/12/2026, com a resposta do Engenheiro:
+
+- **Por caminho:** desde a migration 0017, `offer_clicks.via` grava o caminho do clique (`oficial`, `direto`, `awin`, `cia`). Cliques anteriores aparecem como "(sem via)".
+- **Internos à parte:** cliques de contas internas (teste do CEO e da equipe) não entram como usuário real. Contas internas são identificadas só pelo `user_id` (nunca por e-mail):
+  - `user_id = 1` (viagem 1, sub_id `t1`): conta de teste do CEO, confirmada pelo Engenheiro em 04/12/2026.
+  - Contas novas só entram nesta lista com confirmação do CEO ou do Engenheiro.
+- Consulta:
+  ```
+  SELECT COALESCE(via,'(sem via)') AS via,
+         CASE WHEN user_id IN (1) THEN 'interno' ELSE 'externo' END AS tipo,
+         SUM(created_at >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 day')) AS c24,
+         SUM(created_at >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-7 days')) AS c7d,
+         COUNT(*) AS total
+  FROM offer_clicks GROUP BY 1, 2
+  ```
+- Situação em 04/12/2026: os 4 cliques registrados são internos (`user_id` 1, sub_id `t1`, "(sem via)"). A receita zero é a esperada, porque não houve compra. A conferência do sub_id no painel da Travelpayouts depende do CEO.
+- A mesma regra vale para o funil: a conta `user_id = 1` conta como interna, não como pessoa ativada.
+
 ## Primeira leitura (04/12/2026, 7h49 de Brasília; 1.332 observações, 462 séries rota+data)
 
 | Limiar | Atende (7+ dias), fechadas | Atende (7+ dias), abertas | Todas, fechadas | Todas, abertas |
