@@ -36,12 +36,26 @@ export async function fluxo({ base, mock }) {
     });
     return ctx;
   };
+  // acessibilidade (axe-core) numa tela, nos dois temas; só com E2E_AXE (caminho do axe.min.js)
+  const auditorias = [];
+  const axe = async (pg, nome) => {
+    if (!process.env.E2E_AXE) return;
+    for (const tema of ['claro', 'escuro']) {
+      await pg.evaluate((t) => { if (t === 'escuro') document.documentElement.dataset.tema = 'escuro'; else delete document.documentElement.dataset.tema; }, tema);
+      if (!(await pg.evaluate(() => !!window.axe))) await pg.evaluate(readFileSync(process.env.E2E_AXE, 'utf8'));
+      const r = await pg.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'] })).violations.map((v) => ({ id: v.id, n: v.nodes.length, alvos: v.nodes.slice(0, 3).map((x) => x.target.join(' ')) })));
+      auditorias.push({ nome, tema, r });
+      console.log(`  axe ${nome} (${tema}):`, r.length ? r.map((v) => `${v.id}: ${v.n} [${v.alvos.join(' ; ')}]`).join(' | ') : 'sem violações');
+    }
+    await pg.evaluate(() => { delete document.documentElement.dataset.tema; });
+  };
   try {
     // 1. Lista de espera no site
     console.log('1. Lista de espera (raero.com.br)');
     const site = await novo('raero.com.br');
     const ps = await site.newPage();
     await ps.goto(`${base}/`);
+    await axe(ps, 'site');
     await ps.fill('#email', EMAIL);
     await ps.fill('#route', 'Salvador → Lisboa');
     await ps.check('#consent');
@@ -71,6 +85,8 @@ export async function fluxo({ base, mock }) {
     await app.grantPermissions(['notifications'], { origin: base });
     const pa = await app.newPage();
     await pa.goto(`${base}/convite#t=${token}`);
+    await pa.locator('#f-convite').waitFor();
+    await axe(pa, 'convite');
     await pa.check('#termos');
     await pa.click('#f-convite button[type=submit]');
     await pa.waitForURL(/\/(conta|nova-viagem)$/);
@@ -81,6 +97,7 @@ export async function fluxo({ base, mock }) {
     // 4. Viagem internacional
     console.log('4. Nova viagem');
     if (!pa.url().endsWith('/nova-viagem')) await pa.goto(`${base}/nova-viagem`);
+    await axe(pa, 'nova viagem');
     await pa.fill('#v-origem-busca', 'Salvador');
     await pa.click('#v-origem-lista [role=option] >> nth=0');
     await pa.fill('#v-destino-busca', 'Lisboa');
@@ -123,16 +140,7 @@ export async function fluxo({ base, mock }) {
       await pa.evaluate(() => { document.documentElement.dataset.tema = 'escuro'; });
       await pa.screenshot({ path: `${process.env.E2E_FOTOS}/conta-escuro.png`, fullPage: true });
       await pa.evaluate(() => { delete document.documentElement.dataset.tema; });
-      if (process.env.E2E_AXE) {
-        // acessibilidade (axe-core) na tela das viagens, nos dois temas
-        for (const tema of ['claro', 'escuro']) {
-          await pa.evaluate((t) => { if (t === 'escuro') document.documentElement.dataset.tema = 'escuro'; else delete document.documentElement.dataset.tema; }, tema);
-          await pa.evaluate(readFileSync(process.env.E2E_AXE, 'utf8'));
-          const r = await pa.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'best-practice'] })).violations.map((v) => `${v.id}: ${v.nodes.length}`));
-          console.log(`  axe (${tema}):`, r.length ? r.join(' | ') : 'sem violações');
-        }
-        await pa.evaluate(() => { delete document.documentElement.dataset.tema; });
-      }
+      await axe(pa, 'conta');
     }
     confere(await pa.evaluate((n) => performance.getEntriesByType('navigation').length === n && !!document.querySelector('#atualizado')?.textContent, carregamentos), 'apareceu sozinho, sem F5 ("Atualizado às …")');
 
