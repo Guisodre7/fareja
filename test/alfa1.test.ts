@@ -135,6 +135,13 @@ describe('endereços na Alfa (etapa 1)', () => {
     expect((await go('https://app.raero.com.br/painel/', e, h)).headers.get('location')).toBe('https://app.raero.com.br/viagens/');
     expect((await go('https://app.raero.com.br/viagens/api/dashboard', e, h)).status).toBe(401); // ainda pede a senha do painel
   });
+
+  it('a API do admin, da Sala e das contas não passa pelo /viagens/api do app (mesmo com o Access do app)', async () => {
+    const e = env({ ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD_APP: AUD, ADMIN_OWNER_EMAIL: goodClaims().email } as any);
+    const h = { 'cf-access-jwt-assertion': await makeJwt(pair.privateKey, goodClaims()) };
+    for (const p of ['/viagens/api/admin/fase0', '/viagens/api/admin/usuarios', '/viagens/api/admin', '/viagens/api/mesa/agente/cargos', '/viagens/api/app/eu'])
+      expect((await go(`https://app.raero.com.br${p}`, e, h)).status, p).toBe(404);
+  });
 });
 
 describe('log de auditoria', () => {

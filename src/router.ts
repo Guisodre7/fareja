@@ -155,7 +155,9 @@ export async function handleRequest(req: Request, env: Env, deps: RequestDeps = 
   if (role === 'app') {
     if (path === '/viagens' || path.startsWith('/painel')) return redirect(`https://${APP_HOST}/viagens/`);
     if (path.startsWith('/viagens/api/')) {
-      // API do painel pessoal provisório, atrás do Access (o app.js usa /viagens/api quando aberto em /viagens)
+      // API do painel pessoal provisório, atrás do Access (o app.js usa /viagens/api quando aberto em /viagens).
+      // Só a API do painel: admin, Sala e contas têm endereço e porteiro próprios e não passam por aqui.
+      if (/^\/viagens\/api\/(admin|mesa|app)(\/|$)/.test(path)) return jsonError(404, 'Rota não encontrada.');
       const inner = new Request(new URL(`/api/${path.slice('/viagens/api/'.length)}${url.search}`, url), req);
       return handleApi(inner, env, { now: deps.now, fetch: deps.fetch, actor });
     }
