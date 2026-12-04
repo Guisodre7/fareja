@@ -1,6 +1,6 @@
 # Plano de lançamento do Raero — dez/2026 a jun/2027
 
-Head de Marketing e Crescimento. Versão 1, 04/12/2026. **Situação: proposta, aguardando revisão de conformidade (Head de Operações) e o "sim" do CEO pelo botão da Sala de Gestão.** Nada aqui foi publicado, postado, enviado ou pago.
+Head de Marketing e Crescimento. Versão 1, 04/12/2026. **Situação: proposta revisada pelo Head de Operações (R1, aprovado com ajustes, aplicados em 04/12/2026); aguardando o "sim" do CEO pelo botão da Sala de Gestão.** Nada aqui foi publicado, postado, enviado ou pago.
 
 Lido junto com: `docs/marketing/aquisicao.md` (conta do CAC, canais, Meta Ads), `docs/empresa/estrutura.md` (alçadas), `DESIGN.md` (voz). Toda meta numérica deste plano é **meta inicial, a recalibrar com dado**; nenhum número de mercado foi inventado.
 
@@ -14,7 +14,7 @@ Lido junto com: `docs/marketing/aquisicao.md` (conta do CAC, canais, Meta Ads), 
 | Vigiar o preço de uma viagem (de onde, para onde, datas, quantas pessoas) | no ar, Alfa por convite; cada viagem é consultada a cada 60 min | "Você diz a viagem. O Raero olha o preço várias vezes por dia." |
 | Avisar quando o preço cai | no ar: notificação no celular (push) e, para quem prefere, e-mail | "Avisa no celular ou por e-mail quando o preço cai." |
 | Prova do preço | no ar: cada aviso guarda fonte, valor, hora da consulta e link | "Todo aviso mostra de onde veio o preço e a hora em que foi visto." |
-| Levar à compra | no ar: botão para comprar no site oficial da companhia (voos de companhia brasileira), em reais; outra loja como alternativa, com a diferença às claras | "Você compra no site oficial. O Raero não vende passagem nem pede cartão." |
+| Levar à compra | no ar: botão para comprar no site da companhia (voos de companhia brasileira), em reais; outra loja como alternativa, com a diferença às claras | "Você compra no site da companhia aérea ou da agência. O Raero não vende passagem nem pede cartão." |
 | Grátis, com comissão | é o modelo | "É grátis. O Raero ganha uma comissão quando você compra pelo link; o preço para você é o mesmo." |
 | Acompanhar junto | no ar: convidar quem vai na viagem (até 5 por viagem) | "Convide quem vai com você para acompanhar o mesmo preço." |
 | Funciona no celular pelo navegador, instalável | no ar | "Funciona no celular. No iPhone: Safari → Adicionar à Tela de Início." |
@@ -28,7 +28,7 @@ Lido junto com: `docs/marketing/aquisicao.md` (conta do CAC, canais, Meta Ads), 
 ### O que isso permite prometer em público — e o que não
 **Pode (é fato verificável):**
 1. O preço da mesma passagem muda muito, várias vezes por semana — temos o dado medido, com data e fonte (seção 5, post 2).
-2. O Raero olha por você e avisa quando cai; mostra a prova; a compra é no site oficial; é grátis e explica a comissão.
+2. O Raero olha por você e avisa quando cai; mostra a prova; a compra é no site da companhia aérea ou da agência; é grátis e explica a comissão.
 3. "Estamos abrindo aos poucos, por convite. Entre na lista."
 
 **Não pode (até haver dado):**
@@ -58,7 +58,7 @@ Legenda: **[CEO]** precisa do "sim" pelo botão da Sala ou de uma ação dele ·
 | **21/12** | Publicação dos posts 1, 2 e 3 (o CEO publica, ou a ferramenta que ele autorizar). Stories fixados: "O que é", "É grátis?", "iPhone". **Onda 1 da Alfa: 10 convites.** Natal: nada de peça de "promoção de Natal" (dezembro é tarde para Natal; seção 5 de `aquisicao.md`). |
 | **28/12** | Post 4 (como o Raero ganha dinheiro, em 1 tela). Stories com caixinha de perguntas ("O que mais te cansa na hora de comprar passagem?") — respostas viram pauta. |
 | **04/01** | Posts 5 e 6 (dado real da Fase 0: uma rota do corredor; "conta da família": R$ 100 a mais por pessoa, em 4, são R$ 400). Primeiro relatório semanal de lista (origem por UTM). |
-| **11/01** | Post 7 (não somos agência; compra no site oficial). Ativação da Onda 1 medida: quem criou viagem e ligou o aviso. Ajuste do texto do convite se a ativação ficar abaixo de 50%. |
+| **11/01** | Post 7 (não somos agência; compra no site da companhia aérea ou da agência). Ativação da Onda 1 medida: quem criou viagem e ligou o aviso. Ajuste do texto do convite se a ativação ficar abaixo de 50%. |
 | **18/01** | Post 8 (instalar no iPhone em 3 toques, reels de tela). **Onda 2 da Alfa: +15 convites** (lista de espera, ordem de chegada, priorizando quem pediu rota do corredor), **só se** a Onda 1 tiver ≥ 50% ativados e nenhum incidente aberto no link de compra **[Prod]**. |
 | **25/01** | Post 9 (convite para a lista: "abrimos aos poucos"). Grade de 9 completa. Daqui em diante, ritmo fixo: **3 posts + stories por semana**, sempre com 1 dado real da medição. |
 
@@ -73,7 +73,7 @@ Legenda: **[CEO]** precisa do "sim" pelo botão da Sala ou de uma ação dele ·
 ### Fase D — Abertura do cadastro (01/03 a 04/04) — só com o "sim" do CEO
 | Semana | O que acontece |
 |---|---|
-| **01/03** | Se o CEO disser sim: `CADASTRO_ABERTO` ligado **[Prod]**; e-mail para a lista de espera avisando que abriu (e-mail em massa = **[CEO]** aprova o texto); post e stories de abertura. Se disser não: a lista continua, e a Alfa segue com 50. |
+| **01/03** | Se o CEO disser sim — **e só com os Termos de Uso publicados e a política de privacidade revisada** (checklist de lançamento de Ops, itens 1.1, 1.2 e 1.5): `CADASTRO_ABERTO` ligado **[Prod]**; e-mail para a lista de espera avisando que a vaga abriu, **sem promoção** (o consentimento lista-v1 cobre só esse aviso; e-mail em massa = **[CEO]** aprova o texto); post e stories de abertura. Se disser não: a lista continua, e a Alfa segue com 50. |
 | **08/03** | Conteúdo de São João começa: "Vai ver a família no São João? Comece a acompanhar agora" (sem prever preço). Indicação "acompanhar junto" em destaque no app **[Prod]**. |
 | **15/03 e 22/03** | Ritmo orgânico; contas ativadas por origem. Ajuste dos criativos do teste com o que funcionou no orgânico. |
 | **29/03** | Revisão do Head de Receita: CAC máximo com dado real (se houver comissão registrada) **[Rec]**. Go/no-go do teste de Meta Ads. |
@@ -81,7 +81,7 @@ Legenda: **[CEO]** precisa do "sim" pelo botão da Sala ou de uma ação dele ·
 ### Fase E — Teste de Meta Ads antes do São João (05/04 a 02/05) — só com o "sim" do CEO para a verba
 | Semana | O que acontece |
 |---|---|
-| **05/04** | Campanha "Cadastros", público amplo, 6 a 10 criativos (3 ângulos: família/saudade, conta da família, tempo), link com UTM, **sem pixel** (`aquisicao.md`, seções 3 e 5). Verba proposta: **R$ 1.500** em 4 semanas (o mínimo da faixa do plano), teto R$ 3.000 só com novo sim. |
+| **05/04** | Campanha "Cadastros", público amplo, 6 a 10 criativos (voltam para revisão de Ops; nada de afirmar atributo pessoal de quem vê, como "você que tem família no Nordeste") (3 ângulos: família/saudade, conta da família, tempo), link com UTM, **sem pixel** (`aquisicao.md`, seções 3 e 5). Verba proposta: **R$ 1.500** em 4 semanas (o mínimo da faixa do plano), teto R$ 3.000 só com novo sim. |
 | **12/04** | Corte: criativo com ~R$ 150 gastos e o pior custo por cadastro sai. |
 | **19/04 e 26/04** | Julgar por **custo por ativado** (não por cadastro). Relatório de campanha toda sexta. |
 | **02/05** | Fim do teste. Recomendação ao CEO: escalar em maio, manter só orgânico, ou parar — com custo por ativado medido contra o CAC máximo **[Rec]**. |
@@ -90,7 +90,7 @@ Legenda: **[CEO]** precisa do "sim" pelo botão da Sala ou de uma ação dele ·
 | Semana | O que acontece |
 |---|---|
 | **03/05 a 24/05** | Se aprovado, verba de maio (valor a propor com o dado do teste). Orgânico: dados das rotas para o Nordeste em junho, todos medidos pelo Raero. Pauta para imprensa local com dado próprio ("quanto o preço para o São João mudou nas últimas semanas"), só com o "sim" do CEO para contato com veículo. |
-| **31/05 a 21/06** | Sem anúncio "de última hora" (a compra para o São João já aconteceu). Conteúdo de ajuda: "conferir a mala", "comprar no site oficial". 24/06: São João. |
+| **31/05 a 21/06** | Sem anúncio "de última hora" (a compra para o São João já aconteceu). Conteúdo de ajuda: "conferir a mala", "comprar no site da companhia aérea ou da agência". 24/06: São João. |
 | **28/06** | Fechamento do semestre: relatório completo (cadastros, ativados, convites aceitos, custo por ativado, receita) e plano do 2º semestre (férias de julho, Natal/Ano-Novo com anúncio de agosto a outubro). |
 
 ---
@@ -132,7 +132,7 @@ Legenda: **[CEO]** precisa do "sim" pelo botão da Sala ou de uma ação dele ·
 | 5 | Publicar os posts aprovados (ou autorizar uma ferramenta de agendamento — se for paga, é gasto) | ação | a partir de 21/12/2026 |
 | 6 | Trazer toda segunda os números do Instagram (alcance, cliques no link) | ação | a partir de 04/01/2027 |
 | 7 | Aprovar as ondas 2 (18/01) e 3 (01/02) da Alfa — convite por e-mail da lista é envio em massa | aprovação | 15/01 e 29/01/2027 |
-| 8 | **Abrir o cadastro ao público** (com a política de privacidade revisada; Ops e Head de Produto preparam) | aprovação | 26/02/2027 |
+| 8 | **Abrir o cadastro ao público** (só com Termos de Uso publicados e política de privacidade revisada; Ops e Head de Produto preparam) | aprovação | 26/02/2027 |
 | 9 | **Criar a conta de anúncios da Meta** (Business Manager no CNPJ, forma de pagamento do CEO) | ação | 15/03/2027 |
 | 10 | **Verba do teste de Meta Ads: R$ 1.500, de 05/04 a 02/05/2027** (teto R$ 3.000 só com novo sim) | gasto | 29/03/2027 |
 | 11 | Escalar ou não em maio (com o resultado do teste) | gasto/decisão | 04/05/2027 |
@@ -161,7 +161,7 @@ Legenda:
 >
 > O Raero faz isso por você: você diz de onde, para onde, as datas e quantas pessoas vão. Ele olha o preço várias vezes por dia e avisa no celular (ou por e-mail) quando cai.
 >
-> A compra é no site oficial da companhia. O Raero não vende passagem e não pede cartão. É grátis.
+> A compra é no site da companhia aérea ou da agência. O Raero não vende passagem e não pede cartão. É grátis: ganha uma comissão quando você compra pelo link, e o preço para você é o mesmo.
 >
 > Estamos abrindo aos poucos, por convite. Entre na lista pelo link da bio.
 >
@@ -177,30 +177,30 @@ Fato (medição do Raero, banco `research_observations`, consultado em 04/12/202
 | 01/12, 1h35 | R$ 1.029 (menor) |
 | 03/12, 20h15 | R$ 1.508 |
 
-Diferença entre o maior e o menor: R$ 697 por pessoa; **R$ 2.788 para 4 pessoas, só na ida** (conta: 697 × 4). Fonte do preço: dados de busca de passagens da Travelpayouts (preços encontrados por quem pesquisou nas últimas 48 h), lidos pelo Raero; "São Paulo" inclui todos os aeroportos da cidade. É registro do que foi visto, **não oferta** — o preço pode não estar mais disponível.
+Diferença entre o maior e o menor: R$ 697 por pessoa; **R$ 2.788 para 4 pessoas, só na ida** (conta: 697 × 4). Prova guardada em `docs/marketing/pecas/semana-1/post-02-fonte.md` (consulta, data e as 12 leituras). Fonte do preço: dados de buscas recentes de passagens da Travelpayouts (preços encontrados por quem pesquisou nas últimas 48 h), lidos pelo Raero; "São Paulo" inclui todos os aeroportos da cidade. É registro do que foi visto, **não oferta** — o preço pode não estar mais disponível.
 
-Texto na peça: "São Paulo → Maceió, ida em 25/12. Em 5 dias, o preço mudou 11 vezes." + a lista acima + "Para 4 pessoas, R$ 2.788 de diferença só na ida."
+Texto na peça: "São Paulo → Maceió, ida em 25/12. Em 5 dias, o preço por pessoa mudou 11 vezes; em 3 delas, entre R$ 291 e R$ 697." + a lista acima + "Para 4 pessoas, R$ 2.788 de diferença só na ida."
 
 Legenda:
-> São Paulo → Maceió, ida no dia 25/12. Entre 29/11 e 03/12, o Raero viu o menor preço por pessoa mudar 11 vezes: foi de R$ 1.726 a R$ 1.029.
+> São Paulo → Maceió, ida no dia 25/12. Entre 29/11 e 03/12, o Raero viu o menor preço por pessoa mudar 11 vezes; em 3 delas, entre R$ 291 e R$ 697 por pessoa. Foi de R$ 1.726 a R$ 1.029.
 >
 > Para uma família de 4, só na ida, são R$ 2.788 de diferença entre o maior e o menor preço que vimos. Entre a noite de 30/11 e a madrugada de 01/12, ele caiu R$ 697 por pessoa.
 >
 > Ninguém consegue olhar isso a toda hora. O Raero olha.
 >
-> Como medimos: menor preço por pessoa, só ida, em dados de busca de passagens (Travelpayouts), conferidos pelo Raero de tempos em tempos. É o que vimos, não uma oferta: preço muda, confira sempre antes de pagar. O Raero é grátis e ganha comissão quando você compra pelo link, pelo mesmo preço.
+> Como medimos: menor preço por pessoa, só ida, em dados de buscas recentes de passagens (Travelpayouts), conferidos pelo Raero de tempos em tempos. É o que vimos, não uma oferta: preço muda, confira sempre antes de pagar. O Raero é grátis e ganha comissão quando você compra pelo link, pelo mesmo preço.
 >
 > #passagemaerea #maceio #natal #viagememfamilia #passagensbaratas
 
 ### Post 3 — Como funciona (`post-03-como-funciona.png`)
-Texto na peça: "Como o Raero funciona" · 1. Você diz a viagem: de onde, para onde, as datas e quantas pessoas. · 2. O Raero olha o preço várias vezes por dia. · 3. Caiu? Chega o aviso, com a prova de onde veio o preço. Você compra no site oficial. · "Grátis. O Raero ganha comissão quando você compra pelo link; o preço é o mesmo."
+Texto na peça: "Como o Raero funciona" · 1. Você diz a viagem: de onde, para onde, as datas e quantas pessoas. · 2. O Raero olha o preço várias vezes por dia. · 3. Caiu de verdade? Chega o aviso: no celular ou no e-mail, com de onde veio o preço. Você compra no site da companhia aérea ou da agência. · "Grátis. O Raero ganha comissão quando você compra pelo link; o preço é o mesmo."
 
 Legenda:
 > Em 3 passos:
 >
 > 1. Você diz a viagem: de onde, para onde, as datas que servem e quantas pessoas vão.
 > 2. O Raero olha o preço várias vezes por dia e guarda o histórico.
-> 3. Caiu? Chega o aviso no celular ou no e-mail, com o valor por pessoa, o total e de onde veio o preço. Você compra no site oficial da companhia.
+> 3. Quando o preço cai pelo menos 5% (ou fica abaixo do limite que você escolher), chega o aviso no celular ou no e-mail, com o valor por pessoa, o total e de onde veio o preço. Você compra no site da companhia aérea ou da agência.
 >
 > Quanto custa? Nada. O Raero ganha uma comissão quando você compra pelo link. O preço para você é o mesmo.
 >
@@ -215,7 +215,7 @@ Legenda:
 - [x] Comissão explicada nos posts que falam de dinheiro (2 e 3).
 - [x] Cadastro fechado respeitado: "entre na lista", "abrimos aos poucos".
 - [x] Contraste da paleta do `DESIGN.md` (texto `#172722` e `#52635C` sobre `#F7F8F6`/`#FFFFFF`; branco sobre `#176B57`).
-- [ ] Revisão de conformidade (Head de Operações) — pedida em 04/12/2026.
+- [x] Revisão de conformidade (Head de Operações), R1 em 04/12/2026: **aprovado com ajustes**, todos aplicados (`docs/empresa/areas/operacoes-revisoes.md`). Pendência dela: antes de atender usuário por direct do Instagram, incluir isso na política de privacidade.
 - [ ] "Sim" do CEO pelo botão da Sala.
 
 ## 6. Riscos e como o plano lida
