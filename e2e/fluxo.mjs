@@ -120,6 +120,9 @@ export async function fluxo({ base, mock }) {
     await pa.waitForURL(/\/conta$/);
     await pa.getByText('Salvador').first().waitFor();
     confere(true, 'viagem Salvador → Lisboa criada');
+    // a frase "ligue os avisos logo abaixo" tem o cartão dos avisos logo abaixo dela
+    await pa.locator('#aviso-topo + #bloco-notif').waitFor({ timeout: 10_000 });
+    confere(true, 'o cartão dos avisos aparece logo abaixo do "Pronto"');
 
     // 5. Agendador consulta o preço (Travelpayouts falsa: R$ 1.234 por pessoa)
     console.log('5. Preço');
@@ -134,6 +137,8 @@ export async function fluxo({ base, mock }) {
       return t && /1\.234/.test(t) ? t : null;
     }, 'o preço da fonte não apareceu no cartão sem recarregar a página', 45_000);
     confere(true, `preço mostrado é o da fonte: ${preco.trim()} por pessoa`);
+    const proxima = (await pa.locator('[data-proxima]').first().textContent()) ?? '';
+    confere(/em (\d+ h( \d+ min)?|\d+ min|menos de 1 min)\.$/.test(proxima) || /Consultando agora/.test(proxima), `próxima consulta fácil de ler ("${proxima.trim()}")`);
     if (process.env.E2E_FOTOS) {
       // capturas para revisão visual (dados sintéticos do teste)
       await pa.screenshot({ path: `${process.env.E2E_FOTOS}/conta-claro.png`, fullPage: true });

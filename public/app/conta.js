@@ -357,6 +357,15 @@ function historicoViagem(v) {
     <details class="linha-tempo"><summary>Linha do tempo das mudanças</summary><ul>${linhas}</ul></details>`;
 }
 
+/** "1 h 3 min", "12 min", "menos de 1 min": fácil de ler (antes "62:37" parecia horário). */
+function duracao(seg) {
+  const min = Math.ceil(seg / 60);
+  if (min <= 1) return 'menos de 1 min';
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return h ? (m ? `${h} h ${m} min` : `${h} h`) : `${m} min`;
+}
+
 /** Contagem regressiva até a próxima consulta real do agendador (sem anunciar a cada segundo). */
 let relogio = null;
 function ligarRelogio() {
@@ -367,15 +376,12 @@ function ligarRelogio() {
     for (const el of els) {
       const faltam = Math.round((Date.parse(el.dataset.proxima) - Date.now()) / 1000);
       if (faltam <= 0) el.textContent = 'Consultando agora; o preço atualiza em alguns minutos.';
-      else {
-        const m = Math.floor(faltam / 60);
-        const ss = String(faltam % 60).padStart(2, '0');
-        el.textContent = `Próxima consulta prevista em ${m}:${ss}`;
-      }
+      else el.textContent = `Próxima consulta prevista em ${duracao(faltam)}.`;
     }
   };
   tic();
-  relogio = setInterval(tic, 1000);
+  // de 15 em 15 s: o texto muda de minuto em minuto, sem segundos correndo na tela
+  relogio = setInterval(tic, 15_000);
 }
 
 let dadosViagens = null; // cache da última leitura de /api/app/viagens (cidades, meses, limite)
@@ -472,9 +478,14 @@ async function telaConta() {
   montarNotificacoes().then((ligado) => {
     // só pede para ligar os avisos se este aparelho ainda não está inscrito
     if (acabouDeCriar && !ligado) {
-      $('#bloco-notif')?.classList.add('destaque');
+      const bloco = $('#bloco-notif');
+      bloco?.classList.add('destaque');
       const t = $('#aviso-topo');
-      if (t) t.textContent += ' Para receber o aviso quando o preço cair, ligue os avisos neste aparelho logo abaixo.';
+      if (t) {
+        t.textContent += ' Para receber o aviso quando o preço cair, ligue os avisos neste aparelho logo abaixo.';
+        // o cartão dos avisos vem logo depois desta frase (antes ficava no fim da página)
+        if (bloco) t.after(bloco);
+      }
     }
   });
   // aparência: clara por padrão; a escura fica guardada só neste aparelho (public/tema.js aplica antes de pintar)
