@@ -391,3 +391,12 @@ Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entr
 - Migration 0020 (aditiva): `fase0_evolucao`. O cron grava o dia corrente no máximo uma vez por hora e um dia passado por rodada (o que falta, o que parou antes da meia-noite ou o de versão antiga da conta); o admin só lê. Os dias desde 29/11 se preenchem sozinhos nas primeiras rodadas.
 - `loadSeries`: limite de 50 mil para 120 mil linhas; ao passar do teto, a série cortada sai inteira e o admin avisa ("Contas com corte de dados", na visão geral e na evolução). Próximo passo da revisão ampla: agregar em vez de carregar tudo.
 - Ajustes da revisão de código: um retrato por rodada do cron; só os últimos 30 dias; dia passado só fica final 15 min depois da meia-noite; linhas de outra versão da conta ficam fora até serem refeitas; migration 0021 (índice por hora da observação); o admin carrega as séries uma vez só.
+
+## Revisão ampla e UX (04/12/2026, 18h–23h UTC)
+
+- Segurança (todas com teste que falha sem a correção): API do admin pelo /viagens/api do app (fd571cf); convites aceitos uma vez só e no convite certo, excluir conta apaga cadastro pendente (679a0c6); código de 6 dígitos com no máximo 5 tentativas mesmo em paralelo (ea89430); Sala: agente não muda tarefa que espera o CEO, decisão atômica (32accc2); pedir login no mesmo tempo com ou sem conta (6a91b0e). Head de Operações conferiu exposição: nenhuma (contas só do dono, 0 exclusões, 0 rajadas).
+- Preço e link (caminho crítico): "confirmado" só para o preço conferido; bebê com assento no link; escala não informada não vira "direto" (7a0e386).
+- Confiabilidade: aviso de uma viagem não derruba os outros; cota somada da SerpApi; datas próximas cobertas se a fonte de hora em hora parar (ff5e5db). LGPD: expurgos no cron (e589e72).
+- Taxa de resultado: evolução dia a dia no admin (46c336c, ec56026); ADR 0020 com as alavancas, aguardando a Receita.
+- UX: axe (WCAG 2.2 AA) em site, convite, nova viagem e conta, nos dois temas: sem violações (5224d5e). Conta: próxima consulta "em 1 h 2 min" e cartão dos avisos logo abaixo do "Pronto" (bbafed3).
+- Ficaram para depois (sem ação do CEO): lista em pendencias-guilherme.md, seção "Revisão ampla de 04/12/2026".
