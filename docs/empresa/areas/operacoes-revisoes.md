@@ -6,4 +6,25 @@ Para pedir revisão, mande: o texto final, a imagem, onde vai sair (canal), e a 
 
 | Data | Quem pediu | Peça | Decisão | Motivo e correção |
 |---|---|---|---|---|
-| — | — | (nenhuma revisão ainda) | — | — |
+| 04/12/2026 | Head de Marketing | Plano de lançamento (`marketing-plano-lancamento.md`, seções 1, 2 e 5) + kit da semana 1 (bio, posts 1–3), commit 091a102 | **APROVADO COM AJUSTES** | Ver abaixo (R1) |
+
+### R1 — Plano de lançamento + kit da semana 1 (04/12/2026)
+
+**Conferência do dado do post 2** (consulta ao D1 `research_observations`, SAO → MCZ, ida 2026-12-25, 29/11 a 03/12): 12 leituras, **11 mudanças** ✔; 13h10 R$ 1.398, 19h35 R$ 1.726 (maior), 1h35 R$ 1.029 (menor), 20h15 R$ 1.508, horário de Brasília ✔; diferença R$ 697 × 4 = R$ 2.788 ✔. Das 11 mudanças, 3 são grandes (+R$ 291, −R$ 697, +R$ 455) e 6 são de R$ 1 a R$ 16.
+
+**Ajustes obrigatórios (antes de levar ao CEO):**
+1. **"Site oficial da companhia" (post 3 na peça e na legenda; post 1 na legenda)** → "no site da companhia aérea ou da agência". Motivo: nem toda compra é no site da companhia (a alternativa é a Aviasales, que é agência/comparador). Dizer só "companhia" é informação inexata na oferta (CDC arts. 31 e 37 §1º; CONAR art. 27). Não precisa nomear companhia (e não deve: regra da casa).
+2. **Post 3, passo 3: a regra do aviso precisa estar na legenda.** Trocar "3. Caiu? Chega o aviso..." por "3. Quando o preço cai pelo menos 5% (ou fica abaixo do limite que você escolher), chega o aviso...". Título na peça: "Caiu de verdade? Chega o aviso". **Não** usar "Caiu abaixo do que você quer pagar?": o limite é opcional e a regra principal é a queda de 5% (`src/targets.ts`, `DROP_PCT = 5`), então a frase também seria inexata. Motivo: "Caiu? Chega o aviso" faz o leitor entender que avisamos toda queda (omissão de dado essencial, CDC art. 37 §3º).
+3. **Guardar a prova do post 2**: criar `docs/marketing/pecas/semana-1/post-02-fonte.md` com a consulta SQL, a data da consulta e as 12 linhas. Motivo: quem anuncia guarda os dados que sustentam a peça (CDC art. 36, parágrafo único, e art. 38).
+4. **Plano, Fase D (abrir o cadastro em 01/03):** pôr como condição os **Termos de Uso publicados** e a política revisada (checklist de lançamento, itens 1.1, 1.2 e 1.5). Sem isso, Operações não aprova a abertura.
+
+**Ajustes recomendados (não bloqueiam):**
+5. Post 2: "mudou 11 vezes" é verdade, mas 6 das mudanças são de poucos reais. Mais honesto: "mudou 11 vezes; em 3 delas, entre R$ 291 e R$ 697 por pessoa". Se mantiver como está, ok.
+6. Citar a Travelpayouts como fonte está **ok**: é a origem real do dado e a ressalva "é registro, não oferta" está na peça e na legenda. Sugestão de clareza: "dados de buscas recentes de passagens (Travelpayouts)", para deixar claro que o preço mais baixo pode ter sido visto em busca de outra pessoa.
+7. E-mail à lista de espera (Fase D): o consentimento da lista é só para "o aviso de quando abrir a minha vaga" (`lista-v1`). O e-mail pode anunciar a abertura; promoção ou conteúdo além disso precisa de outro consentimento.
+8. Criativos de Meta Ads (Fase E): o ângulo "família/saudade" não pode afirmar atributo pessoal de quem vê ("você que tem família no Nordeste"), pela política de atributos pessoais da Meta. Os criativos voltam para revisão.
+9. LGPD: UTM no servidor e gclid/fbclid já constam na política ("De onde você veio") e não há pixel, então **nada a mudar para publicar os posts**. Antes de atender usuários por direct ou comentários no Instagram, incluir isso na política (a Meta trata essas mensagens).
+
+**Transparência da comissão:** ok nos posts 2 e 3 (peça e legenda). O post 1 não fala de dinheiro além de "grátis"; aceitável. Recomendo pôr a frase da comissão também na legenda do post 1, porque ele diz "grátis".
+
+Com os ajustes 1 a 4 feitos, segue para o CEO. Não preciso rever de novo, desde que nada mais mude. Ressalva: as fontes legais estão "não conferidas na fonte" (ver checklist).
