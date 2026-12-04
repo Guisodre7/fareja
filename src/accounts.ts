@@ -232,7 +232,7 @@ export async function handleAppApi(req: Request, env: Env, deps: AppDeps): Promi
     await loginRateLimited(env, `cadastro:${ip}`, now, true);
     const email = normalizeEmail(body?.email);
     if (!validEmail(email)) return err(400, 'Confira o e-mail: ele parece incompleto.');
-    if (body?.termos !== true) return err(400, 'Para criar a conta, marque que concorda com os termos e a política de privacidade.');
+    if (body?.termos !== true) return err(400, 'Para criar a conta, marque que leu e concorda com o aviso acima.');
     const generic = json({ ok: true, mensagem: 'Enviamos um link e um código de 6 dígitos para este e-mail. Confira também o spam.' });
     const mailer = deps.mailer ?? brevoSender(env, deps.fetch);
     const existente = await db.prepare('SELECT id FROM users WHERE email = ?').bind(email).first<{ id: number }>();
@@ -356,7 +356,7 @@ export async function handleAppApi(req: Request, env: Env, deps: AppDeps): Promi
 
   // aceitar convite: cria a conta e já entra
   if (path === '/api/app/convite/aceitar' && method === 'POST') {
-    if (body?.termos !== true) return err(400, 'Para criar a conta, marque que concorda com os termos e a política de privacidade.');
+    if (body?.termos !== true) return err(400, 'Para criar a conta, marque que leu e concorda com o aviso acima.');
     const token = String(body?.token ?? '');
     const inv = token.length >= 20
       ? await db
@@ -392,7 +392,7 @@ export async function handleAppApi(req: Request, env: Env, deps: AppDeps): Promi
       : null;
     if (!inv) return err(400, 'Este convite não vale mais (já foi usado, passou de 7 dias ou a viagem foi apagada).');
     if (path === '/api/app/junto/info') return json({ de: inv.inviter_email, viagem: tripSummary(inv) });
-    if (body?.termos !== true) return err(400, 'Para aceitar, marque que concorda com os termos e a política de privacidade.');
+    if (body?.termos !== true) return err(400, 'Para aceitar, marque que leu e concorda com o aviso acima.');
     const ts = now.toISOString();
     const novo = await db.prepare('INSERT OR IGNORE INTO users (email, created_at) VALUES (?, ?)').bind(inv.email, ts).run();
     const user = (await db.prepare('SELECT id FROM users WHERE email = ?').bind(inv.email).first<{ id: number }>())!;

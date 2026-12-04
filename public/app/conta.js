@@ -174,7 +174,7 @@ function telaCriar(estado, aviso = '') {
     const btn = ev.submitter ?? $('#f-criar button');
     $('#erro-criar').textContent = '';
     if (!$('#c-email').value.trim()) { $('#erro-criar').textContent = 'Digite o seu e-mail.'; $('#c-email').focus(); return; }
-    if (!$('#c-termos').checked) { $('#erro-criar').textContent = 'Para criar a conta, marque a primeira caixa.'; $('#c-termos').focus(); return; }
+    if (!$('#c-termos').checked) { $('#erro-criar').textContent = 'Para criar a conta, marque que leu e concorda com o aviso acima.'; $('#c-termos').focus(); return; }
     ocupado(btn, true, 'Enviando…');
     try {
       const r = await api('/api/app/criar-conta', { method: 'POST', body: { email: $('#c-email').value.trim(), termos: true, novidades: $('#c-novidades').checked } });
@@ -242,7 +242,7 @@ async function telaJunto(token) {
     const btn = ev.submitter ?? $('#f-junto button');
     $('#erro-junto').textContent = '';
     if (!$('#termos').checked) {
-      $('#erro-junto').textContent = 'Para aceitar, marque a primeira caixa.';
+      $('#erro-junto').textContent = 'Para aceitar, marque que leu e concorda com o aviso acima.';
       $('#termos').focus();
       return;
     }
@@ -277,7 +277,7 @@ function telaConvite(token) {
     const btn = ev.submitter ?? $('#f-convite button');
     $('#erro-convite').textContent = '';
     if (!$('#termos').checked) {
-      $('#erro-convite').textContent = 'Para criar a conta, marque a primeira caixa.';
+      $('#erro-convite').textContent = 'Para criar a conta, marque que leu e concorda com o aviso acima.';
       $('#termos').focus();
       return;
     }
