@@ -364,3 +364,7 @@ Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entr
 - Sugestão do Chefe de Gabinete. `POST /api/mesa/agente/aprovacoes/:id/retirar` (`cargo`, `motivo`): só o cargo que pediu, só enquanto estiver pendente, com motivo obrigatório e registro na auditoria (`mesa.aprovacao_retirada`).
 - O pedido some da fila "Precisa do seu sim" e não pode mais ser decidido. Para os agentes, aparece como "retirado"; no histórico do admin, "Retirado por quem pediu", com o motivo. A tarefa ligada volta para "a fazer".
 - Migration 0018 (aditiva): `approvals.retirado_em` e `retirado_motivo`. O status não ganhou um valor novo porque a restrição da coluna só muda recriando a tabela.
+
+## Conferência de 04/12, 11h UTC
+
+- Sala sem pedidos nem mensagens novas do CEO; sem relatório novo do Chrome. Entre as conferências: resposta ao Chefe de Gabinete sobre os cliques (migration 0017) e retirada de pedidos (0018). Aguardando o CEO; próxima conferência em 3 horas.
