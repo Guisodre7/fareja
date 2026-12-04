@@ -739,7 +739,7 @@ async function renderAtas(main) {
   const itens = d.boletins
     .map((b) => `<details class="boletim"><summary>${esc(TIPO_RELATO[b.tipo] ?? b.tipo)}: ${esc(b.titulo)} <span class="small muted">(${esc(b.cargo_nome ?? b.cargo)}, ${fmtDataHora(b.criado_em)})</span></summary><div class="secao-nota">${raeroMd(b.texto)}</div></details>`)
     .join('');
-  const ESTADO_DEC = { aprovado: ['ok', 'Aprovado'], recusado: ['ruim', 'Recusado'], ajuste: ['atencao', 'Pediu ajuste'] };
+  const ESTADO_DEC = { aprovado: ['ok', 'Aprovado'], recusado: ['ruim', 'Recusado'], ajuste: ['atencao', 'Pediu ajuste'], retirado: ['neutro', 'Retirado por quem pediu'] };
   const dec = d.decisoes
     .map((x) => {
       const [cls, txt] = ESTADO_DEC[x.status] ?? ['neutro', x.status];

@@ -358,3 +358,9 @@ Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entr
 
 - Pergunta do Chefe de Gabinete: os 4 cliques "alvos" têm `sub_id` (`t1`), todos da viagem 1 e todos testes do CEO; 2 antes do rastreador oficial entrar no ar (03/12 12h42 UTC) e 2 depois. Receita zero é o esperado: comissão só vem de compra, e não houve compra.
 - O banco não guardava o caminho; agora guarda (migration 0017, `offer_clicks.via`: oficial, direto, awin ou cia). A atribuição na Travelpayouts aparece no painel deles por `sub_id`, no dia seguinte.
+
+## Sala: retirar o próprio pedido de aprovação (04/12/2026)
+
+- Sugestão do Chefe de Gabinete. `POST /api/mesa/agente/aprovacoes/:id/retirar` (`cargo`, `motivo`): só o cargo que pediu, só enquanto estiver pendente, com motivo obrigatório e registro na auditoria (`mesa.aprovacao_retirada`).
+- O pedido some da fila "Precisa do seu sim" e não pode mais ser decidido. Para os agentes, aparece como "retirado"; no histórico do admin, "Retirado por quem pediu", com o motivo. A tarefa ligada volta para "a fazer".
+- Migration 0018 (aditiva): `approvals.retirado_em` e `retirado_motivo`. O status não ganhou um valor novo porque a restrição da coluna só muda recriando a tabela.

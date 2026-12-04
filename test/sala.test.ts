@@ -147,3 +147,26 @@ describe('visão geral do Chefe de Gabinete e cargos ativados (03/12)', () => {
     expect((await env.DB.prepare("SELECT lida_em FROM mesa_messages WHERE cargo = 'engenheiro'").first<any>()).lida_em).toBeNull();
   });
 });
+
+describe('retirar o próprio pedido de aprovação', () => {
+  it('só quem pediu, só pendente, com motivo; some da fila do CEO e não pode mais ser decidido', async () => {
+    const env = envS();
+    await comDono(env);
+    const criado: any = await (await agente(env, '/api/mesa/agente/aprovacoes', { cargo: 'head-operacoes', pedido: 'aprovar X' })).json();
+    const id = criado.id;
+    // outro cargo não retira; sem motivo não retira
+    expect((await agente(env, `/api/mesa/agente/aprovacoes/${id}/retirar`, { cargo: 'engenheiro', motivo: 'x' })).status).toBe(404);
+    expect((await agente(env, `/api/mesa/agente/aprovacoes/${id}/retirar`, { cargo: 'head-operacoes' })).status).toBe(400);
+    const r = await agente(env, `/api/mesa/agente/aprovacoes/${id}/retirar`, { cargo: 'head-operacoes', motivo: 'já resolvido sem precisar do CEO' });
+    expect(r.status).toBe(200);
+    // de novo: não está mais pendente
+    expect((await agente(env, `/api/mesa/agente/aprovacoes/${id}/retirar`, { cargo: 'head-operacoes', motivo: 'de novo' })).status).toBe(409);
+    const lista: any = await (await agente(env, '/api/mesa/agente/aprovacoes?cargo=head-operacoes')).json();
+    expect(lista.aprovacoes[0]).toMatchObject({ id, status: 'retirado', retirado_motivo: 'já resolvido sem precisar do CEO' });
+    // fila do CEO e decisão
+    const hoje: any = await (await ceo(env, '/api/admin/mesa/hoje')).json();
+    expect(hoje.pendentes.map((p: any) => p.id)).not.toContain(id);
+    expect((await ceo(env, `/api/admin/mesa/aprovacoes/${id}`, { decisao: 'aprovar' })).status).toBe(404);
+    expect(await env.DB.prepare("SELECT 1 FROM audit_log WHERE action = 'mesa.aprovacao_retirada'").first()).toBeTruthy();
+  });
+});

@@ -82,7 +82,7 @@ export async function handleAgentApi(req: Request, env: Env, now: Date, doFetch:
   if (path === '/api/mesa/agente/visao-geral' && method === 'GET') {
     if (cargo !== 'chefe-gabinete') return err(403, 'A visão geral é só do Chefe de Gabinete (quem orquestra os cargos).');
     const [aprov, msgs] = await Promise.all([
-      db.prepare("SELECT id, task_id, cargo, pedido, valor, prazo, status, nota, criado_em, decidido_em FROM approvals WHERE status = 'pendente' OR decidido_em >= ? ORDER BY id DESC LIMIT 200").bind(new Date(now.getTime() - 7 * 86_400_000).toISOString()).all(),
+      db.prepare("SELECT id, task_id, cargo, pedido, valor, prazo, CASE WHEN retirado_em IS NOT NULL THEN 'retirado' ELSE status END AS status, nota, criado_em, decidido_em, retirado_em, retirado_motivo FROM approvals WHERE (status = 'pendente' AND retirado_em IS NULL) OR decidido_em >= ?1 OR retirado_em >= ?1 ORDER BY id DESC LIMIT 200").bind(new Date(now.getTime() - 7 * 86_400_000).toISOString()).all(),
       db.prepare("SELECT id, cargo, texto, criada_em FROM mesa_messages WHERE de = 'ceo' AND lida_em IS NULL ORDER BY id DESC LIMIT 200").all(),
     ]);
     return json({
@@ -171,8 +171,21 @@ export async function handleAgentApi(req: Request, env: Env, now: Date, doFetch:
 
   // pedidos de "sim": o agente só pede e consulta; decidir é do CEO, no admin
   if (path === '/api/mesa/agente/aprovacoes' && method === 'GET') {
-    const { results } = await db.prepare('SELECT id, task_id, cargo, pedido, valor, prazo, status, nota, criado_em, decidido_em FROM approvals WHERE cargo = ? ORDER BY id DESC LIMIT 100').bind(cargo).all();
+    const { results } = await db.prepare("SELECT id, task_id, cargo, pedido, valor, prazo, CASE WHEN retirado_em IS NOT NULL THEN 'retirado' ELSE status END AS status, nota, criado_em, decidido_em, retirado_em, retirado_motivo FROM approvals WHERE cargo = ? ORDER BY id DESC LIMIT 100").bind(cargo).all();
     return json({ aprovacoes: results });
+  }
+  // o cargo que pediu pode retirar o próprio pedido, só enquanto estiver pendente, com motivo
+  if ((m = /^\/api\/mesa\/agente\/aprovacoes\/(\d+)\/retirar$/.exec(path)) && method === 'POST') {
+    const motivo = clean(body?.motivo, 500);
+    if (!motivo) return err(400, 'Diga o "motivo" para retirar o pedido.');
+    const a = await db.prepare('SELECT id, task_id, cargo, status, retirado_em FROM approvals WHERE id = ?').bind(Number(m[1])).first<{ id: number; task_id: number | null; cargo: string; status: string; retirado_em: string | null }>();
+    if (!a || a.cargo !== cargo) return err(404, 'Pedido não encontrado para este cargo.');
+    if (a.status !== 'pendente' || a.retirado_em) return err(409, 'Só dá para retirar um pedido que ainda está pendente.');
+    const r = await db.prepare("UPDATE approvals SET retirado_em = ?, retirado_motivo = ? WHERE id = ? AND status = 'pendente' AND retirado_em IS NULL").bind(ts, motivo, a.id).run();
+    if (!r.meta.changes) return err(409, 'Só dá para retirar um pedido que ainda está pendente.');
+    if (a.task_id) await db.prepare("UPDATE tasks SET status = 'a_fazer', atualizada_em = ? WHERE id = ? AND status = 'aguarda_ceo'").bind(ts, a.task_id).run();
+    await audit(env, now, actor, 'mesa.aprovacao_retirada', `aprovacao:${a.id}`, motivo.slice(0, 200));
+    return json({ ok: true, id: a.id, status: 'retirado' });
   }
   if (path === '/api/mesa/agente/aprovacoes' && method === 'POST') {
     const pedido = clean(body?.pedido, 2000);
@@ -217,7 +230,7 @@ export async function handleMesaAdmin(req: Request, env: Env, now: Date, who: { 
     const [boletim, numeros, pendentes, aguardando, naoLidas, atrasadas] = await Promise.all([
       db.prepare("SELECT id, cargo, titulo, texto, criado_em FROM mesa_reports WHERE tipo = 'boletim' ORDER BY id DESC LIMIT 1").first(),
       db.prepare("SELECT id, cargo, titulo, texto, criado_em FROM mesa_reports WHERE tipo = 'numeros' ORDER BY id DESC LIMIT 1").first(),
-      db.prepare("SELECT a.*, r.nome AS cargo_nome, t.titulo AS tarefa_titulo FROM approvals a LEFT JOIN org_roles r ON r.id = a.cargo LEFT JOIN tasks t ON t.id = a.task_id WHERE a.status = 'pendente' ORDER BY a.id").all(),
+      db.prepare("SELECT a.*, r.nome AS cargo_nome, t.titulo AS tarefa_titulo FROM approvals a LEFT JOIN org_roles r ON r.id = a.cargo LEFT JOIN tasks t ON t.id = a.task_id WHERE a.status = 'pendente' AND a.retirado_em IS NULL ORDER BY a.id").all(),
       db.prepare("SELECT t.*, r.nome AS dono_nome FROM tasks t LEFT JOIN org_roles r ON r.id = t.dono WHERE t.status = 'aguarda_ceo' ORDER BY t.id").all(),
       db.prepare("SELECT cargo, COUNT(*) AS n FROM mesa_messages WHERE de <> 'ceo' AND lida_em IS NULL GROUP BY cargo").all(),
       db.prepare("SELECT COUNT(*) AS n FROM tasks WHERE status <> 'feito' AND prazo IS NOT NULL AND prazo < ?").bind(ts.slice(0, 10)).first<{ n: number }>(),
@@ -291,7 +304,7 @@ export async function handleMesaAdmin(req: Request, env: Env, now: Date, who: { 
     if (!decisao) return err(400, 'Decisão inválida.');
     const nota = clean(body?.nota, 2000) || null;
     if (decisao === 'ajuste' && !nota) return err(400, 'Diga o que precisa ser ajustado.');
-    const a = await db.prepare("SELECT id, task_id, cargo FROM approvals WHERE id = ? AND status = 'pendente'").bind(Number(m[1])).first<{ id: number; task_id: number | null; cargo: string }>();
+    const a = await db.prepare("SELECT id, task_id, cargo FROM approvals WHERE id = ? AND status = 'pendente' AND retirado_em IS NULL").bind(Number(m[1])).first<{ id: number; task_id: number | null; cargo: string }>();
     if (!a) return err(404, 'Pedido não encontrado ou já decidido.');
     await db.prepare('UPDATE approvals SET status = ?, nota = ?, decidido_em = ?, decidido_por = ? WHERE id = ?').bind(decisao, nota, ts, who.email, a.id).run();
     if (a.task_id) await db.prepare("UPDATE tasks SET status = ?, atualizada_em = ? WHERE id = ? AND status = 'aguarda_ceo'").bind(decisao === 'aprovado' ? 'fazendo' : 'a_fazer', ts, a.task_id).run();
@@ -320,7 +333,7 @@ export async function handleMesaAdmin(req: Request, env: Env, now: Date, who: { 
       .prepare('SELECT b.id, b.cargo, r.nome AS cargo_nome, b.tipo, b.titulo, b.texto, b.criado_em FROM mesa_reports b LEFT JOIN org_roles r ON r.id = b.cargo WHERE (? IS NULL OR b.tipo = ?) ORDER BY b.id DESC LIMIT 100')
       .bind(tipo, tipo)
       .all();
-    const { results: decididas } = await db.prepare("SELECT id, cargo, pedido, valor, status, nota, decidido_em, decidido_por FROM approvals WHERE status <> 'pendente' ORDER BY id DESC LIMIT 50").all();
+    const { results: decididas } = await db.prepare("SELECT id, cargo, pedido, valor, CASE WHEN retirado_em IS NOT NULL THEN 'retirado' ELSE status END AS status, COALESCE(nota, retirado_motivo) AS nota, COALESCE(decidido_em, retirado_em) AS decidido_em, CASE WHEN retirado_em IS NOT NULL THEN 'retirado por ' || cargo ELSE decidido_por END AS decidido_por FROM approvals WHERE status <> 'pendente' OR retirado_em IS NOT NULL ORDER BY id DESC LIMIT 50").all();
     return json({ boletins: results, decisoes: decididas });
   }
 
