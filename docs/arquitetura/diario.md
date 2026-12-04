@@ -349,3 +349,7 @@ Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entr
 ## Conferência de 04/12, 05h UTC
 
 - Sala sem pedidos nem mensagens novas; sem relatório novo do Chrome. Aguardando o CEO; próxima conferência em 3 horas.
+
+## Conferência de 04/12, 08h UTC
+
+- Sala sem pedidos nem mensagens novas; sem relatório novo do Chrome. Aguardando o CEO; próxima conferência em 3 horas.
