@@ -75,5 +75,5 @@ O que só o dono pode fazer (o token desta sessão não tem DNS, Zero Trust, con
 - Trava da rodada (4 min) pode vencer numa rodada muito lenta; reserva de cota não é atômica. Renovar a trava entre consultas.
 - Gráfico da viagem: o limite de 5000 pontos é para todas as viagens da pessoa juntas; limitar por rota.
 - Sessão do painel antigo (senha) não é revogável no servidor; o admin novo usa o Access.
-- Expurgos da LGPD (convite não aceito em 30 dias, gclid/fbclid em 90 dias) rodam só quando alguém novo entra; mover para o cron.
+- (Feito em 04/12) Expurgos da LGPD no cron, uma vez por hora.
 - Aviso de política por e-mail: marcar só depois do envio e respeitar o limite diário da Brevo (vale para a próxima mudança de política).
