@@ -162,6 +162,16 @@ export function defaultConfig(): SearchConfig {
           maxPerMonth: 18000,
           validityMinutes: 1440,
         },
+        // ADR 0016 passo 2 (pedido #9 aprovado em 04/12/2026): mês atual e próximo, de hora em hora.
+        // 24 rotas × 2 meses × 24 por dia = 1.152/dia; a Travelpayouts permite 600 por minuto.
+        'pesquisa-perto': {
+          enabled: true,
+          minIntervalMinutes: 60,
+          maxPerHour: 50,
+          maxPerDay: 1200,
+          maxPerMonth: 36000,
+          validityMinutes: 1440,
+        },
       },
     },
     research: {

@@ -211,3 +211,19 @@ describe('agendador', () => {
     expect(o.arrive_time).toBe('09:00');
   });
 });
+
+describe('medição das datas próximas (ADR 0016 passo 2)', () => {
+  it('perto cobre o mês atual e o próximo; a de 3 h fica com os seguintes', async () => {
+    const { research, researchNear } = await import('../src/sources/research');
+    const { defaultConfig } = await import('../src/config');
+    const cfg = defaultConfig();
+    const now = new Date('2026-12-04T12:00:00Z');
+    const meses = (tasks: any[]) => [...new Set(tasks.map((t) => t.params.month))];
+    expect(meses(researchNear.planTasks(cfg, now))).toEqual(['2026-12', '2027-01']);
+    expect(meses(research.planTasks(cfg, now))).toEqual(['2027-02']);
+    expect(cfg.monitoring.sources['pesquisa-perto'].minIntervalMinutes).toBe(60);
+    // desligada, a medição de 3 h volta a cobrir tudo
+    cfg.monitoring.sources['pesquisa-perto'].enabled = false;
+    expect(meses(research.planTasks(cfg, now))).toEqual(['2026-12', '2027-01', '2027-02']);
+  });
+});

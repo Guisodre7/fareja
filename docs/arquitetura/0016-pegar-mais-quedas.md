@@ -1,6 +1,6 @@
 # 0016 — Pegar mais quedas de preço (Fase 0 e avisos)
 
-**Situação:** passo 1 aceito e no ar (03/12/2026); passos 2 a 4 propostos.
+**Situação:** passo 1 no ar (03/12/2026); passo 2 aprovado pelo CEO pelo botão (pedido #9, 04/12/2026 12h18 UTC) e no ar; passos 3 e 4 propostos.
 
 ## Antes (produção, 03/12/2026 ~12h UTC, só leitura; régua nova do pedido 10)
 
@@ -18,7 +18,7 @@
 ## Decisão
 
 1. **(No ar) Medição a cada 3 h** em vez de 6 h: 24 × 3 × 8 = 576 consultas por dia, dentro do teto atual de 3 consultas por rodada do agendador e muito abaixo do limite da Travelpayouts. As viagens das pessoas já são consultadas a cada 60 min (ADR 0012).
-2. **(Proposto) Mais perto, mais vezes:** depois de 7 dias de dados com 3 h, comparar quantas quedas novas apareceram. Se valer, levar as datas a menos de 30 dias para a cada 1 h. Isso exige subir "Consultas por execução" de 3 para 6 no painel (configuração salva; não custa dinheiro).
+2. **(No ar, 04/12/2026) Mais perto, mais vezes:** fonte nova `pesquisa-perto` consulta o mês atual e o seguinte a cada 1 h (a consulta da Travelpayouts é por mês, então cobre as datas a menos de 30 dias e um pouco além); a de 3 h fica com os meses seguintes, sem consulta repetida. Desligando `pesquisa-perto` no painel, a de 3 h volta a cobrir tudo. Migration 0019 subiu "Consultas por execução" de 3 para 6, com registro na auditoria. Texto original: depois de 7 dias de dados com 3 h, comparar quantas quedas novas apareceram. Se valer, levar as datas a menos de 30 dias para a cada 1 h. Isso exige subir "Consultas por execução" de 3 para 6 no painel (configuração salva; não custa dinheiro).
 3. **(Proposto) SerpApi dirigida:** usar a cota só para confirmar, logo antes de mandar o aviso, uma queda candidata (≥ 5%, 7+ dias, viagem real de alguém). Guardar o resultado (confirmado, diferente ou indisponível) junto do aviso. Junta com o pedido "prova do preço": o app mostra "visto às hh:mm na fonte X" e, quando houver, "confirmado no Google Flights".
 4. **(Proposto) Medir o frescor:** guardar a hora da consulta e, quando a fonte informar, a hora em que o preço foi encontrado, para saber quanto atraso vem da fonte e quanto vem de nós.
 

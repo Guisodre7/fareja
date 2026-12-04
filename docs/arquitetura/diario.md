@@ -368,3 +368,9 @@ Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entr
 ## Conferência de 04/12, 11h UTC
 
 - Sala sem pedidos nem mensagens novas do CEO; sem relatório novo do Chrome. Entre as conferências: resposta ao Chefe de Gabinete sobre os cliques (migration 0017) e retirada de pedidos (0018). Aguardando o CEO; próxima conferência em 3 horas.
+
+## Datas próximas de hora em hora (04/12/2026)
+
+- Pedido #9 aprovado pelo CEO pelo botão (ADR 0016, passo 2). Fonte nova `pesquisa-perto`: mês atual e o seguinte a cada 1 h; a medição de 3 h fica com os meses seguintes. Não custa dinheiro (Data API da Travelpayouts, dentro do limite).
+- Migration 0019: "Consultas por execução" 3 → 6 na configuração ativa, com linha na auditoria (`config.consultas_por_execucao`).
+- Como conferir: no admin, Fontes mostra "Medição das datas próximas (Fase 0)" com consultas na última hora; a medição de 17/12 compara quedas vistas por dia.

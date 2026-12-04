@@ -38,7 +38,9 @@ export const research: SourceAdapter = {
 
   planTasks(cfg, now) {
     if (!cfg.research.enabled) return [];
-    const months = researchMonths(now, cfg.research.monthsAhead);
+    // ADR 0016 passo 2: com a medição de hora em hora ligada, o mês atual e o próximo ficam com ela
+    const perto = cfg.monitoring.sources['pesquisa-perto']?.enabled ? MESES_PERTO : 0;
+    const months = researchMonths(now, cfg.research.monthsAhead).slice(perto);
     const tasks: SourceTask[] = [];
     for (const route of cfg.research.routes) {
       const [origin, destination] = route.split('-');
@@ -76,6 +78,33 @@ export const research: SourceAdapter = {
     const mins = minPriceByDate(body, localDate(ctx.now));
     const written = await recordObservations(ctx.env.DB, `${origin}-${destination}`, origin, destination, mins, ctx.now);
     return { offers: [], note: `${mins.size} datas com preço; ${written} mudança(s) gravada(s).` };
+  },
+};
+
+/** Quantos meses (a partir do atual) a medição de hora em hora cobre: o atual e o próximo (datas a menos de ~30 dias). */
+export const MESES_PERTO = 2;
+
+/**
+ * ADR 0016, passo 2 (aprovado pelo CEO em 04/12/2026, pedido #9): as mesmas rotas, só no mês atual e no próximo,
+ * de hora em hora, para ver as quedas curtas perto da partida. Mesmo código e mesma tabela da medição de 3 h.
+ */
+export const researchNear: SourceAdapter = {
+  ...research,
+  id: 'pesquisa-perto',
+  name: 'Medição das datas próximas (Fase 0)',
+  description: 'As mesmas rotas da medição, só no mês atual e no próximo, a cada hora (datas a menos de ~30 dias). Não gera alertas.',
+  hardMinIntervalMinutes: 60,
+  planTasks(cfg, now) {
+    if (!cfg.research.enabled) return [];
+    const months = researchMonths(now, cfg.research.monthsAhead).slice(0, MESES_PERTO);
+    const tasks: SourceTask[] = [];
+    for (const route of cfg.research.routes) {
+      const [origin, destination] = route.split('-');
+      for (const month of months) {
+        tasks.push({ source: 'pesquisa-perto', key: `rp|${route}|${month}`, label: `medição perto ${route} ${month}`, departDate: `${month}-01`, params: { origin, destination, month }, priority: 1 });
+      }
+    }
+    return tasks;
   },
 };
 
