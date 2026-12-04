@@ -96,3 +96,5 @@ Correções pedidas:
 2. O R$ 50 não é o que derruba a faixa de 7 a 20 dias (sem ele, continua 3,4%). Quem derruba é o uso do menor preço da janela.
 3. A hora boa só pode ser mostrada ao lado da linha de base sem sinal, e só com janelas fechadas.
 4. As âncoras se sobrepõem: para o critério de 30 janelas fechadas e para a mediana, contar janelas distintas.
+
+**Atualização 04/12/2026, 13h22 UTC: validada** a versão corrigida (`fase0-estrategia` 757487a). Recalculei em produção (1.433 mudanças): data fixa 7,0% (113/1.612); flexibilidade 5,2% (99/1.887), sendo 7 a 20 dias 2,1%, 21 a 60 dias 9,2% e 61+ 0,4%; 51 de 428 janelas distintas com acerto, todas abertas; mediana de R$ 99 por pessoa (um valor por janela); hora boa 115/116, mostrada com a linha de base. Tudo parcial: sem janela fechada, nada se compara com a meta de 15%.
