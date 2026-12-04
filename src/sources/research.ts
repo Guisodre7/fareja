@@ -1,4 +1,5 @@
 import { fetchJson } from '../http';
+import { reserveCall } from '../db';
 import { AEROPORTOS_DA_CIDADE } from '../places';
 import { localDate } from '../time';
 import { SourceError, type SourceAdapter, type SourceTask } from './types';
@@ -179,12 +180,19 @@ export function legsDaRota(origin: string, destination: string): string[] {
   return os.flatMap((o) => ds.map((d) => `${o}-${d}`));
 }
 
+/**
+ * Cota própria das chamadas por aeroporto: não disputa com a medição por cidade (que é a régua da Fase 0).
+ * Pico na hora da grade: ~54 tarefas de cidade × até 3 aeroportos ≈ 160.
+ */
+export const AEROPORTOS_FONTE = 'pesquisa-aeroportos';
+const AEROPORTOS_LIMITES = { enabled: true, minIntervalMinutes: 0, maxPerHour: 200, maxPerDay: 1600, maxPerMonth: 50000, validityMinutes: 180 };
+
 /** Só na grade da medição antiga (de 3 em 3 h): a de hora em hora não multiplica as chamadas por aeroporto. */
 export const naGradeDe3h = (now: Date) => now.getUTCHours() % 3 === 0;
 
 /**
  * Consulta cada par de aeroportos do mês e grava, numa linha só, a foto do horário: a resposta da cidade e a de
- * cada aeroporto (null se não respondeu ou veio vazio). Cada chamada extra conta na cota da fonte; limite de uso
+ * cada aeroporto (null se não respondeu ou veio vazio). Cada chamada conta na cota própria (pesquisa-aeroportos); limite de uso
  * ou credencial recusada param a coleta e sobem para o agendador (que pausa a fonte).
  */
 async function coletarAeroportos(ctx: Parameters<SourceAdapter['fetchTask']>[1], fonte: string, routeKey: string, origin: string, destination: string, month: string, cidade: Map<string, number>): Promise<string> {
@@ -195,7 +203,8 @@ async function coletarAeroportos(ctx: Parameters<SourceAdapter['fetchTask']>[1],
   try {
     for (const leg of legs) {
       aeroportos[leg] = null;
-      if (!(await ctx.reserveExtraCall())) continue; // sem cota para esta chamada: fica sem resposta neste horário
+      // sem cota para esta chamada: fica sem resposta neste horário (a medição por cidade não é afetada)
+      if (await reserveCall(ctx.env.DB, AEROPORTOS_FONTE, AEROPORTOS_LIMITES, ctx.now)) continue;
       const [o, d] = leg.split('-');
       try {
         const qs = new URLSearchParams({ origin: o, destination: d, departure_at: month, one_way: 'true', currency: 'brl', market: 'br', sorting: 'price', unique: 'false', limit: '1000', page: '1' });

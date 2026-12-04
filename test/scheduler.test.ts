@@ -297,8 +297,9 @@ describe('ADR 0020, alavanca B: coleta paralela por aeroporto', () => {
     expect(JSON.parse(foto.cidade)).toEqual({ '2026-12-20': 500 });
     // a foto diz quem respondeu naquele horário: VCP falhou (null), não "preço igual"
     expect(JSON.parse(foto.aeroportos)).toEqual({ 'GRU-SSA': { '2026-12-20': 520 }, 'CGH-SSA': { '2026-12-20': 480 }, 'VCP-SSA': null });
-    // as chamadas por aeroporto contam na cota da fonte (1 da cidade + 3)
-    expect(q(env, "SELECT count FROM source_usage WHERE source = 'pesquisa' AND window = 'hour'")).toEqual([{ count: 4 }]);
+    // as chamadas por aeroporto têm cota própria: a medição por cidade continua contando só a dela
+    expect(q(env, "SELECT count FROM source_usage WHERE source = 'pesquisa' AND window = 'hour'")).toEqual([{ count: 1 }]);
+    expect(q(env, "SELECT count FROM source_usage WHERE source = 'pesquisa-aeroportos' AND window = 'hour'")).toEqual([{ count: 3 }]);
     // sem a variável, nada de aeroporto
     const env2 = testEnv({ TRAVELPAYOUTS_TOKEN: 'tp-x' });
     await setCfg(env2, (c) => {
