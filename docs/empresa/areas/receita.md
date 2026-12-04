@@ -98,3 +98,12 @@ Correções pedidas:
 4. As âncoras se sobrepõem: para o critério de 30 janelas fechadas e para a mediana, contar janelas distintas.
 
 **Atualização 04/12/2026, 13h22 UTC: validada** a versão corrigida (`fase0-estrategia` 757487a). Recalculei em produção (1.433 mudanças): data fixa 7,0% (113/1.612); flexibilidade 5,2% (99/1.887), sendo 7 a 20 dias 2,1%, 21 a 60 dias 9,2% e 61+ 0,4%; 51 de 428 janelas distintas com acerto, todas abertas; mediana de R$ 99 por pessoa (um valor por janela); hora boa 115/116, mostrada com a linha de base. Tudo parcial: sem janela fechada, nada se compara com a meta de 15%.
+
+## Método das alavancas da taxa (ADR 0020, eddf33a), 04/12/2026
+
+**Validado com 4 correções** (parecer enviado ao Engenheiro):
+
+1. **B, preço por aeroporto:** o preço da pessoa é o menor entre os aeroportos da cidade em cada instante, com o conjunto de aeroportos fixo no início. "Algum aeroporto caiu" não conta. A comparação vale só onde a consulta por cidade e a por aeroporto devolveram preço. Reportar também quantas vezes o menor por aeroporto ficou abaixo do menor da cidade.
+2. **A, hora em hora:** nada de comparar períodos diferentes. No mesmo período, comparar a série de hora em hora com ela mesma afinada para a grade antiga de 3 em 3 h, sempre com a duração das quedas novas.
+3. **Regra de decisão antes de coletar:** a medida, a amostra mínima e o ganho mínimo (sugestão: +2 pontos, com o intervalo de 95% acima de zero) ficam registrados na ADR.
+4. **O número ao CEO é sempre a mesma régua (0016/0019),** com a coleta nova ao lado da antiga.
