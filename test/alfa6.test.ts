@@ -93,6 +93,39 @@ describe('indicação: acompanhar a viagem junto', () => {
     expect(d.indicacao).toMatchObject({ enviados: 1, aceitos: 1, quemConvidou: 1 });
   });
 
+  it('aceitar marca o convite certo (ids de viagem e convite diferentes) e vale uma vez só, mesmo com dois cliques juntos', async () => {
+    const env = testEnv();
+    const cookie = await pessoa(env, 'ivo@exemplo.com');
+    // duas viagens: a segunda (id 2) recebe o primeiro convite (id 1)
+    await app(env, '/api/app/viagens', { origin: 'SSA', destination: 'SAO', month: '2026-12', adults: 1 }, cookie);
+    const { id } = (await (await app(env, '/api/app/viagens', { origin: 'SSA', destination: 'REC', month: '2026-12', adults: 1 }, cookie)).json()) as any;
+    expect(id).toBe(2);
+    await app(env, `/api/app/viagens/${id}/convidar`, { email: 'joa@exemplo.com' }, cookie);
+    const token = /junto#t=([A-Za-z0-9_-]+)/.exec(caixa.at(-1)!.text)![1];
+    await app(env, '/api/app/viagens/1/convidar', { email: 'kel@exemplo.com' }, cookie); // convite id 2, de outra pessoa
+    const [r1, r2] = await Promise.all([app(env, '/api/app/junto/aceitar', { token, termos: true }), app(env, '/api/app/junto/aceitar', { token, termos: true })]);
+    expect([r1.status, r2.status].sort()).toEqual([200, 400]);
+    const rows = (await env.DB.prepare('SELECT id, email, accepted_at IS NOT NULL AS aceito FROM trip_invites ORDER BY id').all<any>()).results;
+    expect(rows).toEqual([
+      { id: 1, email: 'joa@exemplo.com', aceito: 1 },
+      { id: 2, email: 'kel@exemplo.com', aceito: 0 },
+    ]);
+    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM trips t JOIN users u ON u.id = t.user_id WHERE u.email = 'joa@exemplo.com'").first<any>()).n).toBe(1);
+  });
+
+  it('convite de conta aceito com dois cliques juntos cria uma sessão e manda um e-mail de boas-vindas', async () => {
+    const env = testEnv();
+    await env.DB.prepare("INSERT INTO waitlist (email, created_at) VALUES ('lia@exemplo.com', ?)").bind(NOW.toISOString()).run();
+    const w = await env.DB.prepare("SELECT id FROM waitlist WHERE email = 'lia@exemplo.com'").first<any>();
+    await createInvite(env, w.id, 'dono@x.com', { now: NOW, fetch, mailer });
+    const token = /convite#t=([A-Za-z0-9_-]+)/.exec(caixa.at(-1)!.text)![1];
+    const antes = caixa.length;
+    const rs = await Promise.all([1, 2].map(() => app(env, '/api/app/convite/aceitar', { token, termos: true })));
+    expect(rs.map((r) => r.status).sort()).toEqual([200, 400]);
+    expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM sessions').first<any>()).n).toBe(1);
+    expect(caixa.length - antes).toBe(1);
+  });
+
   it('sem e-mail enviado não fica convite; ninguém convida pela viagem de outra pessoa', async () => {
     const env = testEnv();
     const a = await pessoa(env, 'gil@exemplo.com');

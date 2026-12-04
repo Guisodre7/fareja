@@ -169,8 +169,10 @@ describe('isolamento, sessões e LGPD', () => {
     expect(dump).toContain('ju@exemplo.com');
     expect(dump).not.toMatch(/id_hash|token_hash|code_hash/);
     expect((await call(env, a.mailer, '/api/app/excluir-conta', { confirmacao: 'outro@exemplo.com' }, a.cookie)).status).toBe(400);
+    // cadastro pendente com o mesmo e-mail (dado SINTÉTICO): sai junto
+    await env.DB.prepare("INSERT INTO signups (token_hash, code_hash, email, created_at, expires_at) VALUES ('t', 'c', 'ju@exemplo.com', '2026-01-01T00:00:00Z', '2099-01-01T00:00:00Z')").run();
     expect((await call(env, a.mailer, '/api/app/excluir-conta', { confirmacao: 'JU@exemplo.com' }, a.cookie)).status).toBe(200);
-    for (const t of ['users', 'sessions', 'consents', 'invites', 'waitlist', 'login_tokens']) {
+    for (const t of ['users', 'sessions', 'consents', 'invites', 'waitlist', 'login_tokens', 'signups']) {
       expect((await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${t}`).first<any>()).n, t).toBe(0);
     }
     const log = JSON.stringify((await env.DB.prepare('SELECT * FROM audit_log').all()).results);

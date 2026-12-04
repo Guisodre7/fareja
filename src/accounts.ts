@@ -184,7 +184,7 @@ export async function exportUserData(db: D1Database, userId: number) {
   };
 }
 
-/** Exclui de verdade: conta, viagens, avisos, aparelhos, sessões, pedidos de login, consentimentos, convites e a linha da lista de espera. */
+/** Exclui de verdade: conta, viagens, avisos, aparelhos, sessões, pedidos de login, consentimentos, convites, cadastros pendentes e a linha da lista de espera. */
 export async function deleteUser(env: Env, userId: number, email: string, now: Date): Promise<void> {
   const db = env.DB;
   await db.batch([
@@ -200,6 +200,7 @@ export async function deleteUser(env: Env, userId: number, email: string, now: D
     db.prepare('DELETE FROM consents WHERE user_id = ?').bind(userId),
     db.prepare('DELETE FROM invites WHERE user_id = ? OR email = ?').bind(userId, email),
     db.prepare('DELETE FROM waitlist WHERE email = ?').bind(email),
+    db.prepare('DELETE FROM signups WHERE email = ?').bind(email),
     db.prepare('DELETE FROM users WHERE id = ?').bind(userId),
   ]);
   await audit(env, now, `usuario:${userId}`, 'conta.excluida', `usuario:${userId}`);
@@ -364,17 +365,25 @@ export async function handleAppApi(req: Request, env: Env, deps: AppDeps): Promi
           .bind(await sha256(token), now.toISOString())
           .first<{ id: number; email: string }>()
       : null;
-    if (!inv) return err(400, 'Este convite não vale mais (já foi usado ou passou de 7 dias). Responda ao e-mail do convite para pedir outro.');
     const ts = now.toISOString();
-    await db.prepare('INSERT OR IGNORE INTO users (email, created_at, invite_id) VALUES (?, ?, ?)').bind(inv.email, ts, inv.id).run();
-    const user = (await db.prepare('SELECT id FROM users WHERE email = ?').bind(inv.email).first<{ id: number }>())!;
-    await db.prepare('UPDATE invites SET accepted_at = ?, user_id = ? WHERE id = ?').bind(ts, user.id, inv.id).run();
-    await grantConsent(db, user.id, 'termos', now);
-    if (body?.novidades === true) await grantConsent(db, user.id, 'novidades', now);
-    await audit(env, now, `usuario:${user.id}`, 'conta.criada', `usuario:${user.id}`, `convite:${inv.id}`);
-    await sendWelcome(env, deps, inv.email);
-    const session = await createSession(db, user.id, now, deviceLabel(req));
-    return json({ ok: true }, 200, { 'set-cookie': sessionCookie(session) });
+    // reserva o convite de uma vez só: dois cliques ao mesmo tempo não criam duas sessões nem dois e-mails
+    const reservado = inv ? await db.prepare('UPDATE invites SET accepted_at = ? WHERE id = ? AND accepted_at IS NULL').bind(ts, inv.id).run() : null;
+    if (!inv || !reservado?.meta.changes) return err(400, 'Este convite não vale mais (já foi usado ou passou de 7 dias). Responda ao e-mail do convite para pedir outro.');
+    try {
+      await db.prepare('INSERT OR IGNORE INTO users (email, created_at, invite_id) VALUES (?, ?, ?)').bind(inv.email, ts, inv.id).run();
+      const user = (await db.prepare('SELECT id FROM users WHERE email = ?').bind(inv.email).first<{ id: number }>())!;
+      await db.prepare('UPDATE invites SET user_id = ? WHERE id = ?').bind(user.id, inv.id).run();
+      await grantConsent(db, user.id, 'termos', now);
+      if (body?.novidades === true) await grantConsent(db, user.id, 'novidades', now);
+      await audit(env, now, `usuario:${user.id}`, 'conta.criada', `usuario:${user.id}`, `convite:${inv.id}`);
+      await sendWelcome(env, deps, inv.email);
+      const session = await createSession(db, user.id, now, deviceLabel(req));
+      return json({ ok: true }, 200, { 'set-cookie': sessionCookie(session) });
+    } catch (e) {
+      // deu errado depois de reservar: o convite volta a valer para a pessoa tentar de novo
+      await db.prepare('UPDATE invites SET accepted_at = NULL, user_id = NULL WHERE id = ?').bind(inv.id).run();
+      throw e;
+    }
   }
 
   // indicação: ver de quem é o convite e aceitar (cria a conta, se precisar, e copia a viagem)
@@ -383,7 +392,7 @@ export async function handleAppApi(req: Request, env: Env, deps: AppDeps): Promi
     const inv = token.length >= 20
       ? await db
           .prepare(
-            `SELECT i.id, i.email, i.trip_id, i.inviter_user_id, u.email AS inviter_email, t.*
+            `SELECT t.*, i.id AS invite_id, i.email AS invite_email, i.inviter_user_id, u.email AS inviter_email
              FROM trip_invites i JOIN users u ON u.id = i.inviter_user_id JOIN trips t ON t.id = i.trip_id
              WHERE i.token_hash = ? AND i.accepted_at IS NULL AND i.expires_at > ?`,
           )
@@ -394,33 +403,41 @@ export async function handleAppApi(req: Request, env: Env, deps: AppDeps): Promi
     if (path === '/api/app/junto/info') return json({ de: inv.inviter_email, viagem: tripSummary(inv) });
     if (body?.termos !== true) return err(400, 'Para aceitar, marque que leu e concorda com o aviso acima.');
     const ts = now.toISOString();
-    const novo = await db.prepare('INSERT OR IGNORE INTO users (email, created_at) VALUES (?, ?)').bind(inv.email, ts).run();
-    const user = (await db.prepare('SELECT id FROM users WHERE email = ?').bind(inv.email).first<{ id: number }>())!;
-    if (novo.meta.changes) await sendWelcome(env, deps, inv.email);
-    await grantConsent(db, user.id, 'termos', now);
-    if (body?.novidades === true) await grantConsent(db, user.id, 'novidades', now);
-    // copia a viagem (mesma rota, mês, dias e grupo), se a pessoa ainda tiver espaço
-    const ativas = await db.prepare("SELECT COUNT(*) AS n FROM trips WHERE user_id = ? AND status = 'ativa'").bind(user.id).first<{ n: number }>();
-    let newTripId: number | null = null;
-    if ((ativas?.n ?? 0) < MAX_ACTIVE_TRIPS) {
-      const r = await db
-        .prepare(
-          `INSERT INTO trips (user_id, target_key, origin, destination, month, day_from, day_to, adults, children, infants, direct_only, max_per_pax, baseline_per_pax, created_at, updated_at)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-        )
-        .bind(user.id, inv.target_key, inv.origin, inv.destination, inv.month, inv.day_from, inv.day_to, inv.adults, inv.children, inv.infants, inv.direct_only, inv.max_per_pax, null, ts, ts)
-        .run();
-      newTripId = Number(r.meta.last_row_id);
-      // ponto de partida: o menor preço atual, se o alvo já tem preço
-      const { results: prices } = await db.prepare('SELECT depart_date, price_per_pax FROM target_prices WHERE target_key = ?').bind(inv.target_key).all<{ depart_date: string; price_per_pax: number }>();
-      const copia = (await db.prepare('SELECT * FROM trips WHERE id = ?').bind(newTripId).first<TripRow>())!;
-      const best = bestForTrip(copia, prices, localDate(now));
-      if (best) await db.prepare('UPDATE trips SET baseline_per_pax = ? WHERE id = ?').bind(best.price_per_pax, newTripId).run();
+    const reservado = await db.prepare('UPDATE trip_invites SET accepted_at = ? WHERE id = ? AND accepted_at IS NULL').bind(ts, inv.invite_id).run();
+    if (!reservado.meta.changes) return err(400, 'Este convite não vale mais (já foi usado, passou de 7 dias ou a viagem foi apagada).');
+    try {
+      const novo = await db.prepare('INSERT OR IGNORE INTO users (email, created_at) VALUES (?, ?)').bind(inv.invite_email, ts).run();
+      const user = (await db.prepare('SELECT id FROM users WHERE email = ?').bind(inv.invite_email).first<{ id: number }>())!;
+      if (novo.meta.changes) await sendWelcome(env, deps, inv.invite_email);
+      await grantConsent(db, user.id, 'termos', now);
+      if (body?.novidades === true) await grantConsent(db, user.id, 'novidades', now);
+      // copia a viagem (mesma rota, mês, dias e grupo), se a pessoa ainda tiver espaço
+      const ativas = await db.prepare("SELECT COUNT(*) AS n FROM trips WHERE user_id = ? AND status = 'ativa'").bind(user.id).first<{ n: number }>();
+      let newTripId: number | null = null;
+      if ((ativas?.n ?? 0) < MAX_ACTIVE_TRIPS) {
+        const r = await db
+          .prepare(
+            `INSERT INTO trips (user_id, target_key, origin, destination, month, day_from, day_to, adults, children, infants, direct_only, max_per_pax, baseline_per_pax, created_at, updated_at)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+          )
+          .bind(user.id, inv.target_key, inv.origin, inv.destination, inv.month, inv.day_from, inv.day_to, inv.adults, inv.children, inv.infants, inv.direct_only, inv.max_per_pax, null, ts, ts)
+          .run();
+        newTripId = Number(r.meta.last_row_id);
+        // ponto de partida: o menor preço atual, se o alvo já tem preço
+        const { results: prices } = await db.prepare('SELECT depart_date, price_per_pax FROM target_prices WHERE target_key = ?').bind(inv.target_key).all<{ depart_date: string; price_per_pax: number }>();
+        const copia = (await db.prepare('SELECT * FROM trips WHERE id = ?').bind(newTripId).first<TripRow>())!;
+        const best = bestForTrip(copia, prices, localDate(now));
+        if (best) await db.prepare('UPDATE trips SET baseline_per_pax = ? WHERE id = ?').bind(best.price_per_pax, newTripId).run();
+      }
+      await db.prepare('UPDATE trip_invites SET invitee_user_id = ?, invitee_trip_id = ? WHERE id = ?').bind(user.id, newTripId, inv.invite_id).run();
+      await audit(env, now, `usuario:${user.id}`, 'indicacao.aceita', `usuario:${user.id}`, `de usuario:${inv.inviter_user_id}`);
+      const session = await createSession(db, user.id, now, deviceLabel(req));
+      return json({ ok: true, viagemCopiada: newTripId !== null }, 200, { 'set-cookie': sessionCookie(session) });
+    } catch (e) {
+      // deu errado depois de reservar: o convite volta a valer para a pessoa tentar de novo
+      await db.prepare('UPDATE trip_invites SET accepted_at = NULL WHERE id = ?').bind(inv.invite_id).run();
+      throw e;
     }
-    await db.prepare('UPDATE trip_invites SET accepted_at = ?, invitee_user_id = ?, invitee_trip_id = ? WHERE id = ?').bind(ts, user.id, newTripId, inv.id).run();
-    await audit(env, now, `usuario:${user.id}`, 'indicacao.aceita', `usuario:${user.id}`, `de usuario:${inv.inviter_user_id}`);
-    const session = await createSession(db, user.id, now, deviceLabel(req));
-    return json({ ok: true, viagemCopiada: newTripId !== null }, 200, { 'set-cookie': sessionCookie(session) });
   }
 
   // daqui para baixo, só com sessão
