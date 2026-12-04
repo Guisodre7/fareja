@@ -323,8 +323,8 @@ export async function handleTripsApi(req: Request, env: Env, deps: AppDeps, me: 
     const { url: target, via } = await officialPartnerLink(env, deps.fetch, destino, subId);
     if (via === 'direto' && env.TRAVELPAYOUTS_TRS) logEvent(env, 'link_oficial_indisponivel', { subId });
     await db
-      .prepare('INSERT INTO offer_clicks (offer_id, offer_key, source, sub_id, from_page, created_at, user_id) VALUES (?,?,?,?,?,?,?)')
-      .bind(0, `${trip.target_key}|${date}`, 'alvos', env.TRAVELPAYOUTS_MARKER ? subId : null, 'app', ts, me.id)
+      .prepare('INSERT INTO offer_clicks (offer_id, offer_key, source, sub_id, from_page, created_at, user_id, via) VALUES (?,?,?,?,?,?,?,?)')
+      .bind(0, `${trip.target_key}|${date}`, 'alvos', env.TRAVELPAYOUTS_MARKER ? subId : null, 'app', ts, me.id, via)
       .run();
     return new Response(null, { status: 302, headers: { location: target, 'cache-control': 'no-store' } });
   }
@@ -346,8 +346,8 @@ export async function handleTripsApi(req: Request, env: Env, deps: AppDeps, me: 
       : null;
     const { url: target, via } = airlineLink(cia, env, subId, busca ?? cia.site);
     await db
-      .prepare('INSERT INTO offer_clicks (offer_id, offer_key, source, sub_id, from_page, created_at, user_id) VALUES (?,?,?,?,?,?,?)')
-      .bind(0, `${trip.target_key}|${date}|${cia.code}`, via === 'awin' ? 'cia-awin' : 'cia', via === 'awin' ? subId : null, 'app', ts, me.id)
+      .prepare('INSERT INTO offer_clicks (offer_id, offer_key, source, sub_id, from_page, created_at, user_id, via) VALUES (?,?,?,?,?,?,?,?)')
+      .bind(0, `${trip.target_key}|${date}|${cia.code}`, via === 'awin' ? 'cia-awin' : 'cia', via === 'awin' ? subId : null, 'app', ts, me.id, via === 'awin' ? 'awin' : 'cia')
       .run();
     return new Response(null, { status: 302, headers: { location: target, 'cache-control': 'no-store' } });
   }

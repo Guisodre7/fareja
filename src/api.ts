@@ -304,8 +304,8 @@ export async function handleApi(req: Request, env: Env, deps: ApiDeps = {}): Pro
       if (via === 'direto' && env.TRAVELPAYOUTS_TRS && /aviasales\.com/.test(target)) logEvent(env, 'link_oficial_indisponivel', { subId });
       const from = ['ofertas', 'alertas', 'painel'].includes(url.searchParams.get('from') ?? '') ? url.searchParams.get('from')! : 'outro';
       await db
-        .prepare('INSERT INTO offer_clicks (offer_id, offer_key, source, sub_id, from_page, created_at) VALUES (?,?,?,?,?,?)')
-        .bind(offer.id, offer.offer_key, offer.source, target === offer.deep_link ? null : subId, from, now.toISOString())
+        .prepare('INSERT INTO offer_clicks (offer_id, offer_key, source, sub_id, from_page, created_at, via) VALUES (?,?,?,?,?,?,?)')
+        .bind(offer.id, offer.offer_key, offer.source, target === offer.deep_link ? null : subId, from, now.toISOString(), via)
         .run();
       return new Response(null, { status: 302, headers: { location: target, 'cache-control': 'no-store' } });
     }

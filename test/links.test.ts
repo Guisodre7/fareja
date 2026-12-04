@@ -108,3 +108,17 @@ describe('link oficial de parceiro (Travelpayouts, ADR 0017)', () => {
     expect(emReais('https://www.google.com/x')).toBe('https://www.google.com/x');
   });
 });
+
+describe('clique registra o caminho (via)', () => {
+  it('/api/go grava via direto sem configuração do rastreador', async () => {
+    const env = testEnv({ TRAVELPAYOUTS_MARKER: '12345' });
+    await env.DB.prepare(
+      `INSERT INTO offers (offer_key, fare_key, source, origin, destination, depart_date, cabin, pax_signature, paying_pax, currency, price_total, price_per_pax, price_basis, fees_status, evidence_level, deep_link, first_seen_at, last_seen_at, last_price_change_at)
+       VALUES ('k2','f2','travelpayouts','SSA','GRU','2026-12-09','economy','a1',1,'BRL',350,350,'per_pax','unknown','single_pax_cached','https://www.aviasales.com/search/SSA0912GRU1','t','t','t')`,
+    ).run();
+    const login = await handleApi(new Request('https://radar.test/api/login', { method: 'POST', body: JSON.stringify({ password: PASSWORD }) }), env, { now: () => NOW });
+    const cookie = login.headers.get('set-cookie')!.split(';')[0];
+    await handleApi(new Request('https://radar.test/api/go/1?from=painel', { headers: { cookie } }), env, { now: () => NOW });
+    expect(await env.DB.prepare('SELECT via, sub_id FROM offer_clicks').first()).toEqual({ via: 'direto', sub_id: 'o1' });
+  });
+});

@@ -353,3 +353,8 @@ Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entr
 ## Conferência de 04/12, 08h UTC
 
 - Sala sem pedidos nem mensagens novas; sem relatório novo do Chrome. Aguardando o CEO; próxima conferência em 3 horas.
+
+## Cliques: por qual caminho saíram (04/12/2026)
+
+- Pergunta do Chefe de Gabinete: os 4 cliques "alvos" têm `sub_id` (`t1`), todos da viagem 1 e todos testes do CEO; 2 antes do rastreador oficial entrar no ar (03/12 12h42 UTC) e 2 depois. Receita zero é o esperado: comissão só vem de compra, e não houve compra.
+- O banco não guardava o caminho; agora guarda (migration 0017, `offer_clicks.via`: oficial, direto, awin ou cia). A atribuição na Travelpayouts aparece no painel deles por `sub_id`, no dia seguinte.
