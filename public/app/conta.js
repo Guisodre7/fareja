@@ -1255,6 +1255,8 @@ function b64uParaBytes(s) {
   return Uint8Array.from(b, (c) => c.charCodeAt(0));
 }
 
+let vigiaPermissao = false;
+
 async function montarNotificacoes() {
   const alvo = $('#notif');
   const st = situacaoPush();
@@ -1285,12 +1287,15 @@ async function montarNotificacoes() {
     : `<p>Receba um aviso neste ${aparelho} quando o preço de uma viagem sua cair.${aqui.computador ? ' Dá para ligar no celular e no computador.' : ''}</p><button class="btn primario" id="push-ligar">Ativar avisos neste ${aparelho}</button><p class="small muted">O ${aqui.nav} vai perguntar se o Raero pode mostrar notificações: escolha <strong>Permitir</strong>.</p><p class="erro" id="erro-push" role="alert"></p>`;
   // o pedido de permissão pode ficar pendente (o Chrome às vezes esconde o balão): nunca prender o botão
   const comPrazo = (p, ms, msg) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(msg)), ms))]);
-  try {
-    navigator.permissions?.query({ name: 'notifications' }).then((st) => {
-      st.onchange = () => montarNotificacoes();
-    }).catch(() => {});
-  } catch {
-    /* navegador sem permissions API */
+  if (!vigiaPermissao) {
+    vigiaPermissao = true; // um único observador, mesmo com a tela redesenhada várias vezes
+    try {
+      navigator.permissions?.query({ name: 'notifications' }).then((st) => {
+        st.onchange = () => { if ($('#notif')) montarNotificacoes(); };
+      }).catch(() => {});
+    } catch {
+      /* navegador sem permissions API */
+    }
   }
   $('#push-ligar')?.addEventListener('click', async (ev) => {
     ocupado(ev.target, true, 'Ativando…');
