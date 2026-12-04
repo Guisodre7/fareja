@@ -379,3 +379,8 @@ Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entr
 
 - ADR 0019, validado pelo Head de Receita depois da correção do viés de cobertura. O admin mostra, por antecedência, a data fixa e a taxa com flexibilidade (±3 dias, ≥5% e ≥R$ 50, conjunto de datas fixo no início), com janelas distintas e economia mediana por janela. A "hora boa" só aparece com 30 janelas fechadas, ao lado da linha de base sem sinal.
 - Resultado honesto com 4 dias: flexibilidade 5,2% contra 7,0% da data fixa; não melhora a taxa. Nova medição em 10/12 e 17/12.
+
+## Conferência de 04/12, 18h UTC
+
+- Deploys de c387517 (#9), 93f250a (texto de aceite) e 01cb37c (ADR 0019) verdes. `pesquisa-perto` rodando de hora em hora desde 13h: 42 a 48 consultas por hora (limite 50), sem falha; a de 3 h segue nos meses seguintes.
+- Sala sem pedidos nem mensagens novas para engenheiro, designer de produto e head de produto; sem relatório novo do Chrome (etapa 9). Próxima conferência em 3 horas.
