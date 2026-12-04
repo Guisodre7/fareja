@@ -1,6 +1,6 @@
 # Plano de lançamento do Raero — dez/2026 a jun/2027
 
-Head de Marketing e Crescimento. Versão 1, 04/12/2026. **Situação: proposta revisada pelo Head de Operações (R1, aprovado com ajustes, aplicados em 04/12/2026); aguardando o "sim" do CEO pelo botão da Sala de Gestão.** Nada aqui foi publicado, postado, enviado ou pago.
+Head de Marketing e Crescimento. Versão 1, 04/12/2026. **Situação: APROVADO pelo CEO pelo botão da Sala em 04/12/2026, 9h17 (Brasília) — pedido #7; kit da semana 1 aprovado no pedido #8, mesma hora.** Revisado pelo Head de Operações (R1). O plano aprovado **não** libera verba nem abre o cadastro: cada um desses passos continua sendo pedido próprio. Até 04/12, nada foi publicado, postado, enviado ou pago.
 
 Lido junto com: `docs/marketing/aquisicao.md` (conta do CAC, canais, Meta Ads), `docs/empresa/estrutura.md` (alçadas), `DESIGN.md` (voz). Toda meta numérica deste plano é **meta inicial, a recalibrar com dado**; nenhum número de mercado foi inventado.
 
@@ -71,6 +71,9 @@ Legenda: **[CEO]** precisa do "sim" pelo botão da Sala ou de uma ação dele ·
 | **22/02** | **Pedido ao CEO: abrir o cadastro** (com política revisada, ver seção 4), levando os números da Alfa. Pedido de criação da conta de anúncios da Meta e da verba do teste **[CEO]**. Criativos do teste prontos para Ops. |
 
 ### Fase D — Abertura do cadastro (01/03 a 04/04) — só com o "sim" do CEO
+
+> **Atualização de 04/12/2026 (Head de Operações):** a abertura ao público fica condicionada à revisão jurídica dos Termos e da política, e hoje não há verba para advogado. **Cenário base deste plano passa a ser: Alfa só por convite (até 50) e lista de espera até haver revisão jurídica.** Se em 26/02 ela não existir, a Fase D vira "Alfa + lista" e o teste de Meta Ads (Fase E) aponta para a lista de espera, medindo custo por inscrito e, nas ondas seguintes da Alfa, por ativado.
+
 | Semana | O que acontece |
 |---|---|
 | **01/03** | Se o CEO disser sim — **e só com os Termos de Uso publicados e a política de privacidade revisada** (checklist de lançamento de Ops, itens 1.1, 1.2 e 1.5): `CADASTRO_ABERTO` ligado **[Prod]**; e-mail para a lista de espera avisando que a vaga abriu, **sem promoção** (o consentimento lista-v1 cobre só esse aviso; e-mail em massa = **[CEO]** aprova o texto); post e stories de abertura. Se disser não: a lista continua, e a Alfa segue com 50. |
@@ -125,9 +128,9 @@ Legenda: **[CEO]** precisa do "sim" pelo botão da Sala ou de uma ação dele ·
 
 | # | O que | Tipo | Até |
 |---|---|---|---|
-| 1 | **Aprovar este plano** (pelo botão da Sala) | aprovação | 11/12/2026 |
+| 1 | ~~Aprovar este plano~~ — **feito**: aprovado pelo botão em 04/12/2026 (#7) | aprovação | 11/12/2026 |
 | 2 | **Criar a conta do Instagram** (perfil comercial, categoria "Serviço de viagem" ou "App"): escolher a arroba entre as opções livres (seção 5), usar o ícone `public/icon-512.png` como foto, e-mail de cadastro contato@raero.com.br; ligar autenticação em 2 fatores | ação | 11/12/2026 |
-| 3 | **Aprovar o kit da semana 1** (bio + posts 1 a 3) depois da revisão de Ops | aprovação (publicação) | 18/12/2026 |
+| 3 | ~~Aprovar o kit da semana 1~~ — **feito**: aprovado pelo botão em 04/12/2026 (#8); publicação a partir de 21/12, depois que o perfil existir | aprovação (publicação) | 18/12/2026 |
 | 4 | Indicar 10 pessoas próximas para a **Onda 1 da Alfa** (que vão viajar no 1º semestre) | ação | 18/12/2026 |
 | 5 | Publicar os posts aprovados (ou autorizar uma ferramenta de agendamento — se for paga, é gasto) | ação | a partir de 21/12/2026 |
 | 6 | Trazer toda segunda os números do Instagram (alcance, cliques no link) | ação | a partir de 04/01/2027 |
