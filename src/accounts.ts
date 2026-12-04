@@ -267,10 +267,9 @@ export async function handleAppApi(req: Request, env: Env, deps: AppDeps): Promi
           .prepare('SELECT token_hash, code_hash, email, novidades, attempts FROM signups WHERE email = ? AND used_at IS NULL AND expires_at > ? ORDER BY created_at DESC LIMIT 1')
           .bind(email, ts)
           .first<{ token_hash: string; code_hash: string; email: string; novidades: number; attempts: number }>();
-        if (last && last.attempts < LOGIN_MAX_ATTEMPTS) {
-          if (last.code_hash === (await sha256(`${email}:${code}`))) row = last;
-          else await db.prepare('UPDATE signups SET attempts = attempts + 1 WHERE token_hash = ?').bind(last.token_hash).run();
-        }
+        // cada tentativa é reservada no banco ANTES de comparar: pedidos simultâneos não passam de 5 por código
+        const vez = last ? await db.prepare('UPDATE signups SET attempts = attempts + 1 WHERE token_hash = ? AND attempts < ?').bind(last.token_hash, LOGIN_MAX_ATTEMPTS).run() : null;
+        if (last && vez?.meta.changes && last.code_hash === (await sha256(`${email}:${code}`))) row = { ...last, attempts: 0 };
       }
     }
     if (!row || row.attempts >= LOGIN_MAX_ATTEMPTS) {
@@ -339,10 +338,9 @@ export async function handleAppApi(req: Request, env: Env, deps: AppDeps): Promi
           .prepare('SELECT token_hash, code_hash, user_id, attempts FROM login_tokens WHERE user_id = ? AND used_at IS NULL AND expires_at > ? ORDER BY created_at DESC LIMIT 1')
           .bind(user.id, ts)
           .first<{ token_hash: string; code_hash: string; user_id: number; attempts: number }>();
-        if (last && last.attempts < LOGIN_MAX_ATTEMPTS) {
-          if (last.code_hash === (await sha256(`${user.id}:${code}`))) row = last;
-          else await db.prepare('UPDATE login_tokens SET attempts = attempts + 1 WHERE token_hash = ?').bind(last.token_hash).run();
-        }
+        // cada tentativa é reservada no banco ANTES de comparar: pedidos simultâneos não passam de 5 por código
+        const vez = last ? await db.prepare('UPDATE login_tokens SET attempts = attempts + 1 WHERE token_hash = ? AND attempts < ?').bind(last.token_hash, LOGIN_MAX_ATTEMPTS).run() : null;
+        if (last && vez?.meta.changes && last.code_hash === (await sha256(`${user.id}:${code}`))) row = { ...last, attempts: 0 };
       }
     }
     if (!row || row.attempts >= LOGIN_MAX_ATTEMPTS) {

@@ -121,6 +121,18 @@ describe('entrar por link ou código', () => {
     expect((await call(env, mailer, '/api/app/entrar/confirmar', { email: 'dani@exemplo.com', code })).status).toBe(400);
   });
 
+  it('tentativas simultâneas não passam de 5 por código', async () => {
+    const env = testEnv();
+    const { mailer, caixa } = await pessoaComConta(env, 'ema@exemplo.com');
+    await call(env, mailer, '/api/app/entrar', { email: 'ema@exemplo.com' });
+    const code = /Código: (\d{6})/.exec(caixa.at(-1)!.text)![1];
+    const errados = Array.from({ length: 20 }, (_, i) => String((Number(code) + 1 + i) % 1_000_000).padStart(6, '0'));
+    await Promise.all(errados.map((c) => call(env, mailer, '/api/app/entrar/confirmar', { email: 'ema@exemplo.com', code: c })));
+    expect((await env.DB.prepare('SELECT MAX(attempts) AS n FROM login_tokens').first<any>()).n).toBe(LOGIN_MAX_ATTEMPTS);
+    // nem o código certo entra depois disso (400 pelo pedido travado ou 429 pelo limite por IP)
+    expect([400, 429]).toContain((await call(env, mailer, '/api/app/entrar/confirmar', { email: 'ema@exemplo.com', code })).status);
+  });
+
   it('entra com o link uma vez só; o link vence em 15 minutos', async () => {
     const env = testEnv();
     const { mailer, caixa } = await pessoaComConta(env, 'edu@exemplo.com');
