@@ -73,10 +73,24 @@ export async function handleAgentApi(req: Request, env: Env, now: Date, doFetch:
   // todo pedido diz em nome de qual cargo fala; o cargo precisa existir no organograma
   const cargo = clean(method === 'GET' ? url.searchParams.get('cargo') : body?.cargo, 40);
   if (!cargo || !(await roleExists(db, cargo))) return err(400, 'Informe um "cargo" que exista no organograma (GET /api/mesa/agente/cargos).');
-  if (path !== '/api/mesa/agente/cargos') await db.prepare('UPDATE org_roles SET last_seen_at = ? WHERE id = ?').bind(ts, cargo).run();
+  // a visão geral do orquestrador não conta como "visto" (não mexe em last_seen_at de ninguém)
+  if (path !== '/api/mesa/agente/cargos' && path !== '/api/mesa/agente/visao-geral') await db.prepare('UPDATE org_roles SET last_seen_at = ? WHERE id = ?').bind(ts, cargo).run();
   const actor = `agente:${cargo}`;
   let m: RegExpExecArray | null;
 
+  // visão geral para quem orquestra (só o Chefe de Gabinete): aprovações e mensagens do CEO não lidas de todos os cargos
+  if (path === '/api/mesa/agente/visao-geral' && method === 'GET') {
+    if (cargo !== 'chefe-gabinete') return err(403, 'A visão geral é só do Chefe de Gabinete (quem orquestra os cargos).');
+    const [aprov, msgs] = await Promise.all([
+      db.prepare("SELECT id, task_id, cargo, pedido, valor, prazo, status, nota, criado_em, decidido_em FROM approvals WHERE status = 'pendente' OR decidido_em >= ? ORDER BY id DESC LIMIT 200").bind(new Date(now.getTime() - 7 * 86_400_000).toISOString()).all(),
+      db.prepare("SELECT id, cargo, texto, criada_em FROM mesa_messages WHERE de = 'ceo' AND lida_em IS NULL ORDER BY id DESC LIMIT 200").all(),
+    ]);
+    return json({
+      aprovacoes: aprov.results,
+      mensagens_nao_lidas: msgs.results,
+      aviso: 'Só leitura: não marca nada como lido nem muda o "visto por último" de nenhum cargo. Cada cargo responde no próprio fio.',
+    });
+  }
   if (path === '/api/mesa/agente/cargos' && method === 'GET') {
     const { results } = await db.prepare('SELECT id, nome, area, superior, briefing, ativo FROM org_roles ORDER BY ordem').all();
     return json({ cargos: results });

@@ -124,3 +124,26 @@ describe('API dos agentes', () => {
     expect(((await env.DB.prepare('SELECT link, status FROM tasks WHERE id = ?').bind(t.id).first()) as any)).toEqual({ link: 'docs/arquitetura/diario.md', status: 'feito' });
   });
 });
+
+describe('visão geral do Chefe de Gabinete e cargos ativados (03/12)', () => {
+  it('migration 0016 ativa Marketing e Operações e registra na auditoria', async () => {
+    const env = envS();
+    const r = await env.DB.prepare("SELECT id, ativo FROM org_roles WHERE id IN ('head-marketing','head-operacoes') ORDER BY id").all<any>();
+    expect(r.results).toEqual([{ id: 'head-marketing', ativo: 1 }, { id: 'head-operacoes', ativo: 1 }]);
+    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'mesa.cargo_ativado'").first<any>()).n).toBe(2);
+  });
+
+  it('só o Chefe de Gabinete vê tudo, sem marcar nada nem mudar o "visto por último"', async () => {
+    const env = envS();
+    await env.DB.prepare("INSERT INTO mesa_messages (cargo, de, texto, criada_em) VALUES ('engenheiro', 'ceo', 'oi', 't')").run();
+    await env.DB.prepare("INSERT INTO approvals (cargo, pedido, criado_em) VALUES ('designer-produto', 'escolher', 't')").run();
+    expect((await agente(env, '/api/mesa/agente/visao-geral?cargo=engenheiro')).status).toBe(403);
+    const r = await agente(env, '/api/mesa/agente/visao-geral?cargo=chefe-gabinete');
+    expect(r.status).toBe(200);
+    const d: any = await r.json();
+    expect(d.mensagens_nao_lidas.map((m: any) => m.cargo)).toContain('engenheiro');
+    expect(d.aprovacoes.map((a: any) => a.cargo)).toContain('designer-produto');
+    expect((await env.DB.prepare("SELECT last_seen_at FROM org_roles WHERE id = 'chefe-gabinete'").first<any>()).last_seen_at).toBeNull();
+    expect((await env.DB.prepare("SELECT lida_em FROM mesa_messages WHERE cargo = 'engenheiro'").first<any>()).lida_em).toBeNull();
+  });
+});

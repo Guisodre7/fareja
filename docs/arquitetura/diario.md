@@ -336,3 +336,8 @@ Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entr
 4. **Notificações:** o botão não fica mais preso em "Ativando…": 25 s de prazo para a resposta do navegador, explicação e "Tentar de novo"; a tela se atualiza sozinha quando a permissão muda.
 5. **Etapas:** os botões ficam no fluxo, logo abaixo da etapa, sem cobrir nada; o bilhete guarda o mês ao voltar para a etapa 1; depois de criar, só pede para ligar avisos se o aparelho ainda não estiver inscrito.
 6. Prompt do Claude in Chrome: nomes atualizados ("+ Acompanhar uma viagem") e a **etapa 9** para conferir estas correções.
+
+## Sala de Gestão: Marketing e Operações ativos; visão geral do Chefe de Gabinete (04/12/2026)
+
+- Migration 0016: `head-marketing` e `head-operacoes` ativos no organograma, com registro na auditoria (`mesa.cargo_ativado`), por pedido do CEO.
+- `GET /api/mesa/agente/visao-geral?cargo=chefe-gabinete`: aprovações (pendentes e decididas nos últimos 7 dias) e mensagens do CEO não lidas de **todos** os cargos, só leitura. Não marca nada como lido nem muda o "visto por último" de ninguém. Outros cargos recebem 403.

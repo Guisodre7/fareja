@@ -148,7 +148,7 @@ describe('log de auditoria', () => {
       env,
       { now: () => NOW, actor: 'dono@raero.com.br' },
     );
-    const rows = (await env.DB.prepare('SELECT actor, action, target FROM audit_log ORDER BY id').all<any>()).results;
+    const rows = (await env.DB.prepare("SELECT actor, action, target FROM audit_log WHERE action <> 'mesa.cargo_ativado' ORDER BY id").all<any>()).results;
     expect(rows).toEqual([
       { actor: 'dono@raero.com.br', action: 'login.ok', target: null },
       { actor: 'senha', action: 'login.falhou', target: null },
