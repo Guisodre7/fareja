@@ -136,7 +136,8 @@ export async function handleAgentApi(req: Request, env: Env, now: Date, doFetch:
     const dono = clean(body?.dono, 40);
     if (!titulo) return err(400, 'Informe o "titulo".');
     if (!(await roleExists(db, dono))) return err(400, 'O "dono" precisa ser um cargo do organograma.');
-    const status = STATUS.includes(body?.status) ? body.status : 'a_fazer';
+    // "aguarda_ceo" só nasce de um pedido de aprovação (POST /aprovacoes com tarefa_id)
+    const status = STATUS.includes(body?.status) && body.status !== 'aguarda_ceo' ? body.status : 'a_fazer';
     const r = await db
       .prepare('INSERT INTO tasks (titulo, descricao, dono, solicitante, prazo, status, link, criada_em, atualizada_em) VALUES (?,?,?,?,?,?,?,?,?)')
       .bind(titulo, clean(body?.descricao, MAX_TEXT) || null, dono, cargo, dateOrNull(body?.prazo), status, linkOrNull(body?.link), ts, ts)
@@ -146,8 +147,13 @@ export async function handleAgentApi(req: Request, env: Env, now: Date, doFetch:
   }
   if ((m = /^\/api\/mesa\/agente\/tarefas\/(\d+)$/.exec(path)) && method === 'POST') {
     const id = Number(m[1]);
-    const t = await db.prepare('SELECT id FROM tasks WHERE id = ?').bind(id).first();
+    const t = await db.prepare('SELECT id, status FROM tasks WHERE id = ?').bind(id).first<{ id: number; status: string }>();
     if (!t) return err(404, 'Tarefa não encontrada.');
+    // o status de uma tarefa que espera o CEO só muda pela decisão dele ou pela retirada do pedido
+    const pendente = await db.prepare("SELECT id FROM approvals WHERE task_id = ? AND status = 'pendente' AND retirado_em IS NULL LIMIT 1").bind(id).first<{ id: number }>();
+    if (body?.status !== undefined && pendente && body.status !== t.status)
+      return err(409, `Esta tarefa espera a decisão do CEO (pedido #${pendente.id}). O status muda quando ele decidir, ou retire o pedido.`);
+    if (body?.status === 'aguarda_ceo' && t.status !== 'aguarda_ceo') return err(400, '"aguarda_ceo" só vem de um pedido de aprovação (POST /api/mesa/agente/aprovacoes com tarefa_id).');
     const sets: string[] = [];
     const vals: unknown[] = [];
     if (body?.status !== undefined) {
@@ -192,7 +198,11 @@ export async function handleAgentApi(req: Request, env: Env, now: Date, doFetch:
     if (!pedido) return err(400, 'Descreva o "pedido".');
     const valor = body?.valor === undefined || body?.valor === null ? null : Number(body.valor);
     if (valor !== null && (!Number.isFinite(valor) || valor < 0)) return err(400, '"valor" precisa ser um número em reais.');
-    const taskId = Number.isInteger(Number(body?.tarefa_id)) && body?.tarefa_id !== undefined ? Number(body.tarefa_id) : null;
+    // número ou texto só com dígitos ("12"); nada de true, null ou "1.5"
+    const rawId = typeof body?.tarefa_id === 'string' && /^\d+$/.test(body.tarefa_id) ? Number(body.tarefa_id) : body?.tarefa_id;
+    const taskId = typeof rawId === 'number' && Number.isInteger(rawId) && rawId > 0 ? rawId : null;
+    if (body?.tarefa_id !== undefined && body?.tarefa_id !== null && taskId === null) return err(400, '"tarefa_id" precisa ser o número de uma tarefa.');
+    if (taskId && !(await db.prepare('SELECT id FROM tasks WHERE id = ?').bind(taskId).first())) return err(404, 'Tarefa não encontrada.');
     const r = await db
       .prepare('INSERT INTO approvals (task_id, cargo, pedido, valor, prazo, criado_em) VALUES (?, ?, ?, ?, ?, ?)')
       .bind(taskId, cargo, pedido, valor, dateOrNull(body?.prazo), ts)
@@ -306,7 +316,12 @@ export async function handleMesaAdmin(req: Request, env: Env, now: Date, who: { 
     if (decisao === 'ajuste' && !nota) return err(400, 'Diga o que precisa ser ajustado.');
     const a = await db.prepare("SELECT id, task_id, cargo FROM approvals WHERE id = ? AND status = 'pendente' AND retirado_em IS NULL").bind(Number(m[1])).first<{ id: number; task_id: number | null; cargo: string }>();
     if (!a) return err(404, 'Pedido não encontrado ou já decidido.');
-    await db.prepare('UPDATE approvals SET status = ?, nota = ?, decidido_em = ?, decidido_por = ? WHERE id = ?').bind(decisao, nota, ts, who.email, a.id).run();
+    // decide uma vez só: duas abas ou uma retirada no mesmo instante não sobrescrevem a decisão
+    const r = await db
+      .prepare("UPDATE approvals SET status = ?, nota = ?, decidido_em = ?, decidido_por = ? WHERE id = ? AND status = 'pendente' AND retirado_em IS NULL")
+      .bind(decisao, nota, ts, who.email, a.id)
+      .run();
+    if (!r.meta.changes) return err(409, 'Este pedido já foi decidido ou retirado.');
     if (a.task_id) await db.prepare("UPDATE tasks SET status = ?, atualizada_em = ? WHERE id = ? AND status = 'aguarda_ceo'").bind(decisao === 'aprovado' ? 'fazendo' : 'a_fazer', ts, a.task_id).run();
     // o pedido volta ao fio de quem pediu, para o agente ver ao acordar
     const msg = `Decisão do CEO sobre o pedido #${a.id}: ${decisao === 'aprovado' ? 'APROVADO' : decisao === 'recusado' ? 'RECUSADO' : 'PEDE AJUSTE'}.${nota ? ` Nota: ${nota}` : ''}`;

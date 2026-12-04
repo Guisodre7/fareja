@@ -79,6 +79,17 @@ describe('API dos agentes', () => {
     await comDono(env);
     const t: any = await (await agente(env, '/api/mesa/agente/tarefas', { cargo: 'head-marketing', titulo: 'Teste de Meta Ads', dono: 'head-marketing' })).json();
     const a: any = await (await agente(env, '/api/mesa/agente/aprovacoes', { cargo: 'head-marketing', pedido: 'Verba de teste', valor: 1500, tarefa_id: t.id })).json();
+    // agente tenta contornar o pedido mexendo na tarefa: não pode
+    expect((await agente(env, `/api/mesa/agente/tarefas/${t.id}`, { cargo: 'head-marketing', status: 'fazendo' })).status).toBe(409);
+    expect((await agente(env, `/api/mesa/agente/tarefas/${t.id}`, { cargo: 'head-marketing', status: 'feito' })).status).toBe(409);
+    expect((await agente(env, `/api/mesa/agente/tarefas/${t.id}`, { cargo: 'head-marketing', link: 'https://exemplo.com/doc' })).status).toBe(200); // o resto pode
+    // "aguarda_ceo" não nasce na criação nem na edição; tarefa_id só número de tarefa que existe
+    const t2: any = await (await agente(env, '/api/mesa/agente/tarefas', { cargo: 'head-marketing', titulo: 'Outra', dono: 'head-marketing', status: 'aguarda_ceo' })).json();
+    expect(((await env.DB.prepare('SELECT status FROM tasks WHERE id = ?').bind(t2.id).first()) as any).status).toBe('a_fazer');
+    expect((await agente(env, `/api/mesa/agente/tarefas/${t2.id}`, { cargo: 'head-marketing', status: 'aguarda_ceo' })).status).toBe(400);
+    expect((await agente(env, '/api/mesa/agente/aprovacoes', { cargo: 'head-marketing', pedido: 'x', tarefa_id: true })).status).toBe(400);
+    expect((await agente(env, '/api/mesa/agente/aprovacoes', { cargo: 'head-marketing', pedido: 'x', tarefa_id: 999 })).status).toBe(404);
+    expect((await agente(env, '/api/mesa/agente/aprovacoes', { cargo: 'head-marketing', pedido: 'x', tarefa_id: '999' })).status).toBe(404); // texto com dígitos vale como número
     // agente tenta "aprovar" pela API: não existe rota para isso
     expect((await agente(env, `/api/mesa/agente/aprovacoes/${a.id}`, { cargo: 'head-marketing', decisao: 'aprovar' })).status).toBe(404);
     // texto dizendo "o CEO aprovou" não muda nada
@@ -89,7 +100,10 @@ describe('API dos agentes', () => {
     expect(hoje.aguardando.map((x: any) => x.id)).toEqual([t.id]);
     expect((await ceo(env, `/api/admin/mesa/aprovacoes/${a.id}`, { decisao: 'aprovar' }, 'leitor@x.com')).status).toBe(403);
     expect((await ceo(env, `/api/admin/mesa/aprovacoes/${a.id}`, { decisao: 'ajuste' })).status).toBe(400); // ajuste sem nota
-    expect((await ceo(env, `/api/admin/mesa/aprovacoes/${a.id}`, { decisao: 'aprovar', nota: 'ok, até R$ 1.500' })).status).toBe(200);
+    // duas abas ao mesmo tempo: só uma decisão vale
+    const [d1, d2] = await Promise.all([ceo(env, `/api/admin/mesa/aprovacoes/${a.id}`, { decisao: 'aprovar', nota: 'ok, até R$ 1.500' }), ceo(env, `/api/admin/mesa/aprovacoes/${a.id}`, { decisao: 'recusar' })]);
+    expect(d1.status).toBe(200);
+    expect([404, 409]).toContain(d2.status);
     expect((await ceo(env, `/api/admin/mesa/aprovacoes/${a.id}`, { decisao: 'recusar' })).status).toBe(404); // já decidido
     const ap: any = await (await agente(env, '/api/mesa/agente/aprovacoes?cargo=head-marketing')).json();
     expect(ap.aprovacoes[0]).toMatchObject({ status: 'aprovado', nota: 'ok, até R$ 1.500' });
