@@ -1,6 +1,6 @@
 # 0020 — Taxa de resultado o mais alta possível, sem inflar a régua
 
-**Situação:** proposta (04/12/2026), para validação do Head de Receita antes de qualquer publicação. Pedido do CEO: "a taxa de resultado mais alta possível, com data fixa e com flexibilidade; se for possível, eu quero".
+**Situação:** método validado pelo Head de Receita com 4 correções (04/12/2026, 23h13 UTC), incorporadas abaixo. Coleta paralela de B autorizada; nenhum número de A ou B vai para a tela antes de passar pela Receita. Pedido do CEO: "a taxa de resultado mais alta possível, com data fixa e com flexibilidade; se for possível, eu quero".
 
 ## Regra de todas as alavancas
 
@@ -20,6 +20,23 @@
 | E | **Promoções das companhias** | só canal público que permita uso (página ou feed oficial de ofertas); nunca raspar contra os termos | a pesquisar | quantas promoções coincidem com quedas que a Travelpayouts não viu |
 | F | **"Hora boa de comprar"** | sinal no app | zero | só com 30 janelas fechadas e acerto claramente acima da linha de base sem sinal (0019) |
 
+## Correções da Receita (valem para todas as alavancas)
+
+1. **B, alvo definido antes de medir.** A pessoa aceita qualquer aeroporto da cidade, então o preço dela é o **menor entre os aeroportos** naquele instante. Base = menor entre os aeroportos que tinham preço no momento de começar (conjunto fixo, como na 0019). Acerto = esse menor ficar 5% **e** R$ 50 abaixo da base. Não conta "algum aeroporto caiu". Comparação só nos (rota, data, horário) em que a consulta por cidade **e** a por aeroporto devolveram preço. Junto, a contagem de vezes em que o menor por aeroporto ficou abaixo do menor da cidade no mesmo horário (é o que mostra se o cache da cidade esconde preço).
+2. **A, sem comparar períodos diferentes.** No mesmo período, a série de hora em hora é afinada para a grade antiga de 3 h (só os pontos dos horários antigos); mesma régua nas duas, por faixa. A diferença é o efeito da alavanca. Sempre com a duração mediana das quedas novas (queda de menos de 1 h quase ninguém compra).
+3. **Decisão registrada antes de coletar** (tabela abaixo).
+4. **"Taxa mais alta possível" = enxergar mais quedas reais.** O número que vai ao CEO é sempre a mesma régua (0016/0019) com a coleta nova, ao lado da antiga.
+
+## Decisão registrada antes de coletar
+
+| Alavanca | Medida | Amostra mínima | Fica se |
+|---|---|---|---|
+| A (hora em hora) | atende 7+, data fixa e flex; hora em hora x mesma série afinada para 3 h, mesmo período | 30 janelas fechadas distintas por medida | ganho ≥ +2 pontos e intervalo de 95% (bootstrap por janela) acima de zero, com duração mediana das quedas novas ≥ 1 h |
+| B (aeroportos) | atende 7+, data fixa e flex, alvo = menor entre aeroportos (conjunto fixo); só (rota, data, horário) com as duas consultas | 30 janelas fechadas distintas; para as abertas, 200 janelas distintas, só como sinal | ganho ≥ +2 pontos e IC 95% acima de zero; e o menor por aeroporto abaixo do da cidade em pelo menos 5% dos horários comparados |
+| C, D, E, F | como na tabela acima | 30 janelas fechadas distintas | ganho ≥ +2 pontos e IC 95% acima de zero; F, acerto claramente acima da linha de base sem sinal |
+
+Uma alavanca por vez entra em produção; as que não passarem saem, e o resultado fica registrado aqui mesmo assim.
+
 ## O que não fazer
 
 - Baixar o mínimo de 5% ou de R$ 50 para a taxa subir.
@@ -28,4 +45,4 @@
 
 ## Próximo passo
 
-Com o "validado" da Receita para o método: começar por **B** (maior chance de quedas novas, custo zero), como coleta paralela de 14 dias, sem mudar o que o app mostra. Resultado registrado aqui e no diário.
+Começar por **B** (maior chance de quedas novas, custo zero), como coleta paralela de 14 dias, sem mudar o que o app mostra. Resultado registrado aqui e no diário.

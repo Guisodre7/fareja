@@ -26,7 +26,7 @@ Documentos de decisão (ADRs) e plano de entrega. Um arquivo por decisão, curto
 | [0017](0017-link-oficial-de-afiliado.md) | Link de compra pelo rastreador oficial da Travelpayouts (tp.media, com sub_id), com reserva no link direto | aceita |
 | [0018](0018-vendedores-na-ordem-certa.md) | Companhia brasileira no botão principal, Aviasales sempre à mostra; SerpApi para confirmar e comparar (fase 2, custo com o CEO) | aceita (fase 1) |
 | [0019](0019-outra-estrategia-fase0.md) | Fase 0: três medidas lado a lado (data fixa, com flexibilidade de ±3 dias e R$ 50, acerto da "hora boa"), sem inflar a régua | aceita (validada pela Receita, 04/12) |
-| [0020](0020-alavancas-taxa-de-resultado.md) | Taxa de resultado o mais alta possível: alavancas honestas, cada uma medida antes e depois, com amostragem igualada | proposta |
+| [0020](0020-alavancas-taxa-de-resultado.md) | Taxa de resultado o mais alta possível: alavancas honestas, cada uma medida antes e depois, com amostragem igualada | método validado (Receita, 04/12); B em coleta |
 | [0013](0013-aquisicao-medida.md) | Aquisição medida: campanha no cadastro (utm, sem cookie) e indicação "acompanhar junto" | aceita |
 | [0012](0012-escopo-alfa.md) | Escopo da Alfa: até 50 pessoas, 3 viagens cada, viagem simples, aviso por push | decidido por padrão, revisável |
 
