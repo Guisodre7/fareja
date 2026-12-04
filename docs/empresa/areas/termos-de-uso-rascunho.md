@@ -62,7 +62,7 @@ Usamos o seu e-mail para entrar na conta, convites, avisos de preço (se você e
 Se os termos mudarem, a data e a versão no topo mudam. Mudança que afete os seus direitos é avisada por e-mail antes de valer, e pedimos novo aceite quando a lei exigir.
 
 ### 14. Lei e foro
-Estes termos seguem a lei brasileira. Fica eleito o foro do domicílio do consumidor. **[ADVOGADO: confirmar — CDC, art. 101, I.]**
+Estes termos seguem a lei brasileira. Fica eleito o foro do domicílio do consumidor. **[ADVOGADO: confirmar — CDC, art. 101, I, conferido em 04/12/2026, garante o domicílio do autor nas ações de responsabilidade civil do fornecedor.]**
 
 ### 15. Contato
 contato@raero.com.br. Dúvidas sobre dados pessoais seguem a Política de Privacidade (resposta em até 15 dias).
@@ -72,6 +72,6 @@ contato@raero.com.br. Dúvidas sobre dados pessoais seguem a Política de Privac
 ## Notas para o advogado (não vão para a página)
 1. **Aceite atual.** Hoje o app grava o aceite como `termos-alfa-v1` (tabela `consents`, com data), sobre o texto: "Entendo que o Raero está em teste (Alfa) e é gratuito [...] Li a política de privacidade." O servidor responde, se a caixa não for marcada: "marque que concorda com os termos e a política de privacidade" — mas não existe documento de termos publicado. Publicar os termos exige nova versão do aceite (`termos-v1`) e decidir se quem já tem conta precisa aceitar de novo.
 2. **Consentimento x execução de contrato.** A conta usa execução de contrato (LGPD art. 7º, V) como base legal; o aceite dos termos é adesão ao contrato, não "consentimento LGPD". Conferir se a caixa única ("Li a política") está bem redigida.
-3. **Marco Civil, art. 15.** O Raero, como pessoa jurídica que oferece aplicação na internet, pode ter de guardar registros de acesso (IP, data e hora) por 6 meses. Hoje o IP é guardado só como hash por 1 dia. Decidir se é preciso mudar (e então mudar a política de privacidade).
+3. **Marco Civil, art. 15 (texto conferido em 04/12/2026).** O Raero, como pessoa jurídica com fins econômicos que oferece aplicação na internet, deve, pela letra da lei, guardar registros de acesso (IP, data e hora) por 6 meses. Hoje o IP é guardado só como hash por 1 dia. Decidir se é preciso mudar (e então mudar a política de privacidade).
 4. **Decreto 7.962/2013.** Mesmo sem vender, o site intermedeia compra por link de afiliado: avaliar se precisa mostrar razão social, CNPJ e endereço no rodapé (recomendação do Head de Operações: mostrar, de qualquer forma, por transparência).
 5. **Cadastur / agência.** Confirmar que "avisar preço + link de afiliado" não caracteriza agência de turismo.
