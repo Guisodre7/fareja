@@ -39,6 +39,8 @@
     "TRAVELPAYOUTS_TRS": "608860",
     // aviso de preço por e-mail: aprovado pelo CEO em 03/12/2026 (Sala de Gestão, pedido #3), com a política atualizada
     "AVISO_EMAIL": "1",
+    // ADR 0020, alavanca B: coleta paralela por aeroporto nas rotas de cidade (método validado pela Receita em 04/12/2026)
+    "MEDICAO_AEROPORTOS": "1",
     // busca preenchida conferida num navegador de verdade pelo CEO (Claude in Chrome, 03/12/2026): GOL e LATAM sim; Azul falhou
     "CIAS_VERIFICADAS": "G3,LA",
     "ACCESS_TEAM_DOMAIN": "frosty-lake-f5a2.cloudflareaccess.com",

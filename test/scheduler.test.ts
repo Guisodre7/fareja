@@ -266,3 +266,70 @@ describe('revisão ampla de 04/12/2026', () => {
     expect(f.calls.map((c) => new URL(c.url).searchParams.get('departure_at'))).toContain('2026-12');
   });
 });
+
+describe('ADR 0020, alavanca B: coleta paralela por aeroporto', () => {
+  it('pares de aeroportos só para rota com código de cidade', async () => {
+    const { legsDaRota } = await import('../src/sources/research');
+    expect(legsDaRota('SAO', 'SSA')).toEqual(['GRU-SSA', 'CGH-SSA', 'VCP-SSA']);
+    expect(legsDaRota('BSB', 'SSA')).toEqual([]);
+  });
+
+  it('na mesma tarefa da cidade, grava cada aeroporto e o horário; aeroporto que falha não derruba a medição', async () => {
+    const env = testEnv({ TRAVELPAYOUTS_TOKEN: 'tp-x', MEDICAO_AEROPORTOS: '1' } as any);
+    await setCfg(env, (c) => {
+      c.research.enabled = true;
+      c.research.routes = ['SAO-SSA'];
+      c.research.monthsAhead = 1;
+      c.monitoring.sources['pesquisa-perto'].enabled = false;
+    });
+    const now = new Date('2026-12-04T12:00:00Z');
+    // DADOS SINTÉTICOS: cidade 500; GRU 520, CGH 480; VCP falha
+    const preco: Record<string, number> = { SAO: 500, GRU: 520, CGH: 480 };
+    const f = fakeFetch((url) => {
+      const o = url.searchParams.get('origin')!;
+      if (o === 'VCP') return jsonRes({}, 500);
+      return jsonRes({ success: true, data: [{ departure_at: '2026-12-20T08:00:00-03:00', price: preco[o] ?? 999 }] });
+    });
+    await runCycle(env, 'cron', { now, fetch: f.fn });
+    expect(q(env, 'SELECT price_per_pax FROM research_observations')).toEqual([{ price_per_pax: 500 }]);
+    const [foto] = q(env, 'SELECT route_key, month, observed_at, fonte, cidade, aeroportos FROM research_airport_slots');
+    expect(foto).toMatchObject({ route_key: 'SAO-SSA', month: '2026-12', observed_at: now.toISOString(), fonte: 'pesquisa' });
+    expect(JSON.parse(foto.cidade)).toEqual({ '2026-12-20': 500 });
+    // a foto diz quem respondeu naquele horário: VCP falhou (null), não "preço igual"
+    expect(JSON.parse(foto.aeroportos)).toEqual({ 'GRU-SSA': { '2026-12-20': 520 }, 'CGH-SSA': { '2026-12-20': 480 }, 'VCP-SSA': null });
+    // as chamadas por aeroporto contam na cota da fonte (1 da cidade + 3)
+    expect(q(env, "SELECT count FROM source_usage WHERE source = 'pesquisa' AND window = 'hour'")).toEqual([{ count: 4 }]);
+    // sem a variável, nada de aeroporto
+    const env2 = testEnv({ TRAVELPAYOUTS_TOKEN: 'tp-x' });
+    await setCfg(env2, (c) => {
+      c.research.enabled = true;
+      c.research.routes = ['SAO-SSA'];
+      c.research.monthsAhead = 1;
+      c.monitoring.sources['pesquisa-perto'].enabled = false;
+    });
+    await runCycle(env2, 'cron', { now, fetch: f.fn });
+    expect(q(env2, 'SELECT COUNT(*) AS n FROM research_airport_slots')).toEqual([{ n: 0 }]);
+  });
+
+  it('fora da grade de 3 h não coleta aeroporto; limite de uso num aeroporto sobe para o agendador', async () => {
+    const mk = async () => {
+      const env = testEnv({ TRAVELPAYOUTS_TOKEN: 'tp-x', MEDICAO_AEROPORTOS: '1' } as any);
+      await setCfg(env, (c) => {
+        c.research.enabled = true;
+        c.research.routes = ['SAO-SSA'];
+        c.research.monthsAhead = 1;
+        c.monitoring.sources['pesquisa-perto'].enabled = false;
+      });
+      return env;
+    };
+    const f = (limite: boolean) =>
+      fakeFetch((url) => (limite && url.searchParams.get('origin') === 'GRU' ? jsonRes({ error: 'limite' }, 429) : jsonRes({ success: true, data: [{ departure_at: '2026-12-20T08:00:00-03:00', price: 500 }] })));
+    const fora = await mk();
+    await runCycle(fora, 'cron', { now: new Date('2026-12-04T13:00:00Z'), fetch: f(false).fn });
+    expect(q(fora, 'SELECT COUNT(*) AS n FROM research_airport_slots')).toEqual([{ n: 0 }]);
+    const lim = await mk();
+    await runCycle(lim, 'cron', { now: new Date('2026-12-04T12:00:00Z'), fetch: f(true).fn });
+    expect(q(lim, "SELECT consecutive_failures FROM sources WHERE id = 'pesquisa'")[0].consecutive_failures).toBeGreaterThan(0);
+    expect(JSON.parse(q(lim, 'SELECT aeroportos FROM research_airport_slots')[0].aeroportos)['GRU-SSA']).toBeNull();
+  });
+});

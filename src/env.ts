@@ -18,6 +18,8 @@ export interface Env {
   CIAS_VERIFICADAS?: string;
   /** "1" liga o aviso de preço por e-mail (pedido 13). Só depois do sim do CEO à mudança na política de privacidade. */
   AVISO_EMAIL?: string;
+  /** "1" liga a coleta paralela por aeroporto nas rotas de cidade (ADR 0020, alavanca B). Não muda o app. */
+  MEDICAO_AEROPORTOS?: string;
   /** Chave da SerpApi — Google Flights API (secret). */
   SERPAPI_KEY?: string;
   /** Bot do Telegram para alertas externos (secrets, opcionais). */

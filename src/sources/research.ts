@@ -1,4 +1,5 @@
 import { fetchJson } from '../http';
+import { AEROPORTOS_DA_CIDADE } from '../places';
 import { localDate } from '../time';
 import { SourceError, type SourceAdapter, type SourceTask } from './types';
 
@@ -77,7 +78,18 @@ export const research: SourceAdapter = {
     });
     const mins = minPriceByDate(body, localDate(ctx.now));
     const written = await recordObservations(ctx.env.DB, `${origin}-${destination}`, origin, destination, mins, ctx.now);
-    return { offers: [], note: `${mins.size} datas com preço; ${written} mudança(s) gravada(s).` };
+    // ADR 0020, alavanca B: na mesma tarefa (mesmo horário), cada aeroporto da cidade; falha aqui não derruba a medição
+    let extra = '';
+    if (ctx.env.MEDICAO_AEROPORTOS === '1' && mins.size && naGradeDe3h(ctx.now) && legsDaRota(origin, destination).length) {
+      try {
+        extra = ` ${await coletarAeroportos(ctx, task.source, `${origin}-${destination}`, origin, destination, month, mins)}`;
+      } catch (e) {
+        // limite de uso ou credencial: sobe para o agendador pausar a fonte; o resto fica só na nota
+        if (e instanceof SourceError && (e.kind === 'rate_limit' || e.kind === 'auth' || e.kind === 'config')) throw e;
+        extra = ` aeroportos: falhou (${String((e as Error).message).slice(0, 80)})`;
+      }
+    }
+    return { offers: [], note: `${mins.size} datas com preço; ${written} mudança(s) gravada(s).${extra}` };
   },
 };
 
@@ -157,4 +169,53 @@ export async function recordObservations(
   }
   for (let i = 0; i < stmts.length; i += 80) await db.batch(stmts.slice(i, i + 80));
   return stmts.length;
+}
+
+/** Pares de aeroportos de uma rota com código de cidade (SAO-SSA → GRU-SSA, CGH-SSA, VCP-SSA). Vazio se não há cidade. */
+export function legsDaRota(origin: string, destination: string): string[] {
+  const os = AEROPORTOS_DA_CIDADE[origin] ?? [origin];
+  const ds = AEROPORTOS_DA_CIDADE[destination] ?? [destination];
+  if (os.length === 1 && ds.length === 1 && os[0] === origin && ds[0] === destination) return [];
+  return os.flatMap((o) => ds.map((d) => `${o}-${d}`));
+}
+
+/** Só na grade da medição antiga (de 3 em 3 h): a de hora em hora não multiplica as chamadas por aeroporto. */
+export const naGradeDe3h = (now: Date) => now.getUTCHours() % 3 === 0;
+
+/**
+ * Consulta cada par de aeroportos do mês e grava, numa linha só, a foto do horário: a resposta da cidade e a de
+ * cada aeroporto (null se não respondeu ou veio vazio). Cada chamada extra conta na cota da fonte; limite de uso
+ * ou credencial recusada param a coleta e sobem para o agendador (que pausa a fonte).
+ */
+async function coletarAeroportos(ctx: Parameters<SourceAdapter['fetchTask']>[1], fonte: string, routeKey: string, origin: string, destination: string, month: string, cidade: Map<string, number>): Promise<string> {
+  const hoje = localDate(ctx.now);
+  const legs = legsDaRota(origin, destination);
+  const aeroportos: Record<string, Record<string, number> | null> = {};
+  let ok = 0;
+  try {
+    for (const leg of legs) {
+      aeroportos[leg] = null;
+      if (!(await ctx.reserveExtraCall())) continue; // sem cota para esta chamada: fica sem resposta neste horário
+      const [o, d] = leg.split('-');
+      try {
+        const qs = new URLSearchParams({ origin: o, destination: d, departure_at: month, one_way: 'true', currency: 'brl', market: 'br', sorting: 'price', unique: 'false', limit: '1000', page: '1' });
+        const mins = minPriceByDate(await fetchJson(ctx.fetch, `${ENDPOINT}?${qs}`, { headers: { 'X-Access-Token': ctx.env.TRAVELPAYOUTS_TOKEN ?? '', Accept: 'application/json' } }), hoje);
+        if (mins.size) {
+          aeroportos[leg] = Object.fromEntries(mins);
+          ok++;
+        }
+      } catch (e) {
+        if (e instanceof SourceError && (e.kind === 'rate_limit' || e.kind === 'auth' || e.kind === 'config')) throw e;
+        // falha temporária deste aeroporto: null neste horário
+      }
+    }
+  } finally {
+    // a foto do horário é gravada mesmo se a coleta parou no meio (o que não respondeu fica null)
+    // (se a gravação falhar, o erro da coleta, como um limite de uso, continua sendo o que sobe)
+    await ctx.env.DB.prepare('INSERT OR REPLACE INTO research_airport_slots (route_key, month, observed_at, fonte, cidade, aeroportos) VALUES (?,?,?,?,?,?)')
+      .bind(routeKey, month, ctx.now.toISOString(), fonte, JSON.stringify(Object.fromEntries(cidade)), JSON.stringify(aeroportos))
+      .run()
+      .catch(() => undefined);
+  }
+  return `aeroportos: ${ok} de ${legs.length} com preço.`;
 }

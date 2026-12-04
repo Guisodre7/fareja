@@ -93,3 +93,16 @@ export const isInternational = (code: string) => Boolean(BY_CODE.get(code)?.inte
 
 /** Nome curto para notificação: "São Paulo (Guarulhos)" vira "São Paulo". */
 export const shortCity = (code: string) => BY_CODE.get(code)?.cidade ?? code;
+
+/** Aeroportos de cada código de cidade (a Travelpayouts e a medição usam o código da cidade; o Google Flights, não). */
+export const AEROPORTOS_DA_CIDADE: Record<string, string[]> = {
+  SAO: ['GRU', 'CGH', 'VCP'],
+  RIO: ['GIG', 'SDU'],
+  BHZ: ['CNF', 'PLU'],
+  BUE: ['EZE', 'AEP'],
+  ORL: ['MCO'],
+  NYC: ['JFK', 'EWR', 'LGA'],
+  PAR: ['CDG', 'ORY'],
+  ROM: ['FCO', 'CIA'],
+  LON: ['LHR', 'LGW', 'STN', 'LCY'],
+};

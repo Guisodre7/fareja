@@ -46,3 +46,10 @@ Uma alavanca por vez entra em produção; as que não passarem saem, e o resulta
 ## Próximo passo
 
 Começar por **B** (maior chance de quedas novas, custo zero), como coleta paralela de 14 dias, sem mudar o que o app mostra. Resultado registrado aqui e no diário.
+
+## B em coleta (desde 05/12/2026)
+
+- Liga/desliga: variável `MEDICAO_AEROPORTOS` ("1") no `wrangler.jsonc`. Migration 0022 (`research_airport_slots`).
+- Na mesma tarefa da medição por cidade (mesmo horário), só na grade de 3 em 3 h (00h, 03h, … UTC) e só se a cidade respondeu: consulta cada aeroporto da cidade (SAO = GRU, CGH, VCP; RIO = GIG, SDU; BHZ = CNF, PLU) e grava uma foto por horário: o menor preço por data da cidade e de cada aeroporto (null = não respondeu ou veio vazio; o horário não conta para ele).
+- Cada chamada por aeroporto conta na cota da fonte; limite de uso ou credencial recusada param a coleta e pausam a fonte.
+- A análise segue a correção 1 da Receita, sobre as fotos: alvo = menor entre aeroportos com preço no início (conjunto fixo), comparação só nos horários em que cidade e aeroportos responderam, e a contagem de horários em que o menor por aeroporto ficou abaixo do da cidade. Primeira leitura com 14 dias (19/12/2026), para a Receita.

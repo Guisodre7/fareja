@@ -7,7 +7,7 @@
 import { getUsage, reserveCall } from './db';
 import type { Env } from './env';
 import { fetchJson } from './http';
-import { PLACES } from './places';
+import { AEROPORTOS_DA_CIDADE, PLACES } from './places';
 
 /** Teto mensal somado (SerpApi antiga + conferências): abaixo das 250 buscas grátis por mês. */
 export const SERPAPI_MONTHLY_CEILING = 230;
@@ -34,19 +34,8 @@ export interface ConfirmResult {
 const BR = /^(GOL|Azul|LATAM)/i;
 
 /** Google Flights não usa códigos de cidade: "todos os aeroportos" vira a lista dos aeroportos dela. */
-const AEROPORTOS_DA_CIDADE: Record<string, string> = {
-  SAO: 'GRU,CGH,VCP',
-  RIO: 'GIG,SDU',
-  BHZ: 'CNF,PLU',
-  BUE: 'EZE,AEP',
-  ORL: 'MCO',
-  NYC: 'JFK,EWR,LGA',
-  PAR: 'CDG,ORY',
-  ROM: 'FCO,CIA',
-  LON: 'LHR,LGW,STN,LCY',
-};
 export function googleAirports(code: string): string {
-  if (AEROPORTOS_DA_CIDADE[code]) return AEROPORTOS_DA_CIDADE[code];
+  if (AEROPORTOS_DA_CIDADE[code]) return AEROPORTOS_DA_CIDADE[code].join(',');
   const p = PLACES.find((x) => x.code === code);
   return p ? p.code : code;
 }
