@@ -389,4 +389,5 @@ Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entr
 
 - Pedido do CEO. O admin (Fase 0) ganha a tabela "Evolução dia a dia": data fixa e com flexibilidade, quedas de 5% e de 10%, 7+ dias. Cada linha é o que a medição sabia até o fim daquele dia.
 - Migration 0020 (aditiva): `fase0_evolucao`. O cron grava o dia corrente no máximo uma vez por hora e um dia passado por rodada (o que falta, o que parou antes da meia-noite ou o de versão antiga da conta); o admin só lê. Os dias desde 29/11 se preenchem sozinhos nas primeiras rodadas.
-- `loadSeries`: limite de 50 mil para 120 mil linhas (cortava rotas inteiras quando a tabela crescesse). Vai para a revisão ampla: agregar em vez de carregar tudo.
+- `loadSeries`: limite de 50 mil para 120 mil linhas; ao passar do teto, a série cortada sai inteira e o admin avisa ("Contas com corte de dados", na visão geral e na evolução). Próximo passo da revisão ampla: agregar em vez de carregar tudo.
+- Ajustes da revisão de código: um retrato por rodada do cron; só os últimos 30 dias; dia passado só fica final 15 min depois da meia-noite; linhas de outra versão da conta ficam fora até serem refeitas; migration 0021 (índice por hora da observação); o admin carrega as séries uma vez só.

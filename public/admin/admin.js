@@ -252,6 +252,7 @@ function tresMedidas(d) {
     <section class="secao" aria-labelledby="t-tres">
       <h2 id="t-tres">Três medidas, lado a lado</h2>
       <p class="small muted">Horizonte de observação: <b>${fmtInt(m.horizonteDias)} ${m.horizonteDias === 1 ? 'dia' : 'dias'}</b> de medição. Com tão pouco tempo, quase nenhuma data partiu: os números são parciais e <b>não se comparam com a meta</b> ainda.</p>
+      ${d.truncado ? '<p class="small"><span class="estado atencao">Atenção</span> A medição passou do teto de linhas carregadas: rotas do fim da lista ficaram fora destas contas. Avisar o engenheiro.</p>' : ''}
       <ul class="small medidas-frases">
         <li><b>Data fixa:</b> o preço daquela data caiu 5% ou mais depois de começar a acompanhar.</li>
         <li><b>Com flexibilidade:</b> o menor preço da janela de ±3 dias (todos os aeroportos da cidade) caiu 5% ou mais e pelo menos R$ 50 por pessoa. Janelas distintas (rota + data acompanhada, 7+ dias; janelas vizinhas dividem datas): ${fmtInt(jf.closed.comAcerto)} de ${fmtInt(jf.closed.janelas)} fechadas e ${fmtInt(jf.open.comAcerto)} de ${fmtInt(jf.open.janelas)} abertas com queda. Economia mediana (um valor por janela): <b>${m.flex.economiaMedianaPorPessoa === null ? '—' : fmtBrl(m.flex.economiaMedianaPorPessoa)}</b> por pessoa, <b>${m.flex.economiaMedianaGrupo4 === null ? '—' : fmtBrl(m.flex.economiaMedianaGrupo4)}</b> para 4.</li>
@@ -274,7 +275,7 @@ function evolucao(d) {
   const linhas = dias
     .slice()
     .reverse()
-    .map((x) => `<tr><th scope="row">${esc(x.dia.split('-').reverse().slice(0, 2).join('/'))}</th><td>${cel(x.fixa5)}</td><td>${cel(x.flex5)}</td><td>${cel(x.fixa10)}</td><td>${cel(x.flex10)}</td></tr>`)
+    .map((x) => `<tr><th scope="row">${esc(x.dia.split('-').reverse().join('/').replace(/\/20(\d\d)$/, '/$1'))}${x.truncado ? ' <span class="small">(com corte)</span>' : ''}</th><td>${cel(x.fixa5)}</td><td>${cel(x.flex5)}</td><td>${cel(x.fixa10)}</td><td>${cel(x.flex10)}</td></tr>`)
     .join('');
   return `
     <section class="secao" aria-labelledby="t-evolucao">
@@ -338,7 +339,7 @@ async function renderVisaoGeral(main) {
       <p class="regua-frase">${fraseFase0(d.thresholds)}</p>
       ${regua(d.thresholds, d.goal)}
       <p class="small muted vereditos">
-        ${d.thresholds.map((t) => `Queda de ${t.pct}%: ${VEREDITO[t.verdict]}`).join(' ')}
+        ${d.thresholds.map((t) => `Queda de ${t.pct}%: ${VEREDITO[t.verdict]}`).join(' ')}${d.truncado ? ' <span class="estado atencao">Contas com corte de dados</span>' : ''}
       </p>
     </section>
     <section class="secao" aria-labelledby="t-antecedencia">

@@ -119,14 +119,19 @@ export function median(values: number[]): number | null {
 }
 
 /** Lê as séries dos últimos `days` dias, agrupadas por rota e data de partida. */
-export async function loadSeries(db: D1Database, now: Date, days = 120): Promise<{ series: Series[]; observations: number; since: string | null }> {
+/** Teto de linhas carregadas; se for atingido, `truncado` avisa (o admin mostra). */
+export const SERIES_LIMIT = 120_000;
+
+export type LoadedSeries = { series: Series[]; observations: number; since: string | null; truncado: boolean };
+
+export async function loadSeries(db: D1Database, now: Date, days = 120): Promise<LoadedSeries> {
   const since = new Date(now.getTime() - days * DAY).toISOString();
   const { results } = await db
     .prepare(
       `SELECT route_key, depart_date, observed_at, price_per_pax FROM research_observations
-       WHERE observed_at >= ? ORDER BY route_key, depart_date, observed_at LIMIT 120000`,
+       WHERE observed_at >= ? ORDER BY route_key, depart_date, observed_at LIMIT ?`,
     )
-    .bind(since)
+    .bind(since, SERIES_LIMIT + 1)
     .all<{ route_key: string; depart_date: string; observed_at: string; price_per_pax: number }>();
   const map = new Map<string, Series>();
   for (const r of results) {
@@ -135,7 +140,11 @@ export async function loadSeries(db: D1Database, now: Date, days = 120): Promise
     if (!s) map.set(k, (s = { routeKey: r.route_key, departDate: r.depart_date, points: [] }));
     s.points.push({ t: r.observed_at, price: r.price_per_pax });
   }
-  return { series: [...map.values()], observations: results.length, since: results.at(0)?.observed_at ?? null };
+  const truncado = results.length > SERIES_LIMIT;
+  // com corte, a última série veio pela metade (base e quedas erradas): sai inteira
+  const series = [...map.values()];
+  if (truncado) series.pop();
+  return { series, observations: series.reduce((n, s) => n + s.points.length, 0), since: results.at(0)?.observed_at ?? null, truncado };
 }
 
 export interface Phase0Metrics {
@@ -146,10 +155,12 @@ export interface Phase0Metrics {
   since: string | null;
   clicks: { total: number; last30d: number };
   waitlist: number;
+  /** A medição passou do teto de linhas: as rotas do fim da lista ficaram fora das contas. */
+  truncado: boolean;
 }
 
-export async function phase0Metrics(db: D1Database, now: Date): Promise<Phase0Metrics> {
-  const { series, observations, since } = await loadSeries(db, now);
+export async function phase0Metrics(db: D1Database, now: Date, loaded?: LoadedSeries): Promise<Phase0Metrics> {
+  const { series, observations, since, truncado } = loaded ?? (await loadSeries(db, now));
   const thresholds = [5, 10].map((pct) => ({ pct, ...resultRate(series, now, pct) }));
   const d = dropDurations(series, now);
   const c = await db
@@ -164,5 +175,6 @@ export async function phase0Metrics(db: D1Database, now: Date): Promise<Phase0Me
     since,
     clicks: { total: c?.total ?? 0, last30d: c?.recent ?? 0 },
     waitlist: (await db.prepare('SELECT COUNT(*) AS n FROM waitlist').first<{ n: number }>())?.n ?? 0,
+    truncado,
   };
 }

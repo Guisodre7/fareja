@@ -143,8 +143,9 @@ export function gateVerdict(rate: { activations: number; rate: number | null }, 
 }
 
 async function phase0Detail(db: D1Database, now: Date) {
-  const m = await phase0Metrics(db, now);
-  const { series } = await loadSeries(db, now);
+  const loaded = await loadSeries(db, now);
+  const { series } = loaded;
+  const m = await phase0Metrics(db, now, loaded);
   const byRoute = new Map<string, Series[]>();
   for (const s of series) byRoute.set(s.routeKey, [...(byRoute.get(s.routeKey) ?? []), s]);
   const routes = [...byRoute.entries()]
@@ -179,7 +180,11 @@ async function phase0Detail(db: D1Database, now: Date) {
     since: m.since,
     routes,
     // evolução diária das taxas (retratos gravados pelo cron; o admin só lê)
-    evolucao: await lerEvolucao(db).catch(() => []),
+    truncado: loaded.truncado,
+    evolucao: await lerEvolucao(db).catch((e) => {
+      console.error('evolucao_leitura_falhou', (e as Error).message);
+      return [];
+    }),
     // as três medidas lado a lado (ADR 0019): data fixa, com flexibilidade e acerto da "hora boa"
     medidas: {
       horizonteDias: horizonteDias(series, now),
@@ -331,6 +336,7 @@ async function overview(env: Env, now: Date) {
   return {
     goal: PHASE0_GOAL,
     thresholds: p0.thresholds.map((t) => ({ ...t, verdict: gateVerdict(t.atende.closed) })),
+    truncado: p0.truncado,
     drops: p0.drops,
     observations: p0.observations,
     since: p0.since,

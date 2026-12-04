@@ -26,14 +26,15 @@ describe('evolução diária', () => {
     expect(d4.flex10.results).toBe(3);
   });
 
-  it('o cron grava hoje no máximo uma vez por hora e um dia passado por rodada; o admin lê', async () => {
+  it('o cron grava um retrato por rodada: hoje de hora em hora, depois os dias passados; o admin lê', async () => {
     const env = await comSerie();
     const at = (iso: string) => registrarEvolucao(env.DB, new Date(iso));
-    expect(await at('2026-12-04T15:00:00Z')).toEqual(['2026-12-04', '2026-11-30']);
-    expect(await at('2026-12-04T15:05:00Z')).toEqual(['2026-12-01']);
-    expect(await at('2026-12-04T15:10:00Z')).toEqual(['2026-12-02']);
-    expect(await at('2026-12-04T15:15:00Z')).toEqual(['2026-12-03']);
-    expect(await at('2026-12-04T15:20:00Z')).toEqual([]); // nada a fazer
+    expect(await at('2026-12-04T15:00:00Z')).toEqual(['2026-12-04']);
+    expect(await at('2026-12-04T15:05:00Z')).toEqual(['2026-11-30']);
+    expect(await at('2026-12-04T15:10:00Z')).toEqual(['2026-12-01']);
+    expect(await at('2026-12-04T15:15:00Z')).toEqual(['2026-12-02']);
+    expect(await at('2026-12-04T15:20:00Z')).toEqual(['2026-12-03']);
+    expect(await at('2026-12-04T15:25:00Z')).toEqual([]); // nada a fazer
     expect(await at('2026-12-04T16:01:00Z')).toEqual(['2026-12-04']);
     const lidos = await lerEvolucao(env.DB);
     expect(lidos.map((d) => d.dia)).toEqual(['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04']);
@@ -42,20 +43,31 @@ describe('evolução diária', () => {
     expect(lidos.at(-1)).not.toHaveProperty('versao');
   });
 
-  it('o dia que ficou parado antes da meia-noite é refeito no dia seguinte, com o fim do dia', async () => {
+  it('o dia gravado antes da meia-noite (ou logo depois) é refeito com o fim do dia', async () => {
     const env = await comSerie();
-    await registrarEvolucao(env.DB, new Date('2026-12-02T23:05:00Z')); // hoje = 02/12 (e 30/11)
-    for (const m of ['10', '15', '20']) await registrarEvolucao(env.DB, new Date(`2026-12-02T23:${m}:00Z`));
-    const feitos = await registrarEvolucao(env.DB, new Date('2026-12-03T00:05:00Z'));
-    expect(feitos).toEqual(['2026-12-03', '2026-12-02']);
-    expect(await registrarEvolucao(env.DB, new Date('2026-12-03T00:10:00Z'))).toEqual([]);
+    const at = (iso: string) => registrarEvolucao(env.DB, new Date(iso));
+    await at('2026-12-02T23:05:00Z'); // hoje = 02/12
+    for (const m of ['10', '15', '20']) await at(`2026-12-02T23:${m}:00Z`); // 30/11 e 01/12
+    expect(await at('2026-12-03T00:05:00Z')).toEqual(['2026-12-03']);
+    expect(await at('2026-12-03T00:10:00Z')).toEqual(['2026-12-02']); // gravado às 00:10: ainda na folga de 15 min
+    expect(await at('2026-12-03T00:20:00Z')).toEqual(['2026-12-02']); // agora sim fica final
+    expect(await at('2026-12-03T00:25:00Z')).toEqual([]);
   });
 
-  it('linha de versão antiga ou estragada é refeita; o admin ignora a estragada', async () => {
+  it('só os últimos 30 dias entram', async () => {
+    const env = await comSerie();
+    const at = (iso: string) => registrarEvolucao(env.DB, new Date(iso));
+    const feitos = new Set<string>();
+    for (let i = 0; i < 40; i++) for (const d of await at(new Date(Date.parse('2027-01-09T10:00:00Z') + i * 300_000).toISOString())) feitos.add(d);
+    expect([...feitos].sort()[0]).toBe('2026-12-10');
+  });
+
+  it('linha de versão antiga ou estragada fica fora da leitura e é refeita', async () => {
     const env = await comSerie();
     await env.DB.prepare("INSERT INTO fase0_evolucao (dia, dados, atualizado_em) VALUES ('2026-11-30', '{\"versao\":0}', '2026-12-04T00:00:00Z'), ('2026-12-01', 'xx', '2026-12-04T00:00:00Z')").run();
-    expect(await lerEvolucao(env.DB)).toHaveLength(1);
-    expect(await registrarEvolucao(env.DB, new Date('2026-12-04T15:00:00Z'))).toEqual(['2026-12-04', '2026-11-30']);
-    expect(await registrarEvolucao(env.DB, new Date('2026-12-04T15:05:00Z'))).toEqual(['2026-12-01']);
+    expect(await lerEvolucao(env.DB)).toHaveLength(0);
+    expect(await registrarEvolucao(env.DB, new Date('2026-12-04T15:00:00Z'))).toEqual(['2026-12-04']);
+    expect(await registrarEvolucao(env.DB, new Date('2026-12-04T15:05:00Z'))).toEqual(['2026-11-30']);
+    expect(await registrarEvolucao(env.DB, new Date('2026-12-04T15:10:00Z'))).toEqual(['2026-12-01']);
   });
 });
