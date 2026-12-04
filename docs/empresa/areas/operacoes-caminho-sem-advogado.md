@@ -31,17 +31,26 @@ Do rascunho `termos-de-uso-rascunho.md`:
 
 Da política de privacidade: o risco está em **afirmar o que não se sabe** (garantias contratuais, item 3) e em **omitir o que se coleta** (item 2). Descrever fatos é seguro.
 
-## 4. Apoio gratuito ou barato
+## 4. Apoio gratuito ou barato (pesquisa de 04/12/2026)
 
-| Opção | O que oferece | Situação |
-|---|---|---|
-| **Guias da ANPD** (gratuitos), na página oficial de materiais (https://www.gov.br/anpd/pt-br/centrais-de-conteudo/materiais-educativos-e-publicacoes): "Guia orientativo sobre segurança da informação para agentes de tratamento de pequeno porte", "Guia orientativo para definições dos agentes de tratamento e do encarregado", "Guia orientativo de cookies e proteção de dados pessoais", "Guia de legítimo interesse", "Guia da atuação do encarregado" | Checklists oficiais de segurança, papéis, cookies e bases legais | **CONFERIDO** (os guias estão listados na página oficial em 04/12/2026; o conteúdo ainda não foi lido) |
-| Sebrae: orientação jurídica, consultoria subsidiada (Sebraetec) e materiais de LGPD para pequenos negócios | Possível orientação gratuita ou barata | **NÃO CONFERIDO:** a rede desta sessão bloqueia sebrae.com.br. O CEO pode olhar em sebrae.com.br ou no Sebrae do estado |
-| Núcleos de Prática Jurídica de faculdades de Direito; clínicas universitárias de direito digital | Em geral atendem pessoa física de baixa renda; algumas clínicas atendem projetos de inovação | **NÃO CONFERIDO** (a pesquisa parou por limite de uso; retomo depois das 13h UTC) |
-| OAB/ESA, comissões de startups ou proteção de dados; programas como InovAtiva; Instituto Pro Bono | Mentoria ou orientação; pro bono costuma excluir empresa com fins lucrativos | **NÃO CONFERIDO** (idem) |
-| Tabela de honorários da OAB (referência de custo) | Valor mínimo de referência para contrato e parecer | **NÃO CONFERIDO:** os sites da OAB estão bloqueados na rede |
+A rede desta sessão bloqueia sebrae.com.br, os sites da OAB, probono.org.br, inovativa.online, a FGV, cloudflare.com e brevo.com. O que está marcado **NÃO CONFERIDO** vem só de resultado de busca. Ninguém foi contatado.
 
-Nenhuma dessas opções foi contatada: contato com terceiros é do CEO.
+| Opção | O que oferece | Atende empresa? | Custo | Situação |
+|---|---|---|---|---|
+| **ANPD: Guia de segurança da informação para agentes de pequeno porte** — https://www.gov.br/anpd/pt-br/centrais-de-conteudo/materiais-educativos-e-publicacoes/guia-orientativo-sobre-seguranca-da-informacao-para-agentes-de-tratamento-de-pequeno-porte | Medidas de segurança proporcionais | Sim | Grátis | **CONFERIDO** |
+| **ANPD: Checklist de segurança para pequeno porte** (6 páginas) — https://www.gov.br/anpd/pt-br/centrais-de-conteudo/checklist-vf.pdf | Lista para marcar | Sim | Grátis | **CONFERIDO** (lido) |
+| **ANPD: Modelo de registro das operações de tratamento (ROPA) para pequeno porte** — https://www.gov.br/anpd/pt-br/centrais-de-conteudo/modelo_de_ropa_para_atpp.pdf e planilha https://www.gov.br/anpd/pt-br/centrais-de-conteudo/modelo_de_ropa_para_atpp-3.xlsx | Registro de quais dados, para quê, por quanto tempo | Sim | Grátis | **CONFERIDO** |
+| **ANPD: outros guias** (cookies, legítimo interesse, agentes e encarregado, transparência) — https://www.gov.br/anpd/pt-br/centrais-de-conteudo/materiais-educativos-e-publicacoes | Orientação oficial | Sim | Grátis | **CONFERIDO** |
+| **Governo Digital: Guia e Modelo de Aviso de Privacidade v1.0 (17/06/2026)** — https://www.gov.br/governodigital/pt-br/privacidade-e-seguranca/ppsi-2.0/arquivos/guia-para-elaboracao-de-avisos-de-privacidade-v1-0-17062026.pdf e https://www.gov.br/governodigital/pt-br/privacidade-e-seguranca/ppsi-2.0/arquivos/modelo-de-aviso-de-privacidade-v1-0-17062026.pdf | Estrutura oficial de política de privacidade (feita para órgãos públicos; serve de roteiro, não de texto) | — | Grátis | **CONFERIDO** |
+| Acordo de Cooperação nº 1/2026 ANPD–Sebrae — https://www.gov.br/anpd/pt-br/acesso-a-informacao/convenios-e-transferencias/repasses-e-transferencias-de-recursos-financeiros/acordo-de-cooperacao-no-01_2026_anpd-e-sebrae.pdf | Materiais e ações educativas de LGPD para pequenos negócios (sinal de material a caminho, não atendimento) | — | — | **CONFERIDO** |
+| Sebrae: consultoria do Guia do MEI / Sebraetec; cartilha "LGPD para Agentes de Pequeno Porte" (OAB-PE, no site do Sebrae-PE) | Único caminho de **atendimento humano** barato encontrado | Sim | Grátis ou subsidiado | NÃO CONFERIDO (bloqueado) |
+| Núcleos de Prática Jurídica (ex.: UFJF, UFU) | Atendem pessoa física de baixa renda e entidades sem fins lucrativos | Na prática, **não** atendem empresa com fins lucrativos | Grátis | NÃO CONFERIDO |
+| Clínicas universitárias para startups; OAB/ESA; Instituto Pro Bono | Nenhum programa encontrado para empresa com fins lucrativos | Não (pro bono é para quem não tem recursos e para entidades sem fins lucrativos) | — | NÃO CONFERIDO |
+| InovAtiva Brasil (MDIC, com Sebrae) | Mentorias para startups selecionadas; não achei mentoria jurídica citada | Sim, com seleção | Grátis | NÃO CONFERIDO (bloqueado) |
+| Tabelas de honorários da OAB (referência de custo) | Valor mínimo de contrato e parecer | — | — | NÃO CONFERIDO (sites bloqueados; nenhum valor entra aqui sem conferir) |
+| DPA da Cloudflare e da Brevo (cláusulas-padrão da Res. 19/2024) | Saber se a política pode dizer "com as garantias exigidas" | — | — | NÃO CONFERIDO (sites bloqueados). Pela página da ANPD (conferida: https://www.gov.br/anpd/pt-br/assuntos/assuntos-internacionais/transferencia-internacional-de-dados), cláusulas estrangeiras só valem se a ANPD as reconhecer como equivalentes. **Reforça a ação 3:** tirar a frase até conferir |
+
+**Recomendação:** (1) Operações faz o registro das operações de tratamento com o modelo da ANPD e passa o checklist de segurança com o Head de Produto. É grátis e serve de base para qualquer revisão futura. (2) Reescrever a política seguindo a estrutura do Governo Digital, só com fatos (pedido #10). (3) CEO: no Sebrae do estado, perguntar por orientação jurídica ou Sebraetec para LGPD e Termos de Uso. É o único caminho humano barato. (4) Se o CEO quiser conferir os DPAs, liberar www.cloudflare.com e www.brevo.com na rede.
 
 ## 5. Pedidos ao CEO (pela Sala)
 1. **Sim para as ações 2 e 3** (política: completar com fatos e trocar a frase das garantias). Texto pronto em até 2 dias úteis depois do sim.
