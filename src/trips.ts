@@ -356,8 +356,11 @@ export async function handleTripsApi(req: Request, env: Env, deps: AppDeps, me: 
 }
 
 /** Os dois preços às claras no cartão (ADR 0018): companhia brasileira em reais x o mais barato, com o destaque. */
-function conferenciaDoCartao(p: any, aviasalesPerPax: number) {
+export function conferenciaDoCartao(p: any, aviasalesPerPax: number) {
   if (!p || !['confirmado', 'diferente'].includes(p.conferencia)) return null;
+  // a conferência vale só para o preço que foi conferido: se o preço mudou depois, não se mostra "confirmado"
+  const conferido = Number(p.preco_por_pessoa);
+  if (!Number.isFinite(conferido) || Math.abs(conferido - aviasalesPerPax) >= 1) return null;
   const menor = Math.min(aviasalesPerPax, p.google_menor ?? Infinity);
   return {
     situacao: p.conferencia as 'confirmado' | 'diferente',

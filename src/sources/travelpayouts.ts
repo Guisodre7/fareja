@@ -84,6 +84,13 @@ export const travelpayouts: SourceAdapter = {
   },
 };
 
+/** Número informado pela fonte: número ou texto só com dígitos. null, "" e o resto viram null ("não informado"). */
+export function numeroDaFonte(v: unknown): number | null {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  if (typeof v === 'string' && /^\d+(\.\d+)?$/.test(v.trim())) return Number(v);
+  return null;
+}
+
 export function parseTravelpayouts(body: any, cfg: SearchConfig, marker?: string): FetchResult {
   if (!body || body.success === false) {
     throw new SourceError(`fonte retornou erro: ${String(body?.error ?? 'desconhecido').slice(0, 120)}`, 'bad_response');
@@ -109,10 +116,11 @@ export function parseTravelpayouts(body: any, cfg: SearchConfig, marker?: string
       continue;
     }
     const departTime = /T(\d{2}:\d{2})/.exec(departAt)?.[1] ?? null;
-    const duration = Number.isFinite(Number(row.duration_to)) ? Number(row.duration_to) : Number.isFinite(Number(row.duration)) ? Number(row.duration) : null;
+    // só número de verdade: null vira "não informado", nunca "0 escalas" (direto) nem "0 minutos"
+    const duration = numeroDaFonte(row.duration_to) ?? numeroDaFonte(row.duration);
     const airline = row.airline ? String(row.airline) : null;
     const flightNumber = row.flight_number != null && row.flight_number !== '' ? `${airline ?? ''}${row.flight_number}` : null;
-    const stops = Number.isFinite(Number(row.transfers)) ? Number(row.transfers) : null;
+    const stops = numeroDaFonte(row.transfers);
     offers.push({
       origin,
       destination,

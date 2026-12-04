@@ -71,7 +71,8 @@ export function fixLegacyAviasalesLink(url: string): string {
 /** Link da Aviasales para uma data da configuração do painel pessoal. */
 export function aviasalesSearchLink(cfg: SearchConfig, origin: string, destination: string, date: string, marker?: string, ticketPath?: string | null): string {
   const t = cfg.trip;
-  return aviasalesLink({ origin, destination, date, pax: { adults: t.adults, children: t.children, infants: t.infantsOnLap + t.infantsInSeat }, ticketPath, marker });
+  // bebê com assento paga assento: na Aviasales vai como criança; "infants" é só o de colo (sem assento)
+  return aviasalesLink({ origin, destination, date, pax: { adults: t.adults, children: t.children + t.infantsInSeat, infants: t.infantsOnLap }, ticketPath, marker });
 }
 
 /**

@@ -6,6 +6,7 @@
  * Fonte: Travelpayouts Data API (preço de 1 adulto em cache: sempre INDICATIVO). Nada é inventado:
  * sem resposta da fonte, não há preço nem aviso.
  */
+import { numeroDaFonte } from './sources/travelpayouts';
 import { confirmPrice, ondeEsta } from './confirm';
 import { talvezAvisarPorEmail } from './avisoEmail';
 import type { SourceSettings } from './config';
@@ -57,14 +58,15 @@ export function minByDate(body: any, today: string): DatePrice[] {
     if (!Number.isFinite(price) || price <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date < today) continue;
     const cur = out.get(date);
     if (cur && cur.price <= price) continue;
-    const dur = Number(row.duration_to ?? row.duration);
+    // só número de verdade: null vira "não informado", nunca "0 escalas" (direto) nem "0 minutos"
+    const dur = numeroDaFonte(row.duration_to) ?? numeroDaFonte(row.duration);
     out.set(date, {
       date,
       price,
       airline: row.airline ? String(row.airline).slice(0, 8) : null,
       departTime: /T(\d{2}:\d{2})/.exec(at)?.[1] ?? null,
-      stops: Number.isFinite(Number(row.transfers)) ? Number(row.transfers) : null,
-      durationMin: Number.isFinite(dur) ? dur : null,
+      stops: numeroDaFonte(row.transfers),
+      durationMin: dur,
       link: typeof row.link === 'string' && /^\/search\//.test(row.link) ? row.link.slice(0, 600) : null,
     });
   }
