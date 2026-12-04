@@ -327,3 +327,12 @@ Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entr
 ## Conferência de 03/12, 23h UTC
 
 - Sala: nenhum pedido pendente nem mensagem nova do CEO (engenheiro, designer-produto, head-produto). Sem relatório do Claude in Chrome. Nada aberto que dependa só do engenheiro: aguardando o CEO. Próxima conferência em 3 horas.
+
+## Relatório do Claude in Chrome (03/12) virou ajustes — publicado (04/12/2026)
+
+1. **GOL e LATAM** no botão principal (`CIAS_VERIFICADAS = "G3,LA"`), com a busca preenchida no site da companhia; Azul falhou e fica secundária. Só com aeroporto nas duas pontas (o que foi conferido); com código de cidade, continua a Aviasales.
+2. **Aviasales:** o botão agora diz "Ver os voos de <data> na Aviasales" (abre a busca da data, não um voo específico); o aviso diz que o site mostra em dólar (não há real na lista de moedas). Data do link conferida: sem erro de fuso.
+3. **E-mails em Promoções:** "Sua vaga no Raero abriu" virou **"Seu acesso ao Raero está pronto"**, e o convite para acompanhar junto ganhou tom de mensagem pessoal ("<pessoa> quer acompanhar esta viagem com você"), sem "grátis", "oportunidade" ou "convite" no assunto. Brevo: chamado #5712007 em pendências.
+4. **Notificações:** o botão não fica mais preso em "Ativando…": 25 s de prazo para a resposta do navegador, explicação e "Tentar de novo"; a tela se atualiza sozinha quando a permissão muda.
+5. **Etapas:** os botões ficam no fluxo, logo abaixo da etapa, sem cobrir nada; o bilhete guarda o mês ao voltar para a etapa 1; depois de criar, só pede para ligar avisos se o aparelho ainda não estiver inscrito.
+6. Prompt do Claude in Chrome: nomes atualizados ("+ Acompanhar uma viagem") e a **etapa 9** para conferir estas correções.

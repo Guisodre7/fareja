@@ -86,6 +86,9 @@ export function placeLabel(p: Place): string {
 
 export const cityName = (code: string) => (BY_CODE.get(code) ? placeLabel(BY_CODE.get(code)!) : code);
 
+/** Código de cidade ("todos os aeroportos"), não de um aeroporto. */
+export const isCityCode = (code: string) => BY_CODE.get(code)?.aeroporto === 'todos os aeroportos';
+
 export const isInternational = (code: string) => Boolean(BY_CODE.get(code)?.internacional);
 
 /** Nome curto para notificação: "São Paulo (Guarulhos)" vira "São Paulo". */

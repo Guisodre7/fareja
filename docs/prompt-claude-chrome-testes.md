@@ -29,7 +29,7 @@ ETAPA 4 — Notificação neste computador
 4. Se eu disser que não, siga o passo que a própria tela mostra e repita uma vez.
 
 ETAPA 5 — Viagem internacional
-1. Em app.raero.com.br, clique em "Acompanhar outra viagem" e crie: São Paulo → Lisboa, em março de 2027, 1 adulto, sem preço máximo.
+1. Em app.raero.com.br, clique em "+ Acompanhar uma viagem" e crie: São Paulo → Lisboa, em março de 2027, 1 adulto, sem preço máximo.
 2. Diga se as 4 etapas funcionaram e se a viagem aparece em "Suas viagens". (O preço pode levar até 1 hora; eu confiro depois.)
 
 ETAPA 6 — Aviso de preço por e-mail
@@ -45,8 +45,15 @@ ETAPA 7 — Aparência (tema claro padrão)
 
 ETAPA 8 — O bilhete e a criação em etapas
 1. Em "Suas viagens", confira em cada viagem: a cidade escrita grande e o código do aeroporto pequeno embaixo (ex.: "Salvador" e "SSA · …"), quem vai, a linha picotada, o preço por pessoa e o carimbo ("Vigiando" ou "↓ X% desde o início").
-2. Clique em "Acompanhar outra viagem" e NÃO salve: escolha Recife → Brasília e confira que o bilhete do topo mostra "Recife" e "Brasília". Clique em Continuar; escolha um mês e confira que o bilhete mostra o mês; Continuar; aumente Adultos para 2 e confira "2 adultos"; Continuar. Na etapa 4, clique em Voltar até a etapa 1 e saia pelo link "← Suas viagens" (sem criar a viagem).
+2. Clique em "+ Acompanhar uma viagem" e NÃO salve: escolha Recife → Brasília e confira que o bilhete do topo mostra "Recife" e "Brasília". Clique em Continuar; escolha um mês e confira que o bilhete mostra o mês; Continuar; aumente Adultos para 2 e confira "2 adultos"; Continuar. Na etapa 4, clique em Voltar até a etapa 1 e saia pelo link "← Suas viagens" (sem criar a viagem).
 3. Diga se algo ficou cortado, sobreposto ou difícil de ler.
+
+ETAPA 9 — Conferência das correções de 04/12
+1. Companhia brasileira no botão principal: em app.raero.com.br, clique em "+ Acompanhar uma viagem" e crie Salvador (SSA) → São Paulo (Congonhas, CGH), em dezembro de 2026, 1 adulto. Em até 1 hora, quando aparecer o preço: se o menor for da GOL ou da LATAM, o botão principal deve ser "Comprar no site da GOL" (ou LATAM) e abrir a LISTA DE VOOS dessa rota e data no site da companhia. Se for da Azul, o botão principal é o da Aviasales e "Prefiro o site da Azul" fica embaixo. Diga o que aconteceu (se ainda não houver preço, anote e confira depois). Não compre.
+2. Aviasales: o botão agora diz "Ver os voos de <data> na Aviasales". Confira que abre a busca daquela data (é o esperado; ele não promete mais um voo específico).
+3. E-mails: em admin.raero.com.br → Convites → "Enviar e-mails de teste para mim". Diga em qual aba do Gmail caíram "Seu acesso ao Raero está pronto" e o de acompanhar viagem junto (antes iam para Promoções).
+4. Notificações presas: em app.raero.com.br/conta, clique em "Ativar avisos neste computador" e NÃO responda ao pedido do navegador. Em até 30 segundos o botão deve voltar como "Tentar de novo" com uma explicação. Depois permita e clique em "Tentar de novo".
+5. Etapas: em "+ Acompanhar uma viagem", confira que nas etapas 2 (meses e "Só alguns dias do mês") e 3 ("Bebês no colo") nada fica coberto pelos botões. Escolha um mês na etapa 2, volte até a etapa 1 e confira que o bilhete do topo continua mostrando o mês (não "Quando?"). Saia sem salvar.
 
 FIM: relatório com OK / FALHOU por etapa, o que viu e os prints.
 ```

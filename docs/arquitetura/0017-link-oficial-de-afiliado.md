@@ -32,3 +32,9 @@ O botão "Ver no site de compra" levava direto à Aviasales com `marker=ID.SubID
 - **Idioma:** a página da aviasales.com só oferece **inglês e russo** (a lista de idiomas do próprio HTML tem só `en` e `ru`). Não existe português, nem por parâmetro. Deixamos de mandar `locale=pt`.
 - **Moeda:** sem parâmetro, o estado da página carrega `usd`; com `?currency=brl`, carrega `brl` (lido no HTML servido). O `currency=brl` continua. Se ainda aparecer dólar, o provável é a preferência salva no navegador (Aviasales → Currency) vencer o link. Novo teste em pendências.
 - Consequência: para a família brasileira, a Aviasales sempre vai estar em inglês. É mais um motivo para o pedido "vendedores na ordem certa" (ADR 0018): o botão principal leva ao site da companhia brasileira, em português e em reais, quando o voo for dela.
+
+## Teste do CEO (03/12/2026, Claude in Chrome)
+
+- O botão abriu a **busca da data** (lista com LATAM, GOL, Azul), não o bilhete específico: o `t=` chega à Aviasales (conferido no redirecionamento), mas a página não abre o bilhete por ele, provavelmente porque o bilhete do cache já não vale. O texto virou **"Ver os voos de <data> na Aviasales"**, sem prometer "este voo".
+- **Moeda:** a lista de moedas da aviasales.com não tem o real; o aviso honesto ("mostra os preços em dólar") fica. Não achamos versão da Aviasales em português e reais para o Brasil; pergunta levada ao suporte da Travelpayouts (pendências).
+- **Data:** o código da data no link é montado do texto AAAA-MM-DD, sem fuso (9/12 → `0912`), e a página mostrou "Wed, December 9". O "08.12" vinha do título que a própria Aviasales põe na aba.

@@ -470,7 +470,12 @@ async function telaConta() {
   carregarViagens();
   ligarTempoReal();
   montarNotificacoes().then((ligado) => {
-    if (acabouDeCriar && !ligado) $('#bloco-notif')?.classList.add('destaque');
+    // só pede para ligar os avisos se este aparelho ainda não está inscrito
+    if (acabouDeCriar && !ligado) {
+      $('#bloco-notif')?.classList.add('destaque');
+      const t = $('#aviso-topo');
+      if (t) t.textContent += ' Para receber o aviso quando o preço cair, ligue os avisos neste aparelho logo abaixo.';
+    }
   });
   // aparência: clara por padrão; a escura fica guardada só neste aparelho (public/tema.js aplica antes de pintar)
   const temaAtual = document.documentElement.dataset.tema === 'escuro' ? 'escuro' : 'claro';
@@ -601,9 +606,9 @@ function blocoConferencia(v, b) {
 
 function botoesCompra(v, b) {
   const aviasales = `/api/app/ir/${v.id}?d=${b.data}`;
-  const avisoAviasales = '<p class="small muted">A Aviasales compara vendedores; o site é em inglês e alguns vendedores cobram em dólar (com IOF e câmbio).</p>';
+  const avisoAviasales = '<p class="small muted">Abre a busca daquela data na Aviasales, que compara vendedores. O site é em inglês e mostra os preços em dólar; alguns vendedores cobram em dólar (com IOF e câmbio).</p>';
   if (!b.siteCompanhia) {
-    return `<a class="btn primario largo" href="${aviasales}" target="_blank" rel="noopener">Ver este voo na Aviasales</a>${avisoAviasales}`;
+    return `<a class="btn primario largo" href="${aviasales}" target="_blank" rel="noopener">Ver os voos de ${diaMes(b.data)} na Aviasales</a>${avisoAviasales}`;
   }
   const cia = esc(b.siteCompanhia);
   const siteCia = `/api/app/cia/${v.id}?d=${b.data}`;
@@ -618,7 +623,7 @@ function botoesCompra(v, b) {
   // sem busca preenchida conferida: nunca mandar para uma página inicial como botão principal
   const rota = `${esc(v.origem.cidade ?? v.origem.nome)} → ${esc(v.destino.cidade ?? v.destino.nome)}`;
   return `
-      <a class="btn primario largo" href="${aviasales}" target="_blank" rel="noopener">Ver este voo (${brl(b.porPessoa)}) na Aviasales</a>${avisoAviasales}
+      <a class="btn primario largo" href="${aviasales}" target="_blank" rel="noopener">Ver os voos de ${diaMes(b.data)} na Aviasales (desde ${brl(b.porPessoa)})</a>${avisoAviasales}
       <a class="btn secundario largo" href="${siteCia}" target="_blank" rel="noopener">Prefiro o site da ${cia}</a>
       <p class="small muted como-preencher">Abre a página inicial da ${cia}; lá você escolhe <strong>${rota}</strong>, só ida, <strong>${diaMes(b.data)}</strong>, <strong>${esc(grupoTexto(v))}</strong>. Preço em reais, que pode ser diferente do visto aqui.</p>`;
 }
@@ -1085,6 +1090,7 @@ async function telaNovaViagem() {
   };
   // ---- etapas guiadas (Direção B): uma por vez, o bilhete de prévia se monta em cima ----
   let etapa = 1;
+  let viuQuando = false; // depois de passar pela etapa 2, o bilhete guarda o mês mesmo ao voltar
   const TOTAL = 4;
   const fieldsets = [...main.querySelectorAll('fieldset.etapa')];
   const lugar = (code) => d.cidades.find((c) => c.code === code);
@@ -1099,7 +1105,8 @@ async function telaNovaViagem() {
     const soDias = $('#so-dias').getAttribute('aria-checked') === 'true';
     const dd = (v) => (v ? `${Number(v.slice(8, 10))}` : '');
     const dias = soDias && ($('#v-de').value || $('#v-ate').value) ? `dias ${[dd($('#v-de').value), dd($('#v-ate').value)].filter(Boolean).join(' a ')} de ` : '';
-    $('#pv-quando').textContent = etapa >= 2 ? `${dias}${nomeMes(m)}, só ida` : 'Quando?';
+    if (etapa >= 2) viuQuando = true;
+    $('#pv-quando').textContent = viuQuando ? `${dias}${nomeMes(m)}, só ida` : 'Quando?';
     $('#pv-quem').textContent = grupoTexto({ adultos: Number($('#v-adultos').value), criancas: Number($('#v-criancas').value), bebes: Number($('#v-bebes').value) });
   };
   const mostrarEtapa = (n, focar = true) => {
@@ -1197,7 +1204,7 @@ async function telaNovaViagem() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error((data.detalhes ?? [data.error ?? `Erro ${res.status}`]).join(' '));
       dadosViagens = null;
-      avisoTopo = 'Pronto: o Raero começou a acompanhar esta viagem. A primeira consulta acontece em até 1 hora. Para receber o aviso quando o preço cair, ligue os avisos no celular logo abaixo.';
+      avisoTopo = 'Pronto: o Raero começou a acompanhar esta viagem. A primeira consulta acontece em até 1 hora.';
       ir('/conta');
     } catch (e) {
       $('#erro-viagem').textContent = e.message;
@@ -1276,17 +1283,27 @@ async function montarNotificacoes() {
   alvo.innerHTML = sub
     ? `<p>Este ${aparelho} recebe os avisos das suas viagens${aqui.computador ? `, mesmo com o ${aqui.nav} minimizado (precisa estar aberto)` : ''}.</p><div class="acoes"><button class="btn" id="push-teste">Enviar um teste</button><button class="btn" id="push-desligar">Desligar neste ${aparelho}</button></div><p class="feito" id="ok-push" role="status" hidden></p><p class="erro" id="erro-push" role="alert"></p>`
     : `<p>Receba um aviso neste ${aparelho} quando o preço de uma viagem sua cair.${aqui.computador ? ' Dá para ligar no celular e no computador.' : ''}</p><button class="btn primario" id="push-ligar">Ativar avisos neste ${aparelho}</button><p class="small muted">O ${aqui.nav} vai perguntar se o Raero pode mostrar notificações: escolha <strong>Permitir</strong>.</p><p class="erro" id="erro-push" role="alert"></p>`;
+  // o pedido de permissão pode ficar pendente (o Chrome às vezes esconde o balão): nunca prender o botão
+  const comPrazo = (p, ms, msg) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(msg)), ms))]);
+  try {
+    navigator.permissions?.query({ name: 'notifications' }).then((st) => {
+      st.onchange = () => montarNotificacoes();
+    }).catch(() => {});
+  } catch {
+    /* navegador sem permissions API */
+  }
   $('#push-ligar')?.addEventListener('click', async (ev) => {
     ocupado(ev.target, true, 'Ativando…');
     try {
-      if ((await Notification.requestPermission()) !== 'granted') throw new Error('Sem permissão para notificar. Libere nas configurações do navegador.');
+      const perm = await comPrazo(Notification.requestPermission(), 25_000, `O ${aqui.nav} ainda não respondeu ao pedido de permissão. Procure o aviso perto do endereço (ou o sino na barra), escolha Permitir e toque em "Tentar de novo".`);
+      if (perm !== 'granted') throw new Error('Sem permissão para notificar. Libere nas configurações do navegador.');
       const { publicKey } = await api('/api/app/push/chave');
-      const s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uParaBytes(publicKey) });
+      const s = await comPrazo(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uParaBytes(publicKey) }), 20_000, 'O navegador não terminou de ligar os avisos. Toque em "Tentar de novo".');
       await api('/api/app/push/inscrever', { method: 'POST', body: { subscription: s.toJSON() } });
       montarNotificacoes();
     } catch (e) {
       $('#erro-push').textContent = e.message;
-      ocupado(ev.target, false, `Ativar avisos neste ${aparelho}`);
+      ocupado(ev.target, false, 'Tentar de novo');
     }
   });
   $('#push-teste')?.addEventListener('click', async () => {

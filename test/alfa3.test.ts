@@ -53,7 +53,7 @@ describe('convite e criação de conta', () => {
     const r0 = await createInvite(env, 1, 'dono@x.com', { now: NOW, fetch, mailer });
     expect(r0).toMatchObject({ ok: true, sent: true });
     expect(caixa[0].to).toBe('ana@exemplo.com');
-    expect(caixa[0].subject).toBe('Sua vaga no Raero abriu');
+    expect(caixa[0].subject).toBe('Seu acesso ao Raero está pronto');
     const token = tokenDe(caixa[0], '/convite');
     // o banco guarda só o hash do link
     const inv = await env.DB.prepare('SELECT token_hash FROM invites').first<any>();

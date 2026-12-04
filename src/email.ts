@@ -141,34 +141,35 @@ export function loginEmail(link: string, code: string): Omit<EmailMessage, 'to'>
 }
 
 export function inviteEmail(link: string): Omit<EmailMessage, 'to'> {
+  // tom de mensagem pessoal e transacional (o anterior caiu em Promoções no Gmail): o que a pessoa fez e o próximo passo
   const r = renderEmail({
-    previa: 'Você estava na lista de espera. Crie a sua conta em 1 minuto.',
-    titulo: 'Sua vaga no Raero abriu',
+    previa: 'Você pediu para entrar no Raero. O seu acesso está pronto.',
+    titulo: 'Seu acesso ao Raero está pronto',
     paragrafos: [
-      'Você entrou na lista de espera do Raero e a sua vaga abriu.',
-      'O Raero acompanha o preço das passagens que você escolher e avisa no celular quando aparece uma oportunidade. A compra é sempre no site oficial.',
+      'Você deixou o seu e-mail na lista do Raero. O seu acesso foi liberado.',
+      'Para começar, crie a sua conta pelo botão abaixo e diga qual viagem quer acompanhar.',
     ],
     botao: { href: link, label: 'Criar minha conta' },
-    observacao: 'O convite vale por 7 dias.',
-    motivo: 'Você recebeu este e-mail porque se inscreveu na lista de espera em raero.com.br.',
+    observacao: 'O link vale por 7 dias.',
+    motivo: 'Você recebeu este e-mail porque deixou o seu endereço na lista de espera em raero.com.br.',
   });
-  return { subject: 'Sua vaga no Raero abriu', ...r };
+  return { subject: 'Seu acesso ao Raero está pronto', ...r };
 }
 
-/** Convite de quem já usa o Raero para outra pessoa acompanhar a mesma viagem. */
+/** Pedido de quem já usa o Raero para outra pessoa acompanhar a mesma viagem. */
 export function tripInviteEmail(inviterEmail: string, tripSummary: string, link: string): Omit<EmailMessage, 'to'> {
   const r = renderEmail({
-    previa: `${inviterEmail} quer que você acompanhe o preço desta viagem.`,
-    titulo: 'Convite para acompanhar o preço de uma viagem',
+    previa: `${inviterEmail} quer que você veja o preço da viagem ${tripSummary}.`,
+    titulo: `${inviterEmail} quer acompanhar esta viagem com você`,
     paragrafos: [
-      `${inviterEmail} está acompanhando no Raero o preço da viagem ${tripSummary} e convidou você para acompanhar junto.`,
-      'O Raero avisa no celular quando o preço cai. É grátis, e a compra é sempre no site oficial.',
+      `${inviterEmail} está de olho no preço da viagem ${tripSummary} pelo Raero e pediu para incluir você.`,
+      'Se aceitar, você vê o mesmo preço e recebe os mesmos avisos quando ele cair.',
     ],
-    botao: { href: link, label: 'Acompanhar junto' },
-    observacao: 'O convite vale por 7 dias. Se você não conhece quem convidou, é só ignorar: não guardamos o seu e-mail depois de 30 dias.',
-    motivo: `Você recebeu este e-mail porque ${inviterEmail} pediu ao Raero para convidar você. Foi um envio único.`,
+    botao: { href: link, label: 'Ver a viagem' },
+    observacao: 'O link vale por 7 dias. Se você não conhece quem enviou, é só ignorar: apagamos o seu e-mail em até 30 dias.',
+    motivo: `Você recebeu este e-mail porque ${inviterEmail} pediu ao Raero para incluir você nesta viagem. Foi um envio único.`,
   });
-  return { subject: `${inviterEmail} convidou você para acompanhar o preço de uma viagem`, ...r };
+  return { subject: `${inviterEmail}: viagem ${tripSummary}`, ...r };
 }
 
 /** Boas-vindas, depois que a conta é criada. */

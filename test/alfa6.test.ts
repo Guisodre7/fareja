@@ -72,7 +72,7 @@ describe('indicação: acompanhar a viagem junto', () => {
     expect((await app(env, `/api/app/viagens/${id}/convidar`, { email: 'Fabi@Exemplo.com' }, cookie)).status).toBe(200);
     const msg = caixa.at(-1)!;
     expect(msg.to).toBe('fabi@exemplo.com');
-    expect(msg.subject).toBe('edu@exemplo.com convidou você para acompanhar o preço de uma viagem');
+    expect(msg.subject).toMatch(/^edu@exemplo.com: viagem /);
     expect(msg.text).toContain('Salvador → Recife, dezembro de 2026, dias 18 a 24');
     expect((await app(env, `/api/app/viagens/${id}/convidar`, { email: 'fabi@exemplo.com' }, cookie)).status).toBe(400); // repetido
     const token = /junto#t=([A-Za-z0-9_-]+)/.exec(msg.text)![1];

@@ -65,3 +65,10 @@ O CEO testou o botão de compra. A Aviasales abriu o voo certo, mas **em inglês
   - senão, "O mais barato (R$ 330) está na Aviasales, em que alguns vendedores cobram em dólar. No site da GOL: R$ 355.";
   - se o Google mostrar mais de 10% acima: "o preço pode ter mudado".
 - **No cartão:** "✓ Conferido no Google Flights às hh:mm", com os dois preços (o da companhia em reais e o mais barato, com a economia para o grupo) e "Visto em … na fonte". Com busca preenchida conferida e sem economia grande, o botão principal é o da companhia; com economia de 8% ou R$ 50 por pessoa, o mais barato vai para o destaque. O mais barato nunca some.
+
+## Conferência num navegador de verdade (CEO pelo Claude in Chrome, 03/12/2026)
+
+- **GOL:** a busca preenchida abriu a lista certa (SSA → CGH, 20/12, 1 adulto), com preço em reais no site da própria companhia. **Ligada.**
+- **LATAM:** abriu a lista certa. **Ligada.**
+- **Azul:** "Ops! Tivemos um problema", resumo vazio. **Continua secundária** (página inicial, com o que preencher).
+- `CIAS_VERIFICADAS = "G3,LA"` em `wrangler.jsonc`. A conferência foi com **aeroporto** (CGH): quando a viagem usa **código de cidade** (SAO, RIO, BHZ…), esse formato não foi conferido, então o botão principal continua sendo a Aviasales.

@@ -9,7 +9,7 @@ import { aviasalesLink, emReais, officialPartnerLink } from './links';
 import { logEvent } from './log';
 import { cheapestWins } from './confirm';
 import { airline, airlineLink, airlineSearchUrl, airlineSearchVerified, brazilianAirline } from './airlines';
-import { CITIES, PLACES, cityName, isInternational, shortCity } from './places';
+import { CITIES, PLACES, cityName, isCityCode, isInternational, shortCity } from './places';
 import { getVapid } from './push';
 import { bestForTrip, nextConsultAt, payingPax, pushToUser, targetKey, tripSeries, type TripRow } from './targets';
 import { localDate } from './time';
@@ -175,7 +175,7 @@ export async function handleTripsApi(req: Request, env: Env, deps: AppDeps, me: 
           situacao: t.status,
           pessoasPagantes: n,
           melhor: best
-            ? { data: best.depart_date, porPessoa: best.price_per_pax, totalEstimado: Math.round(best.price_per_pax * n), companhia: airline(best.airline)?.nome ?? null, companhiaCodigo: best.airline, siteCompanhia: brazilianAirline(best.airline)?.nome ?? null, buscaCompanhiaConferida: Boolean(brazilianAirline(best.airline)) && airlineSearchVerified(best.airline, env), conferencia: conferenciaDoCartao(provas.get(`${t.target_key}|${best.depart_date}`), best.price_per_pax), horario: best.depart_time, paradas: best.stops, vistoEm: best.observed_at }
+            ? { data: best.depart_date, porPessoa: best.price_per_pax, totalEstimado: Math.round(best.price_per_pax * n), companhia: airline(best.airline)?.nome ?? null, companhiaCodigo: best.airline, siteCompanhia: brazilianAirline(best.airline)?.nome ?? null, buscaCompanhiaConferida: Boolean(brazilianAirline(best.airline)) && airlineSearchVerified(best.airline, env) && !isCityCode(t.origin) && !isCityCode(t.destination), conferencia: conferenciaDoCartao(provas.get(`${t.target_key}|${best.depart_date}`), best.price_per_pax), horario: best.depart_time, paradas: best.stops, vistoEm: best.observed_at }
             : null,
           ultimoAviso: (() => {
             const u = ultimoAviso.get(t.id);
@@ -340,7 +340,8 @@ export async function handleTripsApi(req: Request, env: Env, deps: AppDeps, me: 
     if (!cia) return Response.redirect(`${url.origin}/api/app/ir/${trip.id}?d=${date}`, 302);
     const subId = `c${trip.id}`;
     // busca preenchida só se já conferida num navegador de verdade; senão, o site (a tela avisa que é a página inicial)
-    const busca = airlineSearchVerified(cia.code, env)
+    // conferido com aeroporto (CGH); código de cidade (SAO, RIO...) não foi conferido nos sites das companhias
+    const busca = airlineSearchVerified(cia.code, env) && !isCityCode(trip.origin) && !isCityCode(trip.destination)
       ? airlineSearchUrl(cia.code, { origin: trip.origin, destination: trip.destination, date, adults: trip.adults, children: trip.children, infants: trip.infants })
       : null;
     const { url: target, via } = airlineLink(cia, env, subId, busca ?? cia.site);

@@ -86,7 +86,7 @@ describe('busca preenchida no site da companhia (só depois de conferida)', () =
   it('com a GOL conferida, o clique abre a busca preenchida (e o Awin leva a busca como destino)', async () => {
     const env = testEnv({ CIAS_VERIFICADAS: 'G3' });
     const cookie = await pessoa(env, 'gol2@exemplo.com');
-    const { id } = (await (await call(env, '/api/app/viagens', { origin: 'SSA', destination: 'SAO', month: '2026-12', adults: 2, children: 1, infants: 0 }, cookie)).json()) as any;
+    const { id } = (await (await call(env, '/api/app/viagens', { origin: 'SSA', destination: 'CGH', month: '2026-12', adults: 2, children: 1, infants: 0 }, cookie)).json()) as any;
     const key = (await env.DB.prepare('SELECT target_key FROM trips WHERE id = ?').bind(id).first<any>()).target_key;
     await env.DB.prepare("INSERT INTO target_prices (target_key, depart_date, price_per_pax, airline, observed_at) VALUES (?, '2026-12-10', 400, 'G3', 't')").bind(key).run();
     const v: any = await (await call(env, '/api/app/viagens', undefined, cookie)).json();
@@ -94,5 +94,12 @@ describe('busca preenchida no site da companhia (só depois de conferida)', () =
     const loc = new URL((await call(env, `/api/app/cia/${id}?d=2026-12-10`, undefined, cookie)).headers.get('location')!);
     expect(loc.origin + loc.pathname).toBe('https://b2c.voegol.com.br/compra/busca-parceiros');
     expect(loc.searchParams.get('ida')).toBe('10-12-2026');
+    // código de cidade (SAO) não foi conferido nos sites: a busca não é usada
+    const { id: id2 } = (await (await call(env, '/api/app/viagens', { origin: 'SSA', destination: 'SAO', month: '2026-12', adults: 1, children: 0, infants: 0 }, cookie)).json()) as any;
+    const k2 = (await env.DB.prepare('SELECT target_key FROM trips WHERE id = ?').bind(id2).first<any>()).target_key;
+    await env.DB.prepare("INSERT INTO target_prices (target_key, depart_date, price_per_pax, airline, observed_at) VALUES (?, '2026-12-10', 400, 'G3', 't')").bind(k2).run();
+    const v2: any = await (await call(env, '/api/app/viagens', undefined, cookie)).json();
+    expect(v2.viagens.find((x: any) => x.id === id2).melhor.buscaCompanhiaConferida).toBe(false);
+    expect((await call(env, `/api/app/cia/${id2}?d=2026-12-10`, undefined, cookie)).headers.get('location')).toBe('https://www.voegol.com.br/');
   });
 });

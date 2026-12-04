@@ -63,5 +63,8 @@ O que só o dono pode fazer (o token desta sessão não tem DNS, Zero Trust, con
 
 - [ ] **Notificação no computador (5 min):** em app.raero.com.br/conta, no Chrome do Mac (e, se tiver, no Edge/Chrome do Windows e no Safari do Mac): "Ativar avisos neste computador" → Permitir → "Enviar um teste". Se não aparecer, siga o passo que a própria tela mostra e me diga o que aconteceu.
 
+- [ ] **Brevo, rastreamento:** não há opção no painel; chamado **#5712007** aberto pelo CEO em 03/12. Acompanhar a resposta.
+- [ ] **Travelpayouts (suporte):** junto com a pergunta da LATAM, perguntar se existe versão da Aviasales em **português e em reais** para o Brasil e se o programa permite usá-la.
+
 ## Rotina
 - [ ] Uma vez por mês, até o backup automático existir: `npx wrangler d1 export radar-aereo --remote --output=backup-AAAA-MM.sql` (guardar fora do repositório: o arquivo tem e-mails da lista de espera).
