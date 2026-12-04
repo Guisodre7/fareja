@@ -74,3 +74,25 @@ Pedido do Chefe de Gabinete em 04/12/2026, com a resposta do Engenheiro:
 | 10% | 0/0 (sem dado) | 81/1.246 = 6,5% | 0/81 = 0,0% | 81/1.373 = 5,9% |
 
 As 81 ativações fechadas são todas de compra de última hora (0 a 6 dias), faixa que o produto não atende. Ainda não há nenhuma janela fechada no recorte que decide o portão.
+
+## Validação da régua nova da Fase 0 (ADR 0019, branch `fase0-estrategia` 444bd85), 04/12/2026
+
+Pedido do CEO via Engenheiro: validar antes de publicar. **Situação: não validada.** Pareceres enviados ao Engenheiro.
+
+Reproduzi a conta com o código da branch, sobre produção (só SELECT, 13h17 UTC, 1.418 mudanças, 518 séries, 24 rotas). Recorte "atende" (7+ dias), tudo parcial (janelas abertas):
+
+| Medida | Como na branch | Corrigida (só datas já medidas no início) |
+|---|---|---|
+| Data fixa, 5% | 7,0% (113/1.612) | igual |
+| Flexibilidade ±3 dias, 5% e R$ 50 | 10,9% (205/1.887), mediana R$ 116 | **5,2% (99/1.887), mediana R$ 104** |
+| Flex, 7 a 20 dias | 3,4% (24/712) | 2,1% (15/712) |
+| Flex, 21 a 60 dias | 15,4% (139/900) | 9,2% (83/900) |
+| Flex, 61+ dias | 15,3% (42/275) | 0,4% (1/275) |
+| Hora boa (acerto do sinal) | 99,1% (115/116) | linha de base sem sinal: 93,0% (1.499/1.612) |
+
+Correções pedidas:
+
+1. **Bloqueante:** na flexibilidade, base e "menor depois" usam conjuntos de datas diferentes. Uma data medida só depois entra mais barata e conta como queda, e isso responde por cerca de metade dos acertos. É preciso fixar o conjunto de datas com preço no momento de começar.
+2. O R$ 50 não é o que derruba a faixa de 7 a 20 dias (sem ele, continua 3,4%). Quem derruba é o uso do menor preço da janela.
+3. A hora boa só pode ser mostrada ao lado da linha de base sem sinal, e só com janelas fechadas.
+4. As âncoras se sobrepõem: para o critério de 30 janelas fechadas e para a mediana, contar janelas distintas.
