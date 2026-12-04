@@ -133,7 +133,8 @@ export function defaultConfig(): SearchConfig {
       intervalMinutes: 5,
       windowStart: '00:00',
       windowEnd: '23:59',
-      maxTasksPerRun: 3,
+      // 6 por rodada × 12 rodadas = 72 consultas por hora: cabem as 48 da medição de hora em hora e as de 3 h
+      maxTasksPerRun: 6,
       sources: {
         travelpayouts: {
           enabled: true,
@@ -167,9 +168,9 @@ export function defaultConfig(): SearchConfig {
         'pesquisa-perto': {
           enabled: true,
           minIntervalMinutes: 60,
-          maxPerHour: 50,
-          maxPerDay: 1200,
-          maxPerMonth: 36000,
+          maxPerHour: 60, // 48 por hora + folga para a rodada que atrasa
+          maxPerDay: 1500,
+          maxPerMonth: 45000,
           validityMinutes: 1440,
         },
       },

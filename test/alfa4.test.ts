@@ -172,6 +172,31 @@ async function chavesPush(): Promise<[string, string]> {
   return [b64u(raw), b64u(crypto.getRandomValues(new Uint8Array(16)))];
 }
 
+describe('rodada dos avisos não para por um problema (revisão ampla de 04/12/2026)', () => {
+  it('chave do push estragada não impede os avisos; a mesma conferência serve para as duas viagens', async () => {
+    const env = testEnv({ TRAVELPAYOUTS_TOKEN: 'token-de-teste', SERPAPI_KEY: 'serp-teste', VAPID_PRIVATE_JWK: 'lixo' } as any);
+    const a = await pessoa(env, 'gil@exemplo.com');
+    const b = await pessoa(env, 'hil@exemplo.com');
+    await call(env, '/api/app/viagens', VIAGEM, a.cookie);
+    await call(env, '/api/app/viagens', VIAGEM, b.cookie);
+    await env.DB.prepare("INSERT INTO push_subscriptions (endpoint, p256dh, auth, created_at, user_id) VALUES ('https://push.exemplo/a', ?, ?, 't', ?)").bind(...(await chavesPush()), a.id).run();
+    let preco = 520;
+    let serp = 0;
+    const f = (async (u: string) => {
+      const url = new URL(String(u));
+      if (url.hostname === 'api.travelpayouts.com') return tp([['2026-12-10', preco]]);
+      if (url.hostname === 'serpapi.com') return (serp++, new Response(JSON.stringify({ best_flights: [] })));
+      return new Response(null, { status: 201 });
+    }) as any;
+    await runTargets(env, NOW, f);
+    preco = 442;
+    const r = await runTargets(env, new Date(NOW.getTime() + 61 * 60_000), f);
+    expect(r).toMatchObject({ alerts: 2, pushed: 0 });
+    expect(serp).toBe(1);
+    expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM price_proofs').first<any>()).n).toBe(2);
+  });
+});
+
 describe('item 2: próxima consulta e histórico com dado real', () => {
   it('próxima consulta: 60 min depois da última, na batida seguinte do agendador', async () => {
     const { nextConsultAt } = await import('../src/targets');

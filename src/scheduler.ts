@@ -1,6 +1,7 @@
 import { deliverTelegram, dropAlertCandidates, newLowCandidate, priceAlertCandidates, recordAlerts, type AlertCandidate } from './alerts';
 import type { SearchConfig, SourceSettings } from './config';
-import { acquireLock, ensureSeed, getActiveConfig, getQueryStates, getSourceStates, releaseLock, reserveCall, setState, type QueryStateRow } from './db';
+import { acquireLock, ensureSeed, getActiveConfig, getQueryStates, getSourceStates, getUsage, quotaBlockReason, releaseLock, reserveCall, setState, type QueryStateRow } from './db';
+import { CONFIRM_SOURCE, SERPAPI_MONTHLY_CEILING } from './confirm';
 import type { Env } from './env';
 import { logEvent, redact } from './log';
 import { deliverPush } from './push';
@@ -156,7 +157,15 @@ export async function runCycle(env: Env, trigger: Trigger, opts: RunOptions = {}
     }
 
     const states = await getQueryStates(db, active.id);
-    const planned = planDueTasks(cfg, usable, states, now, trigger);
+    // datas próximas: se a medição de hora em hora não pode rodar agora (pausada, sem chave, cota da hora ou do dia
+    // esgotada), a de 3 h cobre esses meses
+    const pertoCfg = cfg.monitoring.sources['pesquisa-perto'];
+    const pertoParada =
+      pertoCfg?.enabled && (!usable.some((a) => a.id === 'pesquisa-perto') || quotaBlockReason(await getUsage(db, 'pesquisa-perto', now), pertoCfg) !== null);
+    const planCfg: SearchConfig = pertoParada
+      ? { ...cfg, monitoring: { ...cfg.monitoring, sources: { ...cfg.monitoring.sources, 'pesquisa-perto': { ...cfg.monitoring.sources['pesquisa-perto'], enabled: false } } } }
+      : cfg;
+    const planned = planDueTasks(planCfg, usable, states, now, trigger);
     const due = planned.filter((p) => p.due);
     summary.tasksDue = due.length;
     const limit = trigger === 'manual' ? MANUAL_MAX_TASKS : cfg.monitoring.maxTasksPerRun;
@@ -170,7 +179,9 @@ export async function runCycle(env: Env, trigger: Trigger, opts: RunOptions = {}
       if (summary.tasksRun >= limit) break;
       if (brokenSources.has(p.adapter.id)) continue;
       const settings = cfg.monitoring.sources[p.adapter.id];
-      const blocked = await reserveCall(db, p.adapter.id, settings, now);
+      // SerpApi: o teto do mês é somado com a conferência dos avisos (plano grátis de 250)
+      const serpCheia = p.adapter.id === 'serpapi' && (await getUsage(db, 'serpapi', now)).month + (await getUsage(db, CONFIRM_SOURCE, now)).month >= SERPAPI_MONTHLY_CEILING;
+      const blocked = serpCheia ? `teto mensal da SerpApi somado com a conferência (${SERPAPI_MONTHLY_CEILING})` : await reserveCall(db, p.adapter.id, settings, now);
       if (blocked) {
         summary.details.push({ source: p.adapter.id, label: p.task.label, outcome: `não consultado: ${blocked}` });
         await saveQueryState(db, active.id, p, { status: 'skipped_quota', error: blocked, now });

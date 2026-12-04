@@ -121,10 +121,11 @@ export async function handleTripsApi(req: Request, env: Env, deps: AppDeps, me: 
         db.prepare(`SELECT key, last_success_at, last_status, next_allowed_at FROM targets WHERE key IN (${ph})`).bind(...keys).all<any>(),
       ]);
       const h = await db
-        .prepare(`SELECT target_key, depart_date, observed_at, price_per_pax FROM target_price_history WHERE target_key IN (${ph}) AND observed_at >= ? ORDER BY observed_at LIMIT 5000`)
+        .prepare(`SELECT target_key, depart_date, observed_at, price_per_pax FROM target_price_history WHERE target_key IN (${ph}) AND observed_at >= ? ORDER BY observed_at DESC LIMIT 5000`)
         .bind(...keys, new Date(now.getTime() - 45 * 86_400_000).toISOString())
         .all<any>();
-      for (const r of h.results) historico.set(r.target_key, [...(historico.get(r.target_key) ?? []), r]);
+      // os 5000 mais NOVOS (o gráfico mostra o fim); de volta à ordem do tempo
+      for (const r of h.results.reverse()) historico.set(r.target_key, [...(historico.get(r.target_key) ?? []), r]);
       // última conferência (prova do preço) de cada rota e data, dos últimos 2 dias
       const pv = await db
         .prepare(`SELECT target_key, depart_date, conferencia, conferido_em, google_menor, google_menor_cia, google_br, google_br_cia, preco_por_pessoa, visto_em FROM price_proofs WHERE target_key IN (${ph}) AND created_at >= ? ORDER BY id DESC LIMIT 500`)

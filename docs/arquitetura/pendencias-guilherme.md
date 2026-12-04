@@ -68,3 +68,12 @@ O que só o dono pode fazer (o token desta sessão não tem DNS, Zero Trust, con
 
 ## Rotina
 - [ ] Uma vez por mês, até o backup automático existir: `npx wrangler d1 export radar-aereo --remote --output=backup-AAAA-MM.sql` (guardar fora do repositório: o arquivo tem e-mails da lista de espera).
+
+## Revisão ampla de 04/12/2026 — itens conhecidos que ficaram para depois (sem ação do CEO)
+
+- Viagem que falha depois de guardar a prova do preço tenta de novo na hora seguinte e gasta outra conferência da SerpApi. É raro e aparece no log (`aviso_viagem_erro`). Corrigir com um intervalo de espera por viagem.
+- Trava da rodada (4 min) pode vencer numa rodada muito lenta; reserva de cota não é atômica. Renovar a trava entre consultas.
+- Gráfico da viagem: o limite de 5000 pontos é para todas as viagens da pessoa juntas; limitar por rota.
+- Sessão do painel antigo (senha) não é revogável no servidor; o admin novo usa o Access.
+- Expurgos da LGPD (convite não aceito em 30 dias, gclid/fbclid em 90 dias) rodam só quando alguém novo entra; mover para o cron.
+- Aviso de política por e-mail: marcar só depois do envio e respeitar o limite diário da Brevo (vale para a próxima mudança de política).

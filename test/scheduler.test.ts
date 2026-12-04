@@ -227,3 +227,42 @@ describe('medição das datas próximas (ADR 0016 passo 2)', () => {
     expect(meses(research.planTasks(cfg, now))).toEqual(['2026-12', '2027-01', '2027-02']);
   });
 });
+
+describe('revisão ampla de 04/12/2026', () => {
+  it('SerpApi do painel respeita o teto somado com a conferência dos avisos', async () => {
+    const env = testEnv({ SERPAPI_KEY: 'k'.repeat(12) });
+    const mes = NOW.toISOString().slice(0, 7);
+    await env.DB.prepare("INSERT INTO source_usage (source, window, window_key, count) VALUES ('serpapi-confirma', 'month', ?, 230)").bind(mes).run();
+    const f = fakeFetch((url) => jsonRes(serpResponse(url.searchParams.get('outbound_date')!, 1)));
+    const r = await runCycle(env, 'manual', { now: NOW, fetch: f.fn });
+    expect(f.calls.filter((c) => c.url.includes('serpapi.com'))).toHaveLength(0);
+    expect(r.details.some((d: any) => /teto mensal da SerpApi/.test(d.outcome))).toBe(true);
+  });
+
+  it('com a medição de hora em hora pausada, a de 3 h volta a cobrir o mês atual', async () => {
+    const env = testEnv({ TRAVELPAYOUTS_TOKEN: 'tp-x' });
+    await setCfg(env, (c) => {
+      c.research.enabled = true;
+      c.research.routes = ['SSA-REC'];
+    });
+    const now = new Date('2026-12-04T12:00:00Z');
+    await env.DB.prepare("INSERT OR REPLACE INTO sources (id, name, circuit_open_until) VALUES ('pesquisa-perto', 'x', '2099-01-01T00:00:00Z')").run();
+    const f = fakeFetch(() => jsonRes({ success: true, data: [] }));
+    await runCycle(env, 'cron', { now, fetch: f.fn });
+    const meses = f.calls.filter((c) => c.url.includes('travelpayouts')).map((c) => new URL(c.url).searchParams.get('departure_at'));
+    expect(meses).toContain('2026-12');
+  });
+
+  it('com a cota do dia da medição de hora em hora esgotada, a de 3 h também cobre o mês atual', async () => {
+    const env = testEnv({ TRAVELPAYOUTS_TOKEN: 'tp-x' });
+    await setCfg(env, (c) => {
+      c.research.enabled = true;
+      c.research.routes = ['SSA-REC'];
+    });
+    const now = new Date('2026-12-04T12:00:00Z');
+    await env.DB.prepare("INSERT INTO source_usage (source, window, window_key, count) VALUES ('pesquisa-perto', 'day', '2026-12-04', 99999)").run();
+    const f = fakeFetch(() => jsonRes({ success: true, data: [] }));
+    await runCycle(env, 'cron', { now, fetch: f.fn });
+    expect(f.calls.map((c) => new URL(c.url).searchParams.get('departure_at'))).toContain('2026-12');
+  });
+});

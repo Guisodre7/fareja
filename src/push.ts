@@ -137,8 +137,15 @@ export async function broadcastPush(env: Env, db: D1Database, msg: PushMessage, 
   // só os aparelhos do painel pessoal (sem dono no app); os de usuários recebem por pushToUser (src/targets.ts)
   const { results } = await db.prepare('SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE user_id IS NULL').all<PushSubscriptionRow>();
   if (!results.length) return { sent: 0, failed: 0, removed: 0, error: null as string | null };
-  const vapid = await getVapid(env, db);
-  const subject = await pushSubject(db);
+  let vapid: Awaited<ReturnType<typeof getVapid>>;
+  let subject: string;
+  try {
+    vapid = await getVapid(env, db);
+    subject = await pushSubject(db);
+  } catch (e) {
+    // chave do push com problema: a rodada segue e o erro aparece no painel
+    return { sent: 0, failed: results.length, removed: 0, error: `chave do push: ${(e as Error).message.slice(0, 120)}` };
+  }
   let sent = 0, failed = 0, removed = 0;
   let error: string | null = null;
   for (const sub of results.slice(0, 10)) {

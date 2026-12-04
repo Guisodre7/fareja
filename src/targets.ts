@@ -7,7 +7,7 @@
  * sem resposta da fonte, não há preço nem aviso.
  */
 import { numeroDaFonte } from './sources/travelpayouts';
-import { confirmPrice, ondeEsta } from './confirm';
+import { confirmPrice, ondeEsta, type ConfirmResult } from './confirm';
 import { talvezAvisarPorEmail } from './avisoEmail';
 import type { SourceSettings } from './config';
 import { acquireLock, releaseLock, reserveCall } from './db';
@@ -209,9 +209,13 @@ export async function runTargets(env: Env, now: Date, doFetch: typeof fetch): Pr
       );
       for (let i = 0; i < stmts.length; i += 80) await db.batch(stmts.slice(i, i + 80));
       // de propósito, NÃO grava na série da Fase 0: consultas de hora em hora mudariam a metodologia da medição (ADR 0006)
-      const r = await evaluateTrips(env, t.key, now, doFetch);
-      summary.alerts += r.alerts;
-      summary.pushed += r.pushed;
+      try {
+        const r = await evaluateTrips(env, t.key, now, doFetch);
+        summary.alerts += r.alerts;
+        summary.pushed += r.pushed;
+      } catch (e) {
+        logEvent(env, 'avaliar_alvo_erro', { alvo: t.key, msg: redact((e as Error).message, env) });
+      }
     }
   } finally {
     await releaseLock(db, holder, 'lock_alvos');
@@ -231,43 +235,57 @@ export async function evaluateTrips(env: Env, key: string, now: Date, doFetch: t
   ]);
   let alerts = 0;
   let pushed = 0;
+  // a mesma conferência (data e preço) serve para todas as viagens do alvo: não gasta a cota da SerpApi de novo
+  const conferencias = new Map<string, Promise<ConfirmResult>>();
   for (const t of trips) {
-    const best = bestForTrip(t, prices, today);
-    if (!best) continue;
-    if (t.baseline_per_pax === null) {
-      // primeira medição desta viagem: é o ponto de partida, não é aviso
-      await db.prepare('UPDATE trips SET baseline_per_pax = ?, updated_at = ? WHERE id = ?').bind(best.price_per_pax, ts, t.id).run();
-      continue;
+    try {
+      const best = bestForTrip(t, prices, today);
+      if (!best) continue;
+      if (t.baseline_per_pax === null) {
+        // primeira medição desta viagem: é o ponto de partida, não é aviso
+        await db.prepare('UPDATE trips SET baseline_per_pax = ?, updated_at = ? WHERE id = ?').bind(best.price_per_pax, ts, t.id).run();
+        continue;
+      }
+      const a = decideAlert(t, best, now);
+      if (!a) continue;
+      // prova do preço + conferência em tempo real (dentro da cota grátis) antes de avisar
+      const visto = await db
+        .prepare('SELECT observed_at, link, airline FROM target_prices WHERE target_key = ? AND depart_date = ?')
+        .bind(key, best.depart_date)
+        .first<{ observed_at: string; link: string | null; airline: string | null }>();
+      const chave = `${best.depart_date}|${best.price_per_pax}`;
+      if (!conferencias.has(chave)) {
+        const p = confirmPrice(env, t.origin, t.destination, best.depart_date, best.price_per_pax, now, doFetch);
+        // se falhar, a próxima viagem tenta de novo (não herda o erro)
+        p.catch(() => conferencias.delete(chave));
+        conferencias.set(chave, p);
+      }
+      const conf = await conferencias.get(chave)!;
+      const prova = await db
+        .prepare(
+          `INSERT INTO price_proofs (target_key, depart_date, fonte, preco_por_pessoa, visto_em, link, companhia, conferencia, conferido_em, google_menor, google_menor_cia, google_br, google_br_cia, google_link, created_at)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        )
+        .bind(key, best.depart_date, 'Aviasales (Travelpayouts)', best.price_per_pax, visto?.observed_at ?? ts, visto?.link ?? null, visto?.airline ?? null, conf.conferencia, conf.conferidoEm, conf.googleMenor, conf.googleMenorCia, conf.googleBr, conf.googleBrCia, conf.googleLink, ts)
+        .run();
+      a.body = `${a.body} ${ondeEsta(conf, best.price_per_pax)}`;
+      const ins = await db
+        .prepare('INSERT INTO trip_alerts (trip_id, user_id, created_at, title, body, depart_date, price_per_pax, proof_id) VALUES (?,?,?,?,?,?,?,?)')
+        .bind(t.id, t.user_id, ts, a.title, a.body, best.depart_date, best.price_per_pax, Number(prova.meta.last_row_id))
+        .run();
+      await db.prepare('UPDATE trips SET last_notified_per_pax = ?, last_notified_at = ? WHERE id = ?').bind(best.price_per_pax, ts, t.id).run();
+      alerts++;
+      const sent = await pushToUser(env, t.user_id, { title: a.title, body: a.body, url: `/conta#viagem-${t.id}`, tag: `viagem-${t.id}` }, doFetch, now);
+      if (sent > 0) {
+        pushed += sent;
+        await db.prepare('UPDATE trip_alerts SET pushed = 1 WHERE id = ?').bind(Number(ins.meta.last_row_id)).run();
+      }
+      // também por e-mail, se a pessoa escolheu (desligado até o sim do CEO; no máximo 1 por viagem a cada 12 h)
+      await talvezAvisarPorEmail(env, t as TripRow & { last_emailed_at?: string | null }, a, now, doFetch).catch((e) => logEvent(env, 'aviso_email_erro', { msg: String(e) }));
+    } catch (e) {
+      // uma viagem com problema não impede o aviso das outras
+      logEvent(env, 'aviso_viagem_erro', { viagem: t.id, msg: redact((e as Error).message, env) });
     }
-    const a = decideAlert(t, best, now);
-    if (!a) continue;
-    // prova do preço + conferência em tempo real (dentro da cota grátis) antes de avisar
-    const visto = await db
-      .prepare('SELECT observed_at, link, airline FROM target_prices WHERE target_key = ? AND depart_date = ?')
-      .bind(key, best.depart_date)
-      .first<{ observed_at: string; link: string | null; airline: string | null }>();
-    const conf = await confirmPrice(env, t.origin, t.destination, best.depart_date, best.price_per_pax, now, doFetch);
-    const prova = await db
-      .prepare(
-        `INSERT INTO price_proofs (target_key, depart_date, fonte, preco_por_pessoa, visto_em, link, companhia, conferencia, conferido_em, google_menor, google_menor_cia, google_br, google_br_cia, google_link, created_at)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-      )
-      .bind(key, best.depart_date, 'Aviasales (Travelpayouts)', best.price_per_pax, visto?.observed_at ?? ts, visto?.link ?? null, visto?.airline ?? null, conf.conferencia, conf.conferidoEm, conf.googleMenor, conf.googleMenorCia, conf.googleBr, conf.googleBrCia, conf.googleLink, ts)
-      .run();
-    a.body = `${a.body} ${ondeEsta(conf, best.price_per_pax)}`;
-    const ins = await db
-      .prepare('INSERT INTO trip_alerts (trip_id, user_id, created_at, title, body, depart_date, price_per_pax, proof_id) VALUES (?,?,?,?,?,?,?,?)')
-      .bind(t.id, t.user_id, ts, a.title, a.body, best.depart_date, best.price_per_pax, Number(prova.meta.last_row_id))
-      .run();
-    await db.prepare('UPDATE trips SET last_notified_per_pax = ?, last_notified_at = ? WHERE id = ?').bind(best.price_per_pax, ts, t.id).run();
-    alerts++;
-    const sent = await pushToUser(env, t.user_id, { title: a.title, body: a.body, url: `/conta#viagem-${t.id}`, tag: `viagem-${t.id}` }, doFetch, now);
-    if (sent > 0) {
-      pushed += sent;
-      await db.prepare('UPDATE trip_alerts SET pushed = 1 WHERE id = ?').bind(Number(ins.meta.last_row_id)).run();
-    }
-    // também por e-mail, se a pessoa escolheu (desligado até o sim do CEO; no máximo 1 por viagem a cada 12 h)
-    await talvezAvisarPorEmail(env, t as TripRow & { last_emailed_at?: string | null }, a, now, doFetch).catch((e) => logEvent(env, 'aviso_email_erro', { msg: String(e) }));
   }
   return { alerts, pushed };
 }
@@ -277,8 +295,16 @@ export async function pushToUser(env: Env, userId: number, msg: { title: string;
   const db = env.DB;
   const { results } = await db.prepare('SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE user_id = ? LIMIT 10').bind(userId).all<PushSubscriptionRow>();
   if (!results.length) return 0;
-  const vapid = await getVapid(env, db);
-  const subject = await pushSubject(db);
+  let vapid: Awaited<ReturnType<typeof getVapid>>;
+  let subject: string;
+  try {
+    vapid = await getVapid(env, db);
+    subject = await pushSubject(db);
+  } catch (e) {
+    // chave do push com problema: o aviso fica no app e o resto da rodada segue
+    logEvent(env, 'push_chave_erro', { msg: redact((e as Error).message, env) });
+    return 0;
+  }
   let sent = 0;
   for (const sub of results) {
     try {

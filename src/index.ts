@@ -16,6 +16,8 @@ export default {
     // primeiro o painel pessoal e a medição (como antes); depois as consultas compartilhadas das viagens do app
     ctx.waitUntil(
       runCycle(env, 'cron')
+        // o painel pessoal falhar não impede o aviso das viagens das pessoas
+        .catch((e) => logEvent(env, 'ciclo_fatal', { msg: (e as Error).message }))
         .then(() => runTargets(env, new Date(), fetch))
         .catch((e) => logEvent(env, 'targets_fatal', { msg: (e as Error).message }))
         // evolução diária da Fase 0: roda mesmo se as consultas falharem; no máximo um dia passado por rodada
