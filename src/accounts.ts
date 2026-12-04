@@ -66,6 +66,8 @@ export interface AppDeps {
   fetch: typeof fetch;
   /** Para testes: captura os e-mails em vez de enviar. */
   mailer?: EmailSender;
+  /** ctx.waitUntil: o que pode seguir depois da resposta. Sem ele (testes), espera antes de responder. */
+  waitUntil?: (p: Promise<unknown>) => void;
 }
 
 // ---------- sessão ----------
@@ -297,24 +299,30 @@ export async function handleAppApi(req: Request, env: Env, deps: AppDeps): Promi
     const email = normalizeEmail(body?.email);
     if (!validEmail(email)) return err(400, 'Confira o e-mail: ele parece incompleto.');
     const generic = json({ ok: true, mensagem: 'Se este e-mail tiver uma conta no Raero, enviamos um link e um código de 6 dígitos. Confira também o spam.' });
-    const user = await db.prepare('SELECT id FROM users WHERE email = ?').bind(email).first<{ id: number }>();
-    if (!user) return generic;
-    const recent = await db
-      .prepare('SELECT COUNT(*) AS n FROM login_tokens WHERE user_id = ? AND created_at >= ?')
-      .bind(user.id, new Date(now.getTime() - 3_600_000).toISOString())
-      .first<{ n: number }>();
-    if ((recent?.n ?? 0) >= LOGIN_PER_USER_PER_HOUR) return generic;
-    const token = randomToken();
-    const code = randomCode();
-    await db.batch([
-      db.prepare('DELETE FROM login_tokens WHERE expires_at < ?').bind(new Date(now.getTime() - DAY).toISOString()),
-      db
-        .prepare('INSERT INTO login_tokens (token_hash, code_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?, ?)')
-        .bind(await sha256(token), await sha256(`${user.id}:${code}`), user.id, now.toISOString(), new Date(now.getTime() + LOGIN_TTL_MIN * 60_000).toISOString()),
-    ]);
-    const mailer = deps.mailer ?? brevoSender(env, deps.fetch);
-    const sent = await mailer.send({ to: email, ...loginEmail(`${APP_ORIGIN}/entrar#t=${token}`, code) });
-    if (!sent.ok) logEvent(env, 'login_email_error', { msg: sent.error });
+    // Tudo o que depende de a conta existir (pedido de login e e-mail) segue depois da resposta: o tempo de
+    // resposta é o mesmo com ou sem conta, e ninguém descobre quem usa o Raero cronometrando.
+    const trabalho = (async () => {
+      const user = await db.prepare('SELECT id FROM users WHERE email = ?').bind(email).first<{ id: number }>();
+      if (!user) return;
+      const recent = await db
+        .prepare('SELECT COUNT(*) AS n FROM login_tokens WHERE user_id = ? AND created_at >= ?')
+        .bind(user.id, new Date(now.getTime() - 3_600_000).toISOString())
+        .first<{ n: number }>();
+      if ((recent?.n ?? 0) >= LOGIN_PER_USER_PER_HOUR) return;
+      const token = randomToken();
+      const code = randomCode();
+      await db.batch([
+        db.prepare('DELETE FROM login_tokens WHERE expires_at < ?').bind(new Date(now.getTime() - DAY).toISOString()),
+        db
+          .prepare('INSERT INTO login_tokens (token_hash, code_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?, ?)')
+          .bind(await sha256(token), await sha256(`${user.id}:${code}`), user.id, now.toISOString(), new Date(now.getTime() + LOGIN_TTL_MIN * 60_000).toISOString()),
+      ]);
+      const mailer = deps.mailer ?? brevoSender(env, deps.fetch);
+      const sent = await mailer.send({ to: email, ...loginEmail(`${APP_ORIGIN}/entrar#t=${token}`, code) });
+      if (!sent.ok) logEvent(env, 'login_email_error', { msg: sent.error });
+    })().catch((e) => logEvent(env, 'login_pedido_falhou', { msg: (e as Error).message }));
+    if (deps.waitUntil) deps.waitUntil(trabalho);
+    else await trabalho;
     return generic;
   }
 

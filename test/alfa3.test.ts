@@ -121,6 +121,29 @@ describe('entrar por link ou código', () => {
     expect((await call(env, mailer, '/api/app/entrar/confirmar', { email: 'dani@exemplo.com', code })).status).toBe(400);
   });
 
+  it('o pedido de login responde antes do e-mail (mesmo tempo com ou sem conta); o e-mail sai depois', async () => {
+    const env = testEnv();
+    const { caixa } = await pessoaComConta(env, 'gui@exemplo.com');
+    let soltar!: () => void;
+    const portao = new Promise<void>((r) => (soltar = r));
+    const lento: EmailSender = { send: async (m) => (await portao, caixa.push(m), { ok: true }) };
+    const pendentes: Promise<unknown>[] = [];
+    const pedir = (email: string) =>
+      handleAppApi(
+        new Request('https://app.raero.com.br/api/app/entrar', { method: 'POST', headers: { 'content-type': 'application/json', 'x-raero': '1', 'cf-connecting-ip': '198.51.100.21' }, body: JSON.stringify({ email }) }),
+        env,
+        { now: NOW, fetch, mailer: lento, waitUntil: (p) => pendentes.push(p) },
+      );
+    const antes = caixa.length;
+    const [com, sem] = await Promise.all([pedir('gui@exemplo.com'), pedir('ninguem@exemplo.com')]);
+    expect(await com.json()).toEqual(await sem.json());
+    expect(caixa.length).toBe(antes); // respondeu sem esperar o e-mail
+    soltar();
+    await Promise.all(pendentes);
+    expect(caixa.length).toBe(antes + 1);
+    expect(caixa.at(-1)!.to).toBe('gui@exemplo.com');
+  });
+
   it('tentativas simultâneas não passam de 5 por código', async () => {
     const env = testEnv();
     const { mailer, caixa } = await pessoaComConta(env, 'ema@exemplo.com');

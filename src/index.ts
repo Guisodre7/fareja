@@ -8,8 +8,8 @@ import { registrarEvolucao } from './evolucao';
 
 // O arquivo principal do Worker só exporta o handler: o runtime trata cada export nomeado como um entrypoint.
 export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
-    return withHeaders(await handleRequest(req, env));
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    return withHeaders(await handleRequest(req, env, { waitUntil: (p) => ctx.waitUntil(p) }));
   },
 
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {

@@ -63,6 +63,8 @@ const jsonError = (status: number, error: string) =>
 export interface RequestDeps {
   fetch?: typeof fetch;
   now?: () => Date;
+  /** ctx.waitUntil do Worker: trabalho que segue depois da resposta (ex.: e-mail de login). */
+  waitUntil?: (p: Promise<unknown>) => void;
 }
 
 /** Página "acesso restrito" com a marca (arquivo estático), com o status pedido. */
@@ -165,7 +167,7 @@ export async function handleRequest(req: Request, env: Env, deps: RequestDeps = 
       // painel pessoal provisório: os mesmos arquivos de /painel/, servidos em /viagens/
       return env.ASSETS ? env.ASSETS.fetch(new Request(new URL(`/painel/${path.slice('/viagens/'.length)}${url.search}`, url), req)) : new Response('Not found', { status: 404 });
     }
-    if (path.startsWith('/api/app/')) return handleAppApi(req, env, { now, fetch: doFetch });
+    if (path.startsWith('/api/app/')) return handleAppApi(req, env, { now, fetch: doFetch, waitUntil: deps.waitUntil });
     if (path.startsWith('/api/')) return jsonError(404, 'Rota não encontrada.');
     if (!isFile(path)) {
       if (!APP_PAGES.includes(path.replace(/\/+$/, '') || '/')) return redirect(`https://${APP_HOST}/`);
@@ -175,7 +177,7 @@ export async function handleRequest(req: Request, env: Env, deps: RequestDeps = 
   // a API das contas só existe no app (e no `wrangler dev`)
   if (path.startsWith('/api/app/')) {
     if (role !== 'local') return jsonError(404, 'Rota não encontrada.');
-    return handleAppApi(req, env, { now, fetch: doFetch });
+    return handleAppApi(req, env, { now, fetch: doFetch, waitUntil: deps.waitUntil });
   }
 
   if (path.startsWith('/api/')) return handleApi(req, env, { now: deps.now, fetch: deps.fetch, actor });
