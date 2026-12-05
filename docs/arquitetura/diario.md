@@ -400,3 +400,9 @@ Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entr
 - Taxa de resultado: evolução dia a dia no admin (46c336c, ec56026); ADR 0020 com as alavancas, aguardando a Receita.
 - UX: axe (WCAG 2.2 AA) em site, convite, nova viagem e conta, nos dois temas: sem violações (5224d5e). Conta: próxima consulta "em 1 h 2 min" e cartão dos avisos logo abaixo do "Pronto" (bbafed3).
 - Ficaram para depois (sem ação do CEO): lista em pendencias-guilherme.md, seção "Revisão ampla de 04/12/2026".
+
+## 05/12/2026: alavanca B, revisão do frontend e protótipo
+
+- ADR 0020: correções da Receita e decisão registrada antes de coletar (571188e). Alavanca B no ar desde a grade das 00h UTC (7e0c692, 70f77f5): foto por horário (cidade e cada aeroporto) em `research_airport_slots`, cota própria `pesquisa-aeroportos`; primeira conferência: 7 fotos, 20 respostas, 1 sem resposta, nada da régua bloqueado. Leitura para a Receita em 19/12.
+- Revisão do frontend (313d2e7): link de entrada que falha não prende a tela; "Confirmar: apagar" volta em 8 s (antes travava a atualização); horas todas em Brasília; avisos sem service worker em português; aviso sem endereço abre a conta; leitor de tela com "para" e nome da viagem nos botões; admin mostra as cotas da conferência e da medição por aeroporto. Axe sem violações nas 4 telas e 2 temas.
+- Protótipo das telas do público (detalhe da viagem, entrar, página pública) no Claude Design, mandado ao CEO pela Sala (mensagem 18). Implementar só depois da resposta.
