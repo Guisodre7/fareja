@@ -871,7 +871,13 @@ async function renderFontes(main) {
         </section>`;
     })
     .join('');
-  main.innerHTML = `${cabeca('Fontes e cotas', 'Cada fonte é independente: a falha de uma não para as outras. Os limites por hora, dia e mês param as consultas antes da cota da fonte.')}${linhas}`;
+  const cotas = (d.cotas || [])
+    .map((c) => `<tr><th scope="row">${esc(c.nome)}</th><td class="n">${fmtInt(c.uso.hour)}/${fmtInt(c.limites.maxPerHour)}</td><td class="n">${fmtInt(c.uso.day)}/${fmtInt(c.limites.maxPerDay)}</td><td class="n">${fmtInt(c.uso.month)}/${fmtInt(c.limites.maxPerMonth)}</td></tr>`)
+    .join('');
+  const blocoCotas = cotas
+    ? `<section class="superficie rolagem"><h2 class="fonte-titulo">Outras cotas</h2><table><caption>Chamadas que não são uma fonte do agendador, mas gastam a mesma API.</caption><thead><tr><th>Uso</th><th class="n">Hora</th><th class="n">Dia</th><th class="n">Mês</th></tr></thead><tbody>${cotas}</tbody></table></section>`
+    : '';
+  main.innerHTML = `${cabeca('Fontes e cotas', 'Cada fonte é independente: a falha de uma não para as outras. Os limites por hora, dia e mês param as consultas antes da cota da fonte.')}${linhas}${blocoCotas}`;
   main.querySelectorAll('[data-reativar],[data-recalibrar]').forEach((b) =>
     b.addEventListener('click', async () => {
       b.disabled = true;

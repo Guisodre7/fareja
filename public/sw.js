@@ -1,4 +1,6 @@
 /* Raero — service worker: recebe notificações push e abre o painel ao tocar. Não guarda dados. */
+// sem endereço no aviso: no app, a conta; no painel pessoal (admin), os alertas
+const PADRAO = self.location.hostname.startsWith('app.') ? '/conta' : '/painel/#alertas';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
@@ -19,14 +21,14 @@ self.addEventListener('push', (event) => {
     badge: '/icon-192.png',
     tag: data.tag || 'radar-aereo',
     renotify: true,
-    data: { url: data.url || '/painel/#alertas' },
+    data: { url: data.url || PADRAO },
   });
   event.waitUntil(Promise.all([avisarTelas, mostrar]));
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const target = new URL((event.notification.data && event.notification.data.url) || '/painel/#alertas', self.location.origin);
+  const target = new URL((event.notification.data && event.notification.data.url) || PADRAO, self.location.origin);
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
       for (const client of list) {

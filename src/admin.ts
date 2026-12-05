@@ -11,6 +11,8 @@ import { verifySession } from './auth';
 import { ensureSeed, getActiveConfig, getState, getUsage } from './db';
 import type { Env } from './env';
 import { lerEvolucao } from './evolucao';
+import { CONFIRM_LIMITS, CONFIRM_SOURCE } from './confirm';
+import { AEROPORTOS_FONTE, AEROPORTOS_LIMITES } from './sources/research';
 import { loadSeries, median, phase0Metrics, resultRate, dropDurations, type Series } from './metrics';
 import { flexResultRate, horaBoaAccuracy, horizonteDias } from './metrics-flex';
 import { sourceStatuses } from './scheduler';
@@ -298,7 +300,14 @@ async function sourcesDetail(env: Env, now: Date) {
       background: Boolean(ADAPTERS.find((a) => a.id === s.id)?.background),
     })),
   );
-  return { sources };
+  // cotas que não são uma fonte do agendador, mas gastam a mesma API: aparecem para ninguém ser pego de surpresa
+  const cotas = await Promise.all(
+    [
+      { id: CONFIRM_SOURCE, nome: 'Conferência do preço do aviso (SerpApi)', limites: CONFIRM_LIMITS },
+      { id: AEROPORTOS_FONTE, nome: 'Medição por aeroporto (ADR 0020, alavanca B; Travelpayouts)', limites: AEROPORTOS_LIMITES },
+    ].map(async (c) => ({ ...c, uso: await getUsage(env.DB, c.id, now) })),
+  );
+  return { sources, cotas };
 }
 
 export function schedulerHealth(lastCron: string | null, now: Date): { healthy: boolean; minutesAgo: number | null } {

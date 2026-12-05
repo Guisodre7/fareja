@@ -598,7 +598,7 @@ function desdeOAviso(v) {
 function blocoConferencia(v, b) {
   const c = b.conferencia;
   if (!c) return '';
-  const hora = new Date(c.conferidoEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const hora = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }).format(new Date(c.conferidoEm));
   if (c.situacao === 'diferente') {
     return `<p class="small aviso-preco">No Google Flights às ${hora}, a partir de ${brl(c.googleMenor)}: o preço pode ter mudado.</p>`;
   }
@@ -674,7 +674,7 @@ function cartaoViagem(v) {
       <div class="bilhete-cima">
         <h3 class="rota" id="tv-${v.id}">
           <span class="ponta"><span class="cidade">${cidade(v.origem)}</span><span class="cod">${detalhe(v.origem)}</span></span>
-          <span class="aviao" aria-label="para">✈</span>
+          <span class="aviao" aria-hidden="true">✈</span><span class="visualmente-oculto">para</span>
           <span class="ponta fim"><span class="cidade">${cidade(v.destino)}</span><span class="cod">${detalhe(v.destino)}</span></span>
         </h3>
         <p class="bilhete-info"><span>${esc(quandoVai)}, só ida</span><span>${esc(grupoTexto(v))}</span></p>
@@ -692,8 +692,8 @@ function cartaoViagem(v) {
         ${preco}
         ${v.diaDe || v.diaAte || v.soDireto || v.maxPorPessoa ? `<p class="small muted">${esc(resumoViagem(v))}</p>` : ''}
         <div class="acoes acoes-viagem">
-          <button class="btn" data-acao="${v.situacao === 'ativa' ? 'pausar' : 'retomar'}" data-id="${v.id}">${v.situacao === 'ativa' ? 'Pausar' : 'Retomar'}</button>
-          <button class="btn" data-acao="apagar" data-id="${v.id}">Apagar</button>
+          <button class="btn" data-acao="${v.situacao === 'ativa' ? 'pausar' : 'retomar'}" data-id="${v.id}" aria-label="${v.situacao === 'ativa' ? 'Pausar' : 'Retomar'} a viagem ${cidade(v.origem)} para ${cidade(v.destino)}">${v.situacao === 'ativa' ? 'Pausar' : 'Retomar'}</button>
+          <button class="btn" data-acao="apagar" data-id="${v.id}" aria-label="Apagar a viagem ${cidade(v.origem)} para ${cidade(v.destino)}">Apagar</button>
         </div>
         ${v.situacao === 'ativa' && v.convites.enviados < v.convites.limite ? `
         <form class="convidar" data-convidar="${v.id}" novalidate>
@@ -808,15 +808,25 @@ async function carregarViagens(silencioso = false) {
   ligarRelogio();
   alvo.querySelectorAll('article[id]').forEach((art) => art.querySelectorAll('details').forEach((x, i) => abertos.has(`${art.id}:${i}`) && (x.open = true)));
   if (mudou) {
-    const h = new Date();
-    $('#atualizado').textContent = `Atualizado às ${String(h.getHours()).padStart(2, '0')}:${String(h.getMinutes()).padStart(2, '0')}.`;
+    // mesmo fuso das outras horas da tela (Brasília)
+    $('#atualizado').textContent = `Atualizado às ${new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }).format(new Date())}.`;
   }
   alvo.querySelectorAll('[data-acao]').forEach((b) =>
     b.addEventListener('click', async () => {
       if (b.dataset.acao === 'apagar' && b.dataset.confirmar !== '1') {
         b.dataset.confirmar = '1';
+        b.dataset.rotulo = b.getAttribute('aria-label') ?? '';
         b.textContent = 'Confirmar: apagar';
+        b.setAttribute('aria-label', `Confirmar: ${b.dataset.rotulo.replace(/^A/, 'a')}`);
         b.classList.add('perigo');
+        // desistiu: em 8 s o botão volta ao normal e a tela volta a se atualizar sozinha
+        setTimeout(() => {
+          if (!b.isConnected || b.dataset.confirmar !== '1') return;
+          delete b.dataset.confirmar;
+          b.textContent = 'Apagar';
+          b.setAttribute('aria-label', b.dataset.rotulo);
+          b.classList.remove('perigo');
+        }, 8_000);
         return;
       }
       b.disabled = true;
@@ -825,7 +835,15 @@ async function carregarViagens(silencioso = false) {
         carregarViagens();
       } catch (e) {
         b.disabled = false;
-        b.insertAdjacentHTML('afterend', `<span class="erro" role="alert">${esc(e.message)}</span>`);
+        // uma mensagem só por botão: tentar de novo troca o texto em vez de empilhar
+        let erro = b.nextElementSibling?.classList.contains('erro-acao') ? b.nextElementSibling : null;
+        if (!erro) {
+          erro = document.createElement('span');
+          erro.className = 'erro erro-acao';
+          erro.setAttribute('role', 'alert');
+          b.after(erro);
+        }
+        erro.textContent = e.message;
       }
     }),
   );
@@ -1309,6 +1327,10 @@ async function montarNotificacoes() {
     }
   }
   $('#push-ligar')?.addEventListener('click', async (ev) => {
+    if (!reg) {
+      $('#erro-push').textContent = `Não deu para preparar os avisos neste ${aqui.nav}. Recarregue a página e tente de novo; numa janela anônima, os avisos não funcionam.`;
+      return;
+    }
     ocupado(ev.target, true, 'Ativando…');
     try {
       const perm = await comPrazo(Notification.requestPermission(), 25_000, `O ${aqui.nav} ainda não respondeu ao pedido de permissão. Procure o aviso perto do endereço (ou o sino na barra), escolha Permitir e toque em "Tentar de novo".`);
@@ -1351,11 +1373,11 @@ async function render() {
     if (path === '/junto') return telaJunto(tokenDoEndereco());
     if (path === '/criar') {
       const token = tokenDoEndereco();
-      if (token) return criarComLink(token);
+      if (token) return await criarComLink(token);
     }
     if (path === '/entrar') {
       const token = tokenDoEndereco();
-      if (token) return entrarComLink(token);
+      if (token) return await entrarComLink(token);
     }
     const estado = await api('/api/app/estado');
     if (estado.entrou && path !== '/conta' && path !== '/nova-viagem') return ir('/conta', true);

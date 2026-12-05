@@ -185,7 +185,7 @@ export function legsDaRota(origin: string, destination: string): string[] {
  * Pico na hora da grade: ~54 tarefas de cidade × até 3 aeroportos ≈ 160.
  */
 export const AEROPORTOS_FONTE = 'pesquisa-aeroportos';
-const AEROPORTOS_LIMITES = { enabled: true, minIntervalMinutes: 0, maxPerHour: 200, maxPerDay: 1600, maxPerMonth: 50000, validityMinutes: 180 };
+export const AEROPORTOS_LIMITES = { enabled: true, minIntervalMinutes: 0, maxPerHour: 200, maxPerDay: 1600, maxPerMonth: 50000, validityMinutes: 180 };
 
 /** Só na grade da medição antiga (de 3 em 3 h): a de hora em hora não multiplica as chamadas por aeroporto. */
 export const naGradeDe3h = (now: Date) => now.getUTCHours() % 3 === 0;

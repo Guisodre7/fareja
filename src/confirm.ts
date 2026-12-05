@@ -12,7 +12,7 @@ import { AEROPORTOS_DA_CIDADE, PLACES } from './places';
 /** Teto mensal somado (SerpApi antiga + conferências): abaixo das 250 buscas grátis por mês. */
 export const SERPAPI_MONTHLY_CEILING = 230;
 export const CONFIRM_SOURCE = 'serpapi-confirma';
-const CONFIRM_LIMITS = { enabled: true, minIntervalMinutes: 0, maxPerHour: 6, maxPerDay: 15, maxPerMonth: SERPAPI_MONTHLY_CEILING, validityMinutes: 180 };
+export const CONFIRM_LIMITS = { enabled: true, minIntervalMinutes: 0, maxPerHour: 6, maxPerDay: 15, maxPerMonth: SERPAPI_MONTHLY_CEILING, validityMinutes: 180 };
 /** Diferença acima da qual o preço do Google é considerado "diferente" do visto na Aviasales. */
 const TOLERANCIA = 0.1;
 /** Para o mais barato ir para o destaque: economia de 8% ou mais, ou R$ 50 ou mais por pessoa. */
