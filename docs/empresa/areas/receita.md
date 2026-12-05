@@ -107,3 +107,5 @@ Correções pedidas:
 2. **A, hora em hora:** nada de comparar períodos diferentes. No mesmo período, comparar a série de hora em hora com ela mesma afinada para a grade antiga de 3 em 3 h, sempre com a duração das quedas novas.
 3. **Regra de decisão antes de coletar:** a medida, a amostra mínima e o ganho mínimo (sugestão: +2 pontos, com o intervalo de 95% acima de zero) ficam registrados na ADR.
 4. **O número ao CEO é sempre a mesma régua (0016/0019),** com a coleta nova ao lado da antiga.
+
+**Conferência da coleta B, 05/12/2026 (só SELECT, 00h00 a 12h55 UTC).** 184 fotos, 440 respostas de aeroporto, 39 nulas (8,9%). Em 1.596 pares (horário, data), o menor por aeroporto foi **igual** ao da cidade em 100% dos casos e **menor em 0%**. Ainda não é veredito: a leitura combinada é em 19/12. O sinal inicial é de que a consulta por cidade já devolve o mínimo dos aeroportos. As 4 datas vistas só no aeroporto seguem a regra do conjunto fixo e não contam como queda.
