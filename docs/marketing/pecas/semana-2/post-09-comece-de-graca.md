@@ -1,4 +1,4 @@
-# Post 9 — Comece de graça
+# Post 9 — Entre na lista. É de graça.
 
 **Peça:** `post-09-comece-de-graca.png` (1080×1350). Sem preço. Respeita o cadastro fechado (Alfa só por convite).
 

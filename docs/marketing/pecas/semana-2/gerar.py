@@ -94,7 +94,7 @@ page('post-08-prova-do-preco.html',f'''<div class="pg" style="background:#FFFFFF
 # 9 — comece de graça, por convite
 page('post-09-comece-de-graca.html',f'''<div class="pg" style="background:#176B57;color:#fff">
 <div>{sized(white,66)}</div>
-<h1 style="margin-top:130px;font-size:112px;line-height:1.04;font-weight:800;letter-spacing:-1.5px">Comece<br><span style="color:#9BE3B6">de graça.</span></h1>
+<h1 style="margin-top:130px;font-size:112px;line-height:1.04;font-weight:800;letter-spacing:-1.5px">Entre na lista.<br><span style="color:#9BE3B6">É de graça.</span></h1>
 <p style="margin-top:48px;font-size:44px;line-height:1.35;font-weight:600;color:#fff;max-width:880px">O Raero está abrindo aos poucos, por convite.</p>
 <p style="margin-top:22px;font-size:38px;line-height:1.38;color:#E3F3EA;max-width:880px">Entre na lista em raero.com.br e a gente avisa quando chegar a sua vez.</p>
 <p style="margin-top:48px;font-size:28px;line-height:1.4;color:#E3F3EA;max-width:880px">Grátis: o Raero ganha comissão quando você compra pelo link. O preço para você é o mesmo.</p>

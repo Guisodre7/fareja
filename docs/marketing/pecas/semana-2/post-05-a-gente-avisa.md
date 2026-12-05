@@ -6,7 +6,7 @@
 
 Você não precisa abrir site nenhum para saber se o preço caiu. Quando cai, o aviso chega no celular (ou no e-mail, se preferir), com o preço por pessoa e o total do grupo.
 
-O aviso vem quando o preço cai pelo menos 5% desde que você começou a acompanhar, ou quando fica abaixo do limite que você escolher.
+O aviso vem quando o preço fica pelo menos 5% abaixo do último preço avisado (ou do preço de quando você começou a acompanhar), ou abaixo do limite que você escolher.
 
 Os valores da imagem são um exemplo, não uma oferta. Preço muda: confira sempre no site antes de pagar.
 
