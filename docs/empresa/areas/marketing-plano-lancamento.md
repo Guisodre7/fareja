@@ -1,8 +1,25 @@
 # Plano de lançamento do Raero — dez/2026 a jun/2027
 
-Head de Marketing e Crescimento. Versão 1, 04/12/2026. **Situação: APROVADO pelo CEO pelo botão da Sala em 04/12/2026, 9h17 (Brasília) — pedido #7; kit da semana 1 aprovado no pedido #8, mesma hora.** Revisado pelo Head de Operações (R1). O plano aprovado **não** libera verba nem abre o cadastro: cada um desses passos continua sendo pedido próprio. Até 04/12, nada foi publicado, postado, enviado ou pago.
+Head de Marketing e Crescimento. Versão 1, 04/12/2026; **versão 2, 05/12/2026: foco em tráfego pago (seção 0)**. **Situação: APROVADO pelo CEO pelo botão da Sala em 04/12/2026, 9h17 (Brasília) — pedido #7; kit da semana 1 aprovado no pedido #8, mesma hora.** Revisado pelo Head de Operações (R1). O plano aprovado **não** libera verba nem abre o cadastro: cada um desses passos continua sendo pedido próprio. Até 04/12, nada foi publicado, postado, enviado ou pago.
 
 Lido junto com: `docs/marketing/aquisicao.md` (conta do CAC, canais, Meta Ads), `docs/empresa/estrutura.md` (alçadas), `DESIGN.md` (voz). Toda meta numérica deste plano é **meta inicial, a recalibrar com dado**; nenhum número de mercado foi inventado.
+
+---
+
+## 0. Mudança de estratégia — pedido do CEO de 05/12/2026 (versão 2; vale sobre o resto do documento)
+
+**Decisão do CEO (recebida pela sessão principal em 05/12):** os clientes vêm do **tráfego pago (Meta Ads e Google Ads)**. Não haverá inbound/orgânico como canal, nem parcerias. **Seguidores e posts não são meta.** O Instagram @raero.app (já criado, com a bio e o link do kit) é **vitrine mínima**: o lugar para onde olha quem clicou no anúncio e quer saber se o Raero é sério.
+
+O que muda neste plano:
+1. **Orgânico vira vitrine mínima:** 9 posts fixos no perfil (semana 1: posts 1 a 3; semana 2: posts 4 a 9, em `docs/marketing/pecas/semana-2/`), publicados à mão pelo CEO. Depois disso, sem ritmo de 3 posts por semana nem calendário de stories: só uma atualização quando houver dado novo forte ou mudança no produto. Caixinha de perguntas, reels de rotina e imprensa saem do plano.
+2. **O foco é o teste pago**, que continua dependendo do "sim" do CEO para a verba pelo botão da Sala. Proposta (a ser levada como pedido próprio, com valor e prazo):
+   - **Teste 1 — Meta Ads para a lista de espera (jan–fev/2027):** campanha "Cadastros" apontando para raero.com.br com UTM, sem pixel; mede **custo por inscrito**; os inscritos que vierem do anúncio entram nas ondas da Alfa, e daí sai o **custo por ativado**. Verba proposta: R$ 1.500 em 4 semanas. Pré-requisitos: conta de anúncios da Meta criada pelo CEO; criativos revisados por Operações (sem atributo pessoal de quem vê).
+   - **Teste 2 — São João (abr–mai/2027):** como na Fase E, ajustado pelo que o Teste 1 ensinar.
+   - **Google Ads de busca:** só depois das páginas de rota existirem (Fase C), com termos de cauda longa e negativas com nomes de companhias.
+3. **Metas:** saem "alcance orgânico" e seguidores. Ficam inscritos por campanha paga, ativados, convites "acompanhar junto" aceitos e **custo por ativado** (seção 3).
+4. **Automação de criar ou publicar posts:** não será feita agora (pendência futura registrada pela sessão principal). O CEO publica à mão.
+
+Continua valendo: cadastro aberto só com o sim do CEO **e** revisão jurídica (cenário base: Alfa por convite + lista); nada publicado, enviado ou pago sem o botão da Sala.
 
 ---
 
@@ -53,6 +70,8 @@ Legenda: **[CEO]** precisa do "sim" pelo botão da Sala ou de uma ação dele ·
 | **14/12** | **17/12: nova medição da Fase 0 [Rec]** — escolho os fatos para os posts de janeiro só com o número novo. CEO aprova o kit pelo botão **[CEO, até 18/12]**. Onda 1 da Alfa preparada: 10 convites para pessoas próximas do CEO que vão viajar no 1º semestre (família/amigos; o CEO indica, eu escrevo a mensagem) **[CEO]**. |
 
 ### Fase B — Pré-lançamento no Instagram + lista de espera (21/12 a 31/01)
+
+> **Versão 2 (05/12):** a partir de 21/12, o CEO publica os 9 posts da vitrine (1 a 3, depois 4 a 9) no ritmo que quiser; as linhas de stories, caixinha de perguntas, reels de rotina e "3 posts por semana" abaixo **ficam canceladas**. O que segue valendo nesta fase: ondas 1 e 2 da Alfa e o relatório de lista por UTM. Em janeiro, o **Teste 1 de Meta Ads** (seção 0), se o CEO aprovar a verba.
 | Semana | O que acontece |
 |---|---|
 | **21/12** | Publicação dos posts 1, 2 e 3 (o CEO publica, ou a ferramenta que ele autorizar). Stories fixados: "O que é", "É grátis?", "iPhone". **Onda 1 da Alfa: 10 convites.** Natal: nada de peça de "promoção de Natal" (dezembro é tarde para Natal; seção 5 de `aquisicao.md`). |

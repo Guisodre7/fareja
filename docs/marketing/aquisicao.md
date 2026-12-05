@@ -1,6 +1,8 @@
 # Aquisição de usuários do Raero — estratégia e anúncios
 
-Atualizado em 01/12/2026. Lido junto com `docs/agentes/contexto-raero.md`. Tudo que é número de mercado aqui está marcado como **hipótese a medir**: nada foi inventado como fato.
+Atualizado em 01/12/2026; decisão de canal em 05/12/2026 (abaixo). Lido junto com `docs/agentes/contexto-raero.md`. Tudo que é número de mercado aqui está marcado como **hipótese a medir**: nada foi inventado como fato.
+
+> **Decisão do CEO, 05/12/2026:** os clientes vêm do **tráfego pago** (Meta Ads e Google Ads). Inbound/orgânico e parcerias não são canal; seguidores e posts não são meta. O Instagram @raero.app é **vitrine mínima** (9 posts fixos, publicados à mão). Na seção 4, os itens 2 (conteúdo), 4 (grupos) e 7 (imprensa e criadores) ficam **suspensos**; o item 1 (indicação "acompanhar junto", dentro do produto) continua, porque baixa o custo por ativado do pago. A ordem de execução da seção 7 passa a ser: UTM (feito) → **teste de Meta Ads para a lista de espera** (com o sim do CEO para a verba) → páginas de rota → Google Ads de cauda longa → decidir escalar pelo custo por ativado. Plano detalhado: `docs/empresa/areas/marketing-plano-lancamento.md`, seção 0.
 
 ## 1. A conta que manda em tudo
 
