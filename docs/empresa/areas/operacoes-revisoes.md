@@ -7,6 +7,7 @@ Para pedir revisão, mande: o texto final, a imagem, onde vai sair (canal), e a 
 | Data | Quem pediu | Peça | Decisão | Motivo e correção |
 |---|---|---|---|---|
 | 04/12/2026 | Head de Marketing | Plano de lançamento (`marketing-plano-lancamento.md`, seções 1, 2 e 5) + kit da semana 1 (bio, posts 1–3), commit 091a102 | **APROVADO COM AJUSTES** | Ver abaixo (R1) |
+| 05/12/2026 | Head de Marketing | Kit da semana 2: posts 4 a 9 (`docs/marketing/pecas/semana-2/`), commit ecc09f8 | **APROVADO COM AJUSTES** | Ver abaixo (R2) |
 
 ### R1 — Plano de lançamento + kit da semana 1 (04/12/2026)
 
@@ -28,3 +29,20 @@ Para pedir revisão, mande: o texto final, a imagem, onde vai sair (canal), e a 
 **Transparência da comissão:** ok nos posts 2 e 3 (peça e legenda). O post 1 não fala de dinheiro além de "grátis"; aceitável. Recomendo pôr a frase da comissão também na legenda do post 1, porque ele diz "grátis".
 
 **Conferência dos ajustes (04/12/2026, commit 1059960):** 1 a 4 feitos e conferidos (peças, legendas, plano e `post-02-fonte.md`); recomendados 5 a 8 e 10 também aplicados. **R1 encerrada: liberada para o CEO** (boletim #5, aprovação #7). Ajustes 1 a 4 conferidos; com eles, segue para o CEO. Não preciso rever de novo, desde que nada mais mude. Fontes legais conferidas no texto oficial em 04/12/2026 (CDC arts. 31, 36, 37, 38; CONAR art. 27); a política de atributos pessoais da Meta (ajuste 8) ainda não foi conferida.
+
+
+### R2 — Kit da semana 2, posts 4 a 9 (05/12/2026)
+
+**Conferência do dado do post 7** (D1 `research_observations`, SAO-JPA, ida 2027-01-11): as 6 leituras batem com `post-07-fonte.md`. 29/11 20h25 R$ 745; 02/12 3h25 R$ 509; 04/12 21h20 R$ 1.035 (horário de Brasília) ✔. O título "o Raero viu cair às 3h25" é exato: não afirma a hora da queda na fonte.
+
+**Ajuste obrigatório:**
+1. **Legenda do post 5:** "O aviso vem quando o preço cai pelo menos 5% desde que você começou a acompanhar" está inexato. Pela regra real (`src/targets.ts`, `decideAlert`), a referência é o **último preço avisado**; só antes do primeiro aviso ela é o preço de quando a pessoa começou. Trocar por: "O aviso vem quando o preço fica pelo menos 5% abaixo do último preço avisado (ou do preço de quando você começou a acompanhar), ou abaixo do limite que você escolher." (CDC art. 37 §1º). A frase da peça ("cai pelo menos 5% ou fica abaixo do limite") pode ficar.
+
+**Recomendados (não bloqueiam):**
+2. **Post 7, legenda:** "O Raero olha, e avisa quem está acompanhando" → "O Raero olha, e avisaria quem estivesse acompanhando essa viagem". A medição é da Fase 0, não um aviso que alguém recebeu. Hoje ninguém acompanha essa rota, e o presente sugere que o aviso foi enviado.
+3. **Post 7, urgência:** do jeito que está, é **ok**. Mostrar que o preço subiu depois é fato medido, sem "corra" e sem previsão (CONAR art. 23; `DESIGN.md`). Mas **não vale como anúncio pago** sem nova revisão: com verba e um botão de ação, "▲ subiu R$ 1.035" vira pressão. Se for para a Meta, volta para mim.
+4. **Post 9, título** "Comece de graça." com o cadastro fechado: o texto logo abaixo explica ("por convite… entre na lista"), então o risco é baixo. Mais exato: "Entre na lista. É de graça."
+5. **Posts 5 e 8 (exemplos):** **ok**. O selo "Exemplo ilustrativo · valores fictícios" está na peça e na legenda, e o formato é o do aviso real. Fonte genérica no post 8 também ok (regra da casa: não nomear concorrente).
+6. **Posts 4, 6 e 9:** ok. Comissão explicada, "site da companhia aérea ou da agência", conta de exemplo com rótulo, cadastro fechado respeitado.
+
+Com o ajuste 1 feito, segue para o CEO sem nova revisão, desde que nada mais mude. **Mudança de estratégia (canal pago):** todo criativo de anúncio vem para Operações antes de rodar (Meta: não afirmar atributo pessoal; destino com conteúdo próprio; sem urgência).
