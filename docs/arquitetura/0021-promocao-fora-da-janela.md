@@ -1,6 +1,6 @@
 # 0021 — Promoção fora da janela
 
-**Situação:** proposta (05/12/2026). Pedido do CEO (05/12): quando aparecer, na mesma rota, uma tarifa muito mais barata numa data fora da data ou da janela da pessoa, o Raero recomenda também. Exemplo que ele viu: Salvador → Rio, 29/12, R$ 255 na LATAM. Antes de avisar alguém: Receita valida o gatilho; CEO decide se vem ligado por padrão.
+**Situação:** gatilho validado pela Receita com 5 correções (05/12/2026, 14h35 UTC), incorporadas abaixo; recontagem com as correções em andamento. Pedido do CEO (05/12): quando aparecer, na mesma rota, uma tarifa muito mais barata numa data fora da data ou da janela da pessoa, o Raero recomenda também. Exemplo que ele viu: Salvador → Rio, 29/12, R$ 255 na LATAM. Antes de avisar alguém: Receita valida o gatilho; CEO decide se vem ligado por padrão.
 
 ## O dado que define o gatilho (produção, 05/12, só leitura; 24 rotas da medição, retratos a cada 6 h, janelas de ±3 dias, 7+ dias de antecedência)
 
@@ -16,7 +16,9 @@
 
 ## Proposta
 
-1. **Gatilho:** data da mesma rota, fora da janela da viagem, a até 15 dias dela (mesmo mês na primeira versão, ver 5), com 7+ dias de antecedência, cujo preço **caiu 20% ou mais nas últimas 24 h** e que está **30% ou mais abaixo do menor preço da janela** OU **abaixo do preço máximo** que a pessoa definiu.
+1. **Gatilho (com as correções da Receita):** data da mesma rota, fora da janela da viagem, a até 15 dias dela (mesmo mês na primeira versão, ver 5), com 7+ dias de antecedência, que:
+   - tinha preço observado nas 24 h anteriores e **caiu 20% ou mais** desde então (data que aparece pela primeira vez, ou volta depois de sumir, não "caiu" e não dispara);
+   - E está **30% ou mais e pelo menos R$ 50 por pessoa abaixo do menor preço da janela**, OU está **abaixo do teto da pessoa E abaixo do menor preço da janela** (abaixo do teto mas acima da janela não economiza nada).
 2. **Prova e conferência:** igual aos avisos normais (ADR 0018): fonte, valor, hora e link guardados; conferência no Google Flights (SerpApi) dentro da cota; sem conferência, o aviso diz isso.
 3. **Frequência:** no máximo 1 por viagem a cada 7 dias, e nunca a mesma data duas vezes.
 4. **Texto** (voz do DESIGN.md, sem urgência nem "imperdível"): título "Fora das suas datas: {cidade} → {cidade}, {dia}: R$ {preço}"; corpo "Bem abaixo do que você está acompanhando ({dias}: a partir de R$ {menor da janela}). Se der para mudar a data, vale olhar. Preço indicativo: confira no site antes de pagar."
@@ -25,6 +27,10 @@
 7. **Escolha da pessoa:** "Avisar também promoções fora das minhas datas", na viagem. **Decisão do CEO:** ligado ou desligado por padrão (pedido na Sala). Recomendação: ligado só para viagens com janela de dias (quem escolheu o mês inteiro já recebe o mês todo), desligado para data fixa.
 8. **Medida:** quantas promoções avisadas, quantas confirmadas no Google Flights, cliques e quanto a pessoa economizaria contra a janela. Na Fase 0, à parte das taxas (não entra na régua).
 
+## Regra de desligar (registrada antes de ligar)
+
+Nas 2 primeiras semanas: fração dos avisos confirmados na SerpApi e fração em que o preço ainda estava lá no clique (`offer_clicks.via` + preço). **Menos de 50% confirmados: o gatilho desliga e volta para a Receita.**
+
 ## Testes
 
-Unitários do gatilho (queda de 24 h, distância da janela, 30% e preço máximo, frequência), prova guardada, link da data certa, preferência desligada não avisa; e2e: aviso de promoção aparece na conta com o botão da data dela.
+Unitários do gatilho (data nova a R$ 200 não avisa; queda de 24 h; abaixo do teto mas acima da janela não avisa; menos de R$ 50 não avisa; distância da janela, 30% e preço máximo, frequência), prova guardada, link da data certa, preferência desligada não avisa; e2e: aviso de promoção aparece na conta com o botão da data dela.
