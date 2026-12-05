@@ -109,3 +109,15 @@ Correções pedidas:
 4. **O número ao CEO é sempre a mesma régua (0016/0019),** com a coleta nova ao lado da antiga.
 
 **Conferência da coleta B, 05/12/2026 (só SELECT, 00h00 a 12h55 UTC).** 184 fotos, 440 respostas de aeroporto, 39 nulas (8,9%). Em 1.596 pares (horário, data), o menor por aeroporto foi **igual** ao da cidade em 100% dos casos e **menor em 0%**. Ainda não é veredito: a leitura combinada é em 19/12. O sinal inicial é de que a consulta por cidade já devolve o mínimo dos aeroportos. As 4 datas vistas só no aeroporto seguem a regra do conjunto fixo e não contam como queda.
+
+## Gatilho "promoção fora da janela" (ADR 0021, fe1a89f), 05/12/2026
+
+**Validado com 5 correções** (parecer enviado ao Engenheiro):
+
+1. "Caiu 20% em 24 h" exige preço anterior daquela data nas 24 h. Data nova ou que reaparece não dispara (viés de cobertura).
+2. O caminho pelo teto da pessoa vale só se a data também ficar abaixo do menor preço da janela.
+3. Economia mínima de R$ 50 por pessoa abaixo do menor preço da janela.
+4. Recontagem com denominador (janelas avaliadas), datas-promoção distintas (rota + data) e quanto tempo cada preço durou.
+5. Regra de desligar, registrada antes: se menos de 50% dos avisos forem confirmados na SerpApi nas 2 primeiras semanas, o gatilho desliga.
+
+O gatilho fica fora da régua da Fase 0. Se vem ligado por padrão, decide o CEO.
