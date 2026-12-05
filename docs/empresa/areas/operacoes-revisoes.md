@@ -45,4 +45,6 @@ Para pedir revisão, mande: o texto final, a imagem, onde vai sair (canal), e a 
 5. **Posts 5 e 8 (exemplos):** **ok**. O selo "Exemplo ilustrativo · valores fictícios" está na peça e na legenda, e o formato é o do aviso real. Fonte genérica no post 8 também ok (regra da casa: não nomear concorrente).
 6. **Posts 4, 6 e 9:** ok. Comissão explicada, "site da companhia aérea ou da agência", conta de exemplo com rótulo, cadastro fechado respeitado.
 
+**Conferência dos ajustes (05/12/2026, commit 056b7a8):** ajuste 1 e recomendados 2, 3 e 4 feitos e conferidos (legendas, .md e o PNG do post 9). **R2 encerrada: liberada para o CEO** (aprovação #12).
+
 Com o ajuste 1 feito, segue para o CEO sem nova revisão, desde que nada mais mude. **Mudança de estratégia (canal pago):** todo criativo de anúncio vem para Operações antes de rodar (Meta: não afirmar atributo pessoal; destino com conteúdo próprio; sem urgência).
