@@ -121,3 +121,5 @@ Correções pedidas:
 5. Regra de desligar, registrada antes: se menos de 50% dos avisos forem confirmados na SerpApi nas 2 primeiras semanas, o gatilho desliga.
 
 O gatilho fica fora da régua da Fase 0. Se vem ligado por padrão, decide o CEO.
+
+**Atualização 06/12/2026: números da ADR 0021 validados** (3ee87dd). De 30/11 12h a 05/12 12h UTC: 16 de 1.518 instantes (1,05%), 7 de 318 janelas, 5 datas-promoção distintas, todas de SAO, cada uma durando 30 h ou mais. Conferi 2 casos na medição: SAO-JPA 11/01 (745 → 509, cerca de 66 h, depois subiu para 1.035) e SAO-SSA 15/01 (562 → 340, ainda 339–343 dois dias depois). Pode implementar desligado até a decisão do CEO.
