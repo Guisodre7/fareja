@@ -8,6 +8,7 @@
  */
 import { numeroDaFonte } from './sources/travelpayouts';
 import { confirmPrice, ondeEsta, type ConfirmResult } from './confirm';
+import { detectarPromo, promoLigada, type Promo } from './promo';
 import { talvezAvisarPorEmail } from './avisoEmail';
 import type { SourceSettings } from './config';
 import { acquireLock, releaseLock, reserveCall } from './db';
@@ -237,8 +238,29 @@ export async function evaluateTrips(env: Env, key: string, now: Date, doFetch: t
   let pushed = 0;
   // a mesma conferência (data e preço) serve para todas as viagens do alvo: não gasta a cota da SerpApi de novo
   const conferencias = new Map<string, Promise<ConfirmResult>>();
+  // promoção fora da janela (ADR 0021): preço de cada data 24 h atrás, só se a função estiver ligada
+  const promoAtiva = env.PROMO_FORA_JANELA === '1';
+  let antes = new Map<string, number>();
+  if (promoAtiva && trips.length) {
+    const { results: hist } = await db
+      // só preço visto entre 48 h e 24 h atrás: data que sumiu e voltou (o histórico não grava o sumiço) não "caiu"
+      .prepare('SELECT depart_date, price_per_pax FROM target_price_history WHERE target_key = ? AND observed_at <= ? AND observed_at >= ? ORDER BY observed_at')
+      .bind(key, new Date(now.getTime() - 86_400_000).toISOString(), new Date(now.getTime() - 2 * 86_400_000).toISOString())
+      .all<{ depart_date: string; price_per_pax: number }>();
+    antes = new Map(hist.map((h) => [h.depart_date, h.price_per_pax]));
+  }
   for (const t of trips) {
     try {
+      if (promoAtiva && promoLigada(t, env)) {
+        // erro na promoção não impede o aviso normal desta viagem
+        try {
+          const r = await avisarPromo(env, t, key, prices, antes, now, doFetch, conferencias);
+          alerts += r.alerts;
+          pushed += r.pushed;
+        } catch (e) {
+          logEvent(env, 'promo_erro', { viagem: t.id, msg: redact((e as Error).message, env) });
+        }
+      }
       const best = bestForTrip(t, prices, today);
       if (!best) continue;
       if (t.baseline_per_pax === null) {
@@ -288,6 +310,60 @@ export async function evaluateTrips(env: Env, key: string, now: Date, doFetch: t
     }
   }
   return { alerts, pushed };
+}
+
+/** Texto do aviso de promoção (ADR 0021; voz do DESIGN.md: sem urgência). */
+export function textoPromo(t: TripRow, p: Promo): { title: string; body: string } {
+  const dias = t.day_from !== null && t.day_to !== null ? (t.day_from === t.day_to ? `dia ${t.day_from}` : `dias ${t.day_from} a ${t.day_to}`) : t.day_from !== null ? `a partir do dia ${t.day_from}` : `até o dia ${t.day_to}`;
+  const n = payingPax(t);
+  const economia = Math.round((p.menorDaJanela - p.porPessoa) * n);
+  return {
+    title: `Fora das suas datas: ${shortCity(t.origin)} → ${shortCity(t.destination)}, ${dataCurta(p.data)}: ${brl(p.porPessoa)}`,
+    body: `Bem abaixo do que você está acompanhando (${dias}: a partir de ${brl(p.menorDaJanela)}${n > 1 ? `; ${brl(economia)} a menos para ${n} pessoas` : ''}). Se der para mudar a data, vale olhar. Preço indicativo: confira no site antes de pagar.`,
+  };
+}
+
+/** Promoção fora da janela desta viagem: prova, conferência (mesma cota e cache dos avisos), aviso e push. */
+async function avisarPromo(
+  env: Env,
+  t: TripRow,
+  key: string,
+  prices: { depart_date: string; price_per_pax: number }[],
+  antes: Map<string, number>,
+  now: Date,
+  doFetch: typeof fetch,
+  conferencias: Map<string, Promise<ConfirmResult>>,
+): Promise<{ alerts: number; pushed: number }> {
+  const db = env.DB;
+  const ts = now.toISOString();
+  const { results: avisadas } = await db.prepare("SELECT depart_date FROM trip_alerts WHERE trip_id = ? AND tipo = 'promo'").bind(t.id).all<{ depart_date: string }>();
+  const p = detectarPromo(t as TripRow & { promo_fora?: number | null; last_promo_at?: string | null }, prices, antes, localDate(now), now, new Set(avisadas.map((a) => a.depart_date)));
+  if (!p) return { alerts: 0, pushed: 0 };
+  const visto = await db.prepare('SELECT observed_at, link, airline FROM target_prices WHERE target_key = ? AND depart_date = ?').bind(key, p.data).first<{ observed_at: string; link: string | null; airline: string | null }>();
+  const chave = `${p.data}|${p.porPessoa}`;
+  if (!conferencias.has(chave)) {
+    const c = confirmPrice(env, t.origin, t.destination, p.data, p.porPessoa, now, doFetch);
+    c.catch(() => conferencias.delete(chave));
+    conferencias.set(chave, c);
+  }
+  const conf = await conferencias.get(chave)!;
+  const prova = await db
+    .prepare(
+      `INSERT INTO price_proofs (target_key, depart_date, fonte, preco_por_pessoa, visto_em, link, companhia, conferencia, conferido_em, google_menor, google_menor_cia, google_br, google_br_cia, google_link, created_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    )
+    .bind(key, p.data, 'Aviasales (Travelpayouts)', p.porPessoa, visto?.observed_at ?? ts, visto?.link ?? null, visto?.airline ?? null, conf.conferencia, conf.conferidoEm, conf.googleMenor, conf.googleMenorCia, conf.googleBr, conf.googleBrCia, conf.googleLink, ts)
+    .run();
+  const a = textoPromo(t, p);
+  a.body = `${a.body} ${ondeEsta(conf, p.porPessoa)}`;
+  const ins = await db
+    .prepare("INSERT INTO trip_alerts (trip_id, user_id, created_at, title, body, depart_date, price_per_pax, proof_id, tipo) VALUES (?,?,?,?,?,?,?,?,'promo')")
+    .bind(t.id, t.user_id, ts, a.title, a.body, p.data, p.porPessoa, Number(prova.meta.last_row_id))
+    .run();
+  await db.prepare('UPDATE trips SET last_promo_at = ? WHERE id = ?').bind(ts, t.id).run();
+  const sent = await pushToUser(env, t.user_id, { title: a.title, body: a.body, url: `/conta#viagem-${t.id}`, tag: `promo-${t.id}` }, doFetch, now);
+  if (sent > 0) await db.prepare('UPDATE trip_alerts SET pushed = 1 WHERE id = ?').bind(Number(ins.meta.last_row_id)).run();
+  return { alerts: 1, pushed: sent };
 }
 
 /** Push só para os aparelhos desta pessoa. Remove inscrições expiradas. */

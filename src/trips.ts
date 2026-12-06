@@ -11,6 +11,7 @@ import { cheapestWins } from './confirm';
 import { airline, airlineLink, airlineSearchUrl, airlineSearchVerified, brazilianAirline } from './airlines';
 import { CITIES, PLACES, cityName, isCityCode, isInternational, shortCity } from './places';
 import { getVapid } from './push';
+import { promoLigada } from './promo';
 import { bestForTrip, nextConsultAt, payingPax, pushToUser, targetKey, tripSeries, type TripRow } from './targets';
 import { localDate } from './time';
 
@@ -147,10 +148,20 @@ export async function handleTripsApi(req: Request, env: Env, deps: AppDeps, me: 
     const convitesPorViagem = new Map(convites.map((c) => [c.trip_id, c]));
     // último aviso de cada viagem, para mostrar quanto o preço mudou desde ele
     const { results: ultimos } = await db
-      .prepare('SELECT a.trip_id, a.created_at, a.depart_date, a.price_per_pax FROM trip_alerts a JOIN (SELECT trip_id, MAX(id) AS id FROM trip_alerts WHERE user_id = ? GROUP BY trip_id) u ON u.id = a.id')
+      .prepare("SELECT a.trip_id, a.created_at, a.depart_date, a.price_per_pax FROM trip_alerts a JOIN (SELECT trip_id, MAX(id) AS id FROM trip_alerts WHERE user_id = ? AND tipo = 'queda' GROUP BY trip_id) u ON u.id = a.id")
       .bind(me.id)
       .all<{ trip_id: number; created_at: string; depart_date: string | null; price_per_pax: number | null }>();
     const ultimoAviso = new Map(ultimos.map((u) => [u.trip_id, u]));
+    // promoção fora da janela (ADR 0021): a mais recente dos últimos 7 dias, com a prova
+    const { results: promos } = await db
+      .prepare(
+        `SELECT a.trip_id, a.created_at, a.depart_date, a.price_per_pax, p.conferencia, p.conferido_em FROM trip_alerts a
+         LEFT JOIN price_proofs p ON p.id = a.proof_id
+         WHERE a.user_id = ? AND a.tipo = 'promo' AND a.created_at >= ? ORDER BY a.id`,
+      )
+      .bind(me.id, new Date(now.getTime() - 7 * 86_400_000).toISOString())
+      .all<{ trip_id: number; created_at: string; depart_date: string; price_per_pax: number; conferencia: string | null; conferido_em: string | null }>();
+    const promoPorViagem = new Map(promos.map((p) => [p.trip_id, p]));
     return json({
       limite: MAX_ACTIVE_TRIPS,
       meses: allowedMonths(now),
@@ -185,6 +196,14 @@ export async function handleTripsApi(req: Request, env: Env, deps: AppDeps, me: 
             const mesma = (prices.get(t.target_key) ?? []).find((p) => p.depart_date === u.depart_date);
             return { em: u.created_at, data: u.depart_date, porPessoa: u.price_per_pax, agoraPorPessoa: mesma?.price_per_pax ?? null };
           })(),
+          promo: (() => {
+            const p = promoPorViagem.get(t.id);
+            if (!p || p.depart_date < today) return null;
+            const agora = (prices.get(t.target_key) ?? []).find((x) => x.depart_date === p.depart_date);
+            return { em: p.created_at, data: p.depart_date, porPessoa: p.price_per_pax, agoraPorPessoa: agora?.price_per_pax ?? null, conferencia: p.conferencia, conferidoEm: p.conferido_em };
+          })(),
+          // a escolha só aparece com a função ligada; null = o padrão
+          promoFora: env.PROMO_FORA_JANELA === '1' && (t.day_from !== null || t.day_to !== null) ? promoLigada(t as TripRow & { promo_fora?: number | null }, env) : null,
           inicioPorPessoa: t.baseline_per_pax,
           ultimaConsulta: tgt?.last_success_at ?? null,
           proximaConsulta: t.status === 'ativa' ? nextConsultAt({ last_success_at: tgt?.last_success_at ?? null, next_allowed_at: tgt?.next_allowed_at ?? null }, now) : null,
@@ -243,6 +262,14 @@ export async function handleTripsApi(req: Request, env: Env, deps: AppDeps, me: 
     }
     await db.prepare('UPDATE trips SET status = ?, updated_at = ? WHERE id = ? AND user_id = ?').bind(m[2] === 'pausar' ? 'pausada' : 'ativa', ts, id, me.id).run();
     return json({ ok: true });
+  }
+
+  // ---------- promoção fora das minhas datas: escolha da pessoa (ADR 0021) ----------
+  if ((m = /^\/api\/app\/viagens\/(\d+)\/promo$/.exec(path)) && method === 'POST') {
+    if (typeof body?.ligado !== 'boolean') return err(400, 'Diga se quer (ligado: true) ou não (ligado: false).');
+    const r = await db.prepare('UPDATE trips SET promo_fora = ?, updated_at = ? WHERE id = ? AND user_id = ?').bind(body.ligado ? 1 : 0, ts, Number(m[1]), me.id).run();
+    if (!r.meta.changes) return err(404, 'Viagem não encontrada.');
+    return json({ ok: true, ligado: body.ligado });
   }
 
   // ---------- indicação: "quem mais vai nessa viagem?" ----------

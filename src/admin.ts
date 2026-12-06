@@ -380,7 +380,8 @@ async function appCounts(db: D1Database) {
       `SELECT (SELECT COUNT(*) FROM users) AS users,
               (SELECT COUNT(*) FROM trips WHERE status = 'ativa') AS trips,
               (SELECT COUNT(DISTINCT target_key) FROM trips WHERE status = 'ativa') AS targets,
-              (SELECT COUNT(*) FROM trip_alerts WHERE created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-7 days')) AS alerts7d`,
+              (SELECT COUNT(*) FROM trip_alerts WHERE tipo = 'queda' AND created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-7 days')) AS alerts7d,
+              (SELECT COUNT(*) FROM trip_alerts WHERE tipo = 'promo' AND created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-7 days')) AS promos7d`,
     )
     .first<{ users: number; trips: number; targets: number; alerts7d: number }>();
   return r ?? { users: 0, trips: 0, targets: 0, alerts7d: 0 };

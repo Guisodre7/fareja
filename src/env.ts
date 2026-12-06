@@ -20,6 +20,10 @@ export interface Env {
   AVISO_EMAIL?: string;
   /** "1" liga a coleta paralela por aeroporto nas rotas de cidade (ADR 0020, alavanca B). Não muda o app. */
   MEDICAO_AEROPORTOS?: string;
+  /** "1" liga o aviso de promoção fora da janela (ADR 0021). Só depois do "validado" da Receita. */
+  PROMO_FORA_JANELA?: string;
+  /** Padrão da escolha "promoção fora das minhas datas" (decisão do CEO): "todos" | "janela" | "nenhum". */
+  PROMO_PADRAO?: string;
   /** Chave da SerpApi — Google Flights API (secret). */
   SERPAPI_KEY?: string;
   /** Bot do Telegram para alertas externos (secrets, opcionais). */

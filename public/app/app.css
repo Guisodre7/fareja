@@ -267,3 +267,10 @@ fieldset.etapa:focus-visible legend { text-decoration: underline; }
 .etapas-nav > .btn:only-child, .etapas-nav > #etapa-voltar[hidden] ~ .btn { grid-column: 1 / -1; }
 /* etapas: os botões ficam logo abaixo da etapa, no fluxo da página, sem cobrir nada (relatório do Chrome, 03/12) */
 .form-viagem .rodape-acao { position: static; margin: 0; padding: 4px 0 calc(8px + env(safe-area-inset-bottom)); background: none; }
+
+/* promoção fora das datas (ADR 0021): achado, então cor de "achado" (--ok), com título em palavra (nunca só cor) */
+.promo { border: 2px solid var(--ok); border-radius: 14px; padding: 12px 14px; margin: 12px 0; display: flex; flex-direction: column; gap: 6px; }
+.promo h4 { margin: 0; font-size: 1rem; color: var(--ok); }
+.promo p { margin: 0; }
+.promo-preco strong { font-size: 1.6rem; font-weight: 800; }
+.promo-preco span { color: var(--muted); }

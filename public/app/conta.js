@@ -639,6 +639,30 @@ function botoesCompra(v, b) {
       <p class="small muted como-preencher">Abre a página inicial da ${cia}; lá você escolhe <strong>${rota}</strong>, só ida, <strong>${diaMes(b.data)}</strong>, <strong>${esc(grupoTexto(v))}</strong>. Preço em reais, que pode ser diferente do visto aqui.</p>`;
 }
 
+/** Promoção fora das datas da pessoa (ADR 0021): o preço do aviso, o de agora naquela data e o botão daquela data. */
+function blocoPromo(v) {
+  const p = v.promo;
+  if (!p) return '';
+  const melhor = v.melhor ? v.melhor.porPessoa : null;
+  const agora = p.agoraPorPessoa === null
+    ? '<p class="small muted">Essa data não aparece mais na consulta de agora: o preço pode ter acabado.</p>'
+    : p.agoraPorPessoa > p.porPessoa
+      ? `<p class="small subiu-txt"><span aria-hidden="true">↑</span> Agora ${brl(p.agoraPorPessoa)} por pessoa (subiu desde o aviso).</p>`
+      : '';
+  const conferido = p.conferencia === 'confirmado' && p.conferidoEm
+    ? `<p class="small"><span aria-hidden="true">✓</span> Conferido no Google Flights às ${new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }).format(new Date(p.conferidoEm))}.</p>`
+    : '<p class="small muted">Preço visto na Aviasales; não deu para conferir em tempo real.</p>';
+  return `
+    <section class="promo" aria-labelledby="tp-${v.id}">
+      <h4 id="tp-${v.id}">Promoção fora das suas datas</h4>
+      <p class="promo-preco"><strong>${brl(p.porPessoa)}</strong> <span>por pessoa, ${diaMes(p.data)}</span></p>
+      ${melhor ? `<p class="small">Nas suas datas, o menor agora é ${brl(melhor)}${v.pessoasPagantes > 1 && melhor > p.porPessoa ? `: ${brl((melhor - p.porPessoa) * v.pessoasPagantes)} a menos para ${v.pessoasPagantes} pessoas, se der para mudar a data` : ''}.</p>` : ''}
+      ${agora}${conferido}
+      <a class="btn secundario largo" href="/api/app/ir/${v.id}?d=${p.data}" target="_blank" rel="noopener">Ver os voos de ${diaMes(p.data)} na Aviasales</a>
+      <p class="small muted">Preço indicativo: pode mudar a qualquer momento. Confira no site antes de pagar.</p>
+    </section>`;
+}
+
 function cartaoViagem(v) {
   let preco;
   if (!v.melhor) {
@@ -690,7 +714,9 @@ function cartaoViagem(v) {
       <div class="bilhete-resto">
         ${v.situacao === 'ativa' ? `<p class="consulta"><span class="pulso" aria-hidden="true"></span><span>${v.ultimaConsulta ? `Última consulta ${quando(v.ultimaConsulta)}${b ? `: menor preço visto ${brl(b.porPessoa)} por pessoa` : ''}.` : 'Ainda não consultada.'} <span data-proxima="${v.proximaConsulta}" class="proxima"></span></span></p>` : ''}
         ${preco}
+        ${blocoPromo(v)}
         ${v.diaDe || v.diaAte || v.soDireto || v.maxPorPessoa ? `<p class="small muted">${esc(resumoViagem(v))}</p>` : ''}
+        ${v.promoFora !== null && v.promoFora !== undefined && v.situacao === 'ativa' ? `<label class="check"><input type="checkbox" data-promo="${v.id}" ${v.promoFora ? 'checked' : ''}><span>Avisar também promoções fora das minhas datas (até 15 dias antes ou depois, no máximo 1 aviso por semana)</span></label>` : ''}
         <div class="acoes acoes-viagem">
           <button class="btn" data-acao="${v.situacao === 'ativa' ? 'pausar' : 'retomar'}" data-id="${v.id}" aria-label="${v.situacao === 'ativa' ? 'Pausar' : 'Retomar'} a viagem ${cidade(v.origem)} para ${cidade(v.destino)}">${v.situacao === 'ativa' ? 'Pausar' : 'Retomar'}</button>
           <button class="btn" data-acao="apagar" data-id="${v.id}" aria-label="Apagar a viagem ${cidade(v.origem)} para ${cidade(v.destino)}">Apagar</button>
@@ -811,6 +837,27 @@ async function carregarViagens(silencioso = false) {
     // mesmo fuso das outras horas da tela (Brasília)
     $('#atualizado').textContent = `Atualizado às ${new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }).format(new Date())}.`;
   }
+  alvo.querySelectorAll('[data-promo]').forEach((c) =>
+    c.addEventListener('change', async () => {
+      c.disabled = true;
+      try {
+        await api(`/api/app/viagens/${c.dataset.promo}/promo`, { method: 'POST', body: { ligado: c.checked } });
+      } catch (e) {
+        c.checked = !c.checked;
+        const label = c.closest('label');
+        let erro = label?.nextElementSibling?.classList.contains('erro-acao') ? label.nextElementSibling : null;
+        if (!erro && label) {
+          erro = document.createElement('p');
+          erro.className = 'erro erro-acao';
+          erro.setAttribute('role', 'alert');
+          label.after(erro);
+        }
+        if (erro) erro.textContent = e.message;
+      } finally {
+        c.disabled = false;
+      }
+    }),
+  );
   alvo.querySelectorAll('[data-acao]').forEach((b) =>
     b.addEventListener('click', async () => {
       if (b.dataset.acao === 'apagar' && b.dataset.confirmar !== '1') {

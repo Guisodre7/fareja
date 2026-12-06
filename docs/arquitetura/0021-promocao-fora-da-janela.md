@@ -34,3 +34,9 @@ Nas 2 primeiras semanas: fração dos avisos confirmados na SerpApi e fração e
 ## Testes
 
 Unitários do gatilho (data nova a R$ 200 não avisa; queda de 24 h; abaixo do teto mas acima da janela não avisa; menos de R$ 50 não avisa; distância da janela, 30% e preço máximo, frequência), prova guardada, link da data certa, preferência desligada não avisa; e2e: aviso de promoção aparece na conta com o botão da data dela.
+
+## Implementado, desligado (06/12/2026)
+
+- `src/promo.ts` (gatilho com as correções 1 a 3; testes em `test/promo.test.ts`), envio em `src/targets.ts` (prova, conferência compartilhada com os avisos, push, `trip_alerts.tipo = 'promo'`, `trips.last_promo_at`), cartão "Promoção fora das suas datas" com o botão daquela data e a escolha "Avisar também promoções fora das minhas datas" (`POST /api/app/viagens/:id/promo`). Migration 0023.
+- Preço anterior só de 48 h a 24 h atrás (o histórico não grava quando uma data some).
+- **Desligado** até: "validado" da Receita para os números da recontagem e decisão do CEO sobre o padrão. Liga com `PROMO_FORA_JANELA="1"` e `PROMO_PADRAO` = "todos" | "janela" | "nenhum" no `wrangler.jsonc`. Admin: `promos7d` à parte dos avisos de queda.
