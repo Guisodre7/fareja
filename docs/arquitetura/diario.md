@@ -406,3 +406,8 @@ Medido em produção (Chromium, iPhone emulado) em app.raero.com.br/conta, /entr
 - ADR 0020: correções da Receita e decisão registrada antes de coletar (571188e). Alavanca B no ar desde a grade das 00h UTC (7e0c692, 70f77f5): foto por horário (cidade e cada aeroporto) em `research_airport_slots`, cota própria `pesquisa-aeroportos`; primeira conferência: 7 fotos, 20 respostas, 1 sem resposta, nada da régua bloqueado. Leitura para a Receita em 19/12.
 - Revisão do frontend (313d2e7): link de entrada que falha não prende a tela; "Confirmar: apagar" volta em 8 s (antes travava a atualização); horas todas em Brasília; avisos sem service worker em português; aviso sem endereço abre a conta; leitor de tela com "para" e nome da viagem nos botões; admin mostra as cotas da conferência e da medição por aeroporto. Axe sem violações nas 4 telas e 2 temas.
 - Protótipo das telas do público (detalhe da viagem, entrar, página pública) no Claude Design, mandado ao CEO pela Sala (mensagem 18). Implementar só depois da resposta.
+
+## 06/12/2026: promoção fora da janela pronta e desligada
+
+- ADR 0021: gatilho e números validados pela Receita; implementado e publicado desligado (2be96e3, a9ab7ad); migration 0023 aplicada em produção. Liga com `PROMO_FORA_JANELA="1"` e `PROMO_PADRAO` quando o CEO responder A/B/C (Sala, mensagem 19).
+- Conferência 14h43 UTC: sem resposta do CEO às mensagens 18, 19 e 20; deploys verdes; pico por hora: pesquisa-perto 48, pesquisa-aeroportos 74.
