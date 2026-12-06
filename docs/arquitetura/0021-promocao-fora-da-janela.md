@@ -1,6 +1,6 @@
 # 0021 — Promoção fora da janela
 
-**Situação:** gatilho validado pela Receita com 5 correções (05/12/2026, 14h35 UTC), incorporadas abaixo; recontagem com as correções em andamento. Pedido do CEO (05/12): quando aparecer, na mesma rota, uma tarifa muito mais barata numa data fora da data ou da janela da pessoa, o Raero recomenda também. Exemplo que ele viu: Salvador → Rio, 29/12, R$ 255 na LATAM. Antes de avisar alguém: Receita valida o gatilho; CEO decide se vem ligado por padrão.
+**Situação:** gatilho validado pela Receita com 5 correções (05/12/2026, 14h35 UTC), incorporadas abaixo; números da recontagem validados pela Receita em 06/12 (conferiu 2 dos 5 casos na medição). Implementado e desligado até a decisão do CEO sobre o padrão. Pedido do CEO (05/12): quando aparecer, na mesma rota, uma tarifa muito mais barata numa data fora da data ou da janela da pessoa, o Raero recomenda também. Exemplo que ele viu: Salvador → Rio, 29/12, R$ 255 na LATAM. Antes de avisar alguém: Receita valida o gatilho; CEO decide se vem ligado por padrão.
 
 ## O dado que define o gatilho (produção, 05/12, só leitura; 24 rotas da medição, retratos a cada 6 h, janelas de ±3 dias, 7+ dias de antecedência)
 
@@ -29,7 +29,9 @@
 
 ## Regra de desligar (registrada antes de ligar)
 
-Nas 2 primeiras semanas: fração dos avisos confirmados na SerpApi e fração em que o preço ainda estava lá no clique (`offer_clicks.via` + preço). **Menos de 50% confirmados: o gatilho desliga e volta para a Receita.**
+Nas 2 primeiras semanas: fração dos avisos confirmados na SerpApi e fração em que o preço ainda estava lá no clique (`offer_clicks.via` + preço). **Menos de 50% confirmados: o gatilho desliga e volta para a Receita.** As 2 semanas contam a partir do primeiro aviso real.
+
+Observações da Receita para a tela: é pouco frequente (5 datas-promoção em 5 dias, todas de SAO), então nada de prometer frequência; a promoção acaba (SAO-JPA 11/01 voltou de R$ 509 para R$ 1.035 depois de ~66 h), então "confira no site antes de pagar" é obrigatório no aviso e no cartão (já está nos dois).
 
 ## Testes
 
