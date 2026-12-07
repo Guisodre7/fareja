@@ -33,7 +33,7 @@ O que muda neste plano:
 1. **Custo por inscrito** = gasto do criativo (painel da Meta, trazido pelo CEO toda sexta) ÷ inscritos na lista com aquela UTM.
 2. **Taxa de ativação dos inscritos pagos:** os inscritos vindos do anúncio entram nas ondas 2 e 3 da Alfa (até 30 das 40 vagas que sobram depois da onda 1; cada onda é pedido próprio ao CEO). Ativado = criou 1 viagem e ligou o aviso.
 3. **Custo por pessoa ativada** = gasto total ÷ ativados vindos do pago. Se não houver vaga para convidar todos, estimativa = custo por inscrito ÷ taxa de ativação dos convidados (dita como estimativa).
-4. **Comparação com o CAC máximo do Head de Receita.** Hoje só existe o EXEMPLO de `aquisicao.md` (≈ R$ 9, hipótese, não dado); pedi ao Head de Receita o valor oficial até 05/01/2027.
+4. **Comparação com o CAC máximo do Head de Receita** — que hoje **não existe**: a Receita não pode afirmar um valor sem receita nem conversão externa (07/12/2026); o "≈ R$ 9" de `aquisicao.md` é só exemplo. Enquanto não houver, os números vão ao CEO lado a lado, sem regra automática.
 
 **Regra de decisão (no fim do teste, levada ao CEO):**
 - custo por ativado ≤ CAC máximo → propor continuar (novo pedido, com valor);
@@ -45,6 +45,16 @@ O que muda neste plano:
 - CEO cria a conta de anúncios da Meta (Business Manager no CNPJ, forma de pagamento, autenticação em 2 fatores): **até 04/01/2027**.
 - Seis criativos (4:5 e 9:16), revisados por Operações, **sem afirmar atributo pessoal de quem vê** e sem preço que não seja exemplo rotulado ou real com prova: **até 06/01/2027**. O post 7 não entra em anúncio.
 - Honestidade com quem se inscreve: o site já diz que abrimos aos poucos; quem chega pelo anúncio entra na lista, não ganha conta na hora.
+
+**Divergência com o Head de Receita (07/12/2026) — decisão do CEO.** A Receita diz que, sem receita nem conversão externa, não há CAC máximo que possa afirmar (o "≈ R$ 9" é só exemplo); a posição dela é não liberar verba sem dado, ou só um teste pequeno, com teto do CEO, para medir. O pedido à Sala leva as duas visões lado a lado, com três escolhas:
+
+| Opção | Valor (teto) | Duração | Criativos | O que decide no fim |
+|---|---|---|---|---|
+| **A — Marketing** | R$ 1.500 | 4 semanas (11/01–07/02/2027) | 6 | custo por inscrito e por ativado; regra 1×/3× assim que existir CAC máximo; sem ele, o CEO decide com os números lado a lado |
+| **B — teste pequeno (próximo da posição da Receita)** | **R$ 600** | **2 semanas (11/01–24/01/2027)** | 3 (um por ângulo) | só o custo por inscrito e a ativação dos primeiros convidados vindos do pago; depois, novo pedido para continuar ou parar |
+| **C — Receita** | R$ 0 | — | — | esperar receita/conversão externa para calcular o CAC máximo; segue só com a lista e a Alfa |
+
+Minha recomendação: **B**. Mede o que falta (custo por inscrito e ativação) com o menor gasto, sem fingir que existe um CAC máximo.
 
 **O limite do teste:** com o cadastro fechado e a Alfa em até 50 pessoas, o teste mede bem o custo por inscrito e só uma amostra pequena de ativação. É o melhor que dá para medir sem abrir o cadastro.
 
