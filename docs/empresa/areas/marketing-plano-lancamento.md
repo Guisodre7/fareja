@@ -19,6 +19,35 @@ O que muda neste plano:
 3. **Metas:** saem "alcance orgânico" e seguidores. Ficam inscritos por campanha paga, ativados, convites "acompanhar junto" aceitos e **custo por ativado** (seção 3).
 4. **Automação de criar ou publicar posts:** não será feita agora (pendência futura registrada pela sessão principal). O CEO publica à mão.
 
+### 0.1 Pedido de verba — Teste 1 de Meta Ads (proposta de 07/12/2026; vai à Sala só depois da revisão de Operações)
+
+| Item | Proposta |
+|---|---|
+| **Valor** | **R$ 1.500 no total (teto)**, cerca de R$ 54 por dia. Pode gastar menos; nunca mais sem novo "sim". |
+| **Prazo** | **4 semanas, de 11/01 a 07/02/2027** (antes do Carnaval, 09/02; o resultado chega a tempo de desenhar o teste de São João, em abril). |
+| **Onde** | Meta Ads (Instagram e Facebook), objetivo "Cadastros", público amplo (Brasil, 25–55 anos), 1 campanha, 1 conjunto, 6 criativos (3 ângulos: família, conta da família, tempo). |
+| **Destino** | raero.com.br → lista de espera, com UTM `utm_source=instagram&utm_medium=paid_social&utm_campaign=teste1&utm_content=<criativo>`. **Sem pixel** (só a UTM gravada no servidor, como diz a política). |
+| **Quem opera** | A conta de anúncios é do CEO (CNPJ e forma de pagamento dele). Eu entrego a campanha montada passo a passo; agente nenhum mexe em verba ou campanha. |
+
+**O que se mede (Admin → Campanhas, por `utm_content`):**
+1. **Custo por inscrito** = gasto do criativo (painel da Meta, trazido pelo CEO toda sexta) ÷ inscritos na lista com aquela UTM.
+2. **Taxa de ativação dos inscritos pagos:** os inscritos vindos do anúncio entram nas ondas 2 e 3 da Alfa (até 30 das 40 vagas que sobram depois da onda 1; cada onda é pedido próprio ao CEO). Ativado = criou 1 viagem e ligou o aviso.
+3. **Custo por pessoa ativada** = gasto total ÷ ativados vindos do pago. Se não houver vaga para convidar todos, estimativa = custo por inscrito ÷ taxa de ativação dos convidados (dita como estimativa).
+4. **Comparação com o CAC máximo do Head de Receita.** Hoje só existe o EXEMPLO de `aquisicao.md` (≈ R$ 9, hipótese, não dado); pedi ao Head de Receita o valor oficial até 05/01/2027.
+
+**Regra de decisão (no fim do teste, levada ao CEO):**
+- custo por ativado ≤ CAC máximo → propor continuar (novo pedido, com valor);
+- entre 1× e 3× o CAC máximo → trocar criativos e repetir uma vez, com metade da verba (novo pedido);
+- acima de 3× → parar o pago e rever o plano com o CEO.
+- Corte durante o teste: criativo com cerca de R$ 150 gastos e o pior custo por inscrito é desligado (o CEO desliga, com a minha indicação).
+
+**Pré-requisitos, com data:**
+- CEO cria a conta de anúncios da Meta (Business Manager no CNPJ, forma de pagamento, autenticação em 2 fatores): **até 04/01/2027**.
+- Seis criativos (4:5 e 9:16), revisados por Operações, **sem afirmar atributo pessoal de quem vê** e sem preço que não seja exemplo rotulado ou real com prova: **até 06/01/2027**. O post 7 não entra em anúncio.
+- Honestidade com quem se inscreve: o site já diz que abrimos aos poucos; quem chega pelo anúncio entra na lista, não ganha conta na hora.
+
+**O limite do teste:** com o cadastro fechado e a Alfa em até 50 pessoas, o teste mede bem o custo por inscrito e só uma amostra pequena de ativação. É o melhor que dá para medir sem abrir o cadastro.
+
 Continua valendo: cadastro aberto só com o sim do CEO **e** revisão jurídica (cenário base: Alfa por convite + lista); nada publicado, enviado ou pago sem o botão da Sala.
 
 ---
