@@ -69,3 +69,5 @@ Esta revisão cobre a proposta e as regras do teste. Os criativos terão revisã
 Com os ajustes 1 e 2 escritos na seção 0.1, segue para o CEO sem nova revisão.
 
 **Aditivo (07/12/2026, commit 325e45e — opções A: R$ 1.500 em 4 semanas; B: R$ 600 em 2 semanas; C: sem verba):** a R3 vale igual para A e B. Os ajustes 1 e 2 ainda **não** estão escritos na seção 0.1 e continuam obrigatórios. A opção C não tem anúncio, então não há nada a revisar. Escolher entre A, B e C é decisão de dinheiro do CEO, não de conformidade. Tirar a regra automática 1×/3× está ok: sem CAC máximo medido, seria um número sem fonte.
+
+**Conferência (07/12/2026, commit 1c9dfc5):** os ajustes 1 e 2 estão escritos na seção 0.1: objetivo "Tráfego", só o site, sem formulário, Messenger, WhatsApp ou pixel; anúncio diz que é lista; botão "Inscrever-se" ou "Saiba mais". **R3 encerrada: liberada para o CEO** (aprovação #14). Pendência minha: o prazo de guarda da lista entra na próxima mudança da política. Próxima revisão: criativos, até 06/01/2027.
