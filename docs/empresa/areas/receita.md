@@ -137,3 +137,23 @@ Registrada antes de ligar. Vale do primeiro aviso real (`trip_alerts.tipo = 'pro
 **Medida secundária (só informa, não decide):** preço ainda lá no clique. O clique não guarda a data do voo nem o aviso (`offer_clicks` tem `sub_id` da viagem, `via` e hora). Por enquanto conta um clique na mesma viagem até 48 h depois do aviso de promoção; "ainda lá" quer dizer que o último preço de `target_price_history` daquela data antes do clique está até 10% acima do preço avisado. Se a viagem também teve aviso de queda nessas 48 h, o clique é ambíguo e sai da conta. Pedido ao Engenheiro, sem urgência: gravar no clique a data do voo e o id do aviso, para essa medida ser exata.
 
 **Relatório:** no dia 14 (ou quando chegar a 5 conferidos), nos números do dia: avisos, conferidos, confirmados (n e %), sem conferência por motivo, cliques, preço ainda lá (n/n) e economia mediana por pessoa contra o menor preço da janela. A decisão de desligar é automática pela regra; religar depende de nova validação da Receita.
+
+## CAC máximo oficial para o Teste 1 de Meta Ads (pedido do Head de Marketing, 07/12/2026)
+
+**Hoje não há dado real** (0 pessoas externas ativadas, 0 cliques externos, nenhuma comissão registrada). Por isso o valor oficial é uma **faixa de hipóteses**, por pessoa ativada, receita de 1 ano, margem de 50%, sem contar parentes convidados:
+
+| Cenário | Compram pelo link no ano | Compras/ano | Valor da compra | Comissão | Receita/ano | **CAC máximo** |
+|---|---|---|---|---|---|---|
+| Pessimista | 10% | 1 | R$ 2.400 | 1,0% | R$ 2,40 | **R$ 1,20** |
+| Base (o EXEMPLO de `aquisicao.md`) | 30% | 1 | R$ 2.400 | 2,5% | R$ 18 | **R$ 9** |
+| Otimista | 50% | 1,5 | R$ 2.400 | 3,0% | R$ 54 | **R$ 27** |
+
+Todas as linhas são hipóteses. A Aviasales paga uma parte da receita dela, não um % da passagem (`contexto-raero.md`). Por isso os 2,5% da base não estão confirmados e podem ser otimistas. Só Kiwi (3%) e Trip.com (1–5,5%) pagam % declarado. **Para a regra do teste vale a base, R$ 9**, com a faixa ao lado.
+
+**Quando passa a ter dado real:** a primeira atualização sai no fechamento do mês seguinte à primeira comissão que aparecer no painel do afiliado com o SubID de uma conta externa. A comissão aparece no painel semanas depois da compra. "Dado real" de verdade exige pelo menos 10 compras rastreadas. No ritmo da Alfa (até 50 pessoas), isso não acontece antes do fim do Teste 1. Reviso a faixa em todo fechamento de mês (01/01, 01/02, 01/03).
+
+**Parecer sobre a regra de decisão do teste:**
+1. **≤ 1× é inalcançável com a amostra do teste.** Gastar R$ 1.500 a R$ 9 por pessoa exige cerca de 167 ativados, e o teste tem até 30 vagas. A comparação válida é pela estimativa (custo por inscrito ÷ taxa de ativação), declarada como estimativa e com intervalo.
+2. **Amostra mínima:** com menos de 10 ativados vindos do pago, a taxa de ativação não é medida e não decide nada. Nesse caso o resultado é "custo por inscrito medido; custo por ativado indeterminado".
+3. **"Continuar" não é escalar enquanto não houver comissão registrada.** Mesmo com ≤ 1×, a receita por pessoa ainda é hipótese. Continuar = novo teste do mesmo tamanho, até a primeira comissão real.
+4. **Concordo com as faixas de 1× a 3× e > 3×,** desde que sejam calculadas contra a base (R$ 9) e reportadas também contra a faixa (R$ 1,20–27).
