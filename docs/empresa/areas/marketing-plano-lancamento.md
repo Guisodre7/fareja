@@ -25,15 +25,19 @@ O que muda neste plano:
 |---|---|
 | **Valor** | **R$ 1.500 no total (teto)**, cerca de R$ 54 por dia. Pode gastar menos; nunca mais sem novo "sim". |
 | **Prazo** | **4 semanas, de 11/01 a 07/02/2027** (antes do Carnaval, 09/02; o resultado chega a tempo de desenhar o teste de São João, em abril). |
-| **Onde** | Meta Ads (Instagram e Facebook), objetivo "Cadastros", público amplo (Brasil, 25–55 anos), 1 campanha, 1 conjunto, 6 criativos (3 ângulos: família, conta da família, tempo). |
-| **Destino** | raero.com.br → lista de espera, com UTM `utm_source=instagram&utm_medium=paid_social&utm_campaign=teste1&utm_content=<criativo>`. **Sem pixel** (só a UTM gravada no servidor, como diz a política). |
+| **Onde** | Meta Ads (Instagram e Facebook), objetivo **"Tráfego"** para o site (sem pixel a Meta não otimiza "Cadastros" no site), público amplo (Brasil, 25–55 anos), 1 campanha, 1 conjunto, criativos com 3 ângulos: família, conta da família, tempo. |
+| **Destino** | **Só o site** (regra de Operações, R3): **nunca formulário instantâneo da Meta, Messenger ou WhatsApp** — coletariam e-mail fora do nosso aceite. raero.com.br → lista de espera, com UTM `utm_source=instagram&utm_medium=paid_social&utm_campaign=teste1&utm_content=<criativo>`. **Sem pixel** (só a UTM gravada no servidor, como diz a política). |
+| **O que o anúncio diz** | Que é lista (R3): texto ou título com "abrindo aos poucos" ou "entre na lista"; botão **"Inscrever-se"** ou **"Saiba mais"**. Nunca "Usar agora", "Baixar" ou "Comece já" (o anúncio é a oferta, CDC 37 §1º). |
 | **Quem opera** | A conta de anúncios é do CEO (CNPJ e forma de pagamento dele). Eu entrego a campanha montada passo a passo; agente nenhum mexe em verba ou campanha. |
 
 **O que se mede (Admin → Campanhas, por `utm_content`):**
 1. **Custo por inscrito** = gasto do criativo (painel da Meta, trazido pelo CEO toda sexta) ÷ inscritos na lista com aquela UTM.
 2. **Taxa de ativação dos inscritos pagos:** os inscritos vindos do anúncio entram nas ondas 2 e 3 da Alfa (até 30 das 40 vagas que sobram depois da onda 1; cada onda é pedido próprio ao CEO). Ativado = criou 1 viagem e ligou o aviso.
 3. **Custo por pessoa ativada** = gasto total ÷ ativados vindos do pago. Se não houver vaga para convidar todos, estimativa = custo por inscrito ÷ taxa de ativação dos convidados (dita como estimativa).
-4. **Comparação com o CAC máximo do Head de Receita** — que hoje **não existe**: a Receita não pode afirmar um valor sem receita nem conversão externa (07/12/2026); o "≈ R$ 9" de `aquisicao.md` é só exemplo. Enquanto não houver, os números vão ao CEO lado a lado, sem regra automática.
+4. **Comparação com o CAC máximo do Head de Receita** (`docs/empresa/areas/receita.md`, 07/12/2026): **R$ 9 por pessoa ativada na base, faixa de R$ 1,20 a R$ 27 — tudo hipótese** (0 ativados e 0 cliques externos, nenhuma comissão registrada; os 2,5% de comissão não estão confirmados). Revisões em 01/01, 01/02 e 01/03; valor firme só com 10+ compras rastreadas, o que não acontece antes do fim do teste.
+   - Comparar pela **estimativa** (custo por inscrito ÷ taxa de ativação), dita como estimativa e com intervalo, contra a base **e** contra a faixa.
+   - Com **menos de 10 ativados** vindos do pago, o resultado é "custo por inscrito medido, custo por ativado indeterminado".
+   - Sem comissão registrada, "continuar" quer dizer **repetir um teste do mesmo tamanho, nunca escalar**.
 
 **Regra de decisão (no fim do teste, levada ao CEO):**
 - custo por ativado ≤ CAC máximo → propor continuar (novo pedido, com valor);
@@ -55,6 +59,8 @@ O que muda neste plano:
 | **C — Receita** | R$ 0 | — | — | esperar receita/conversão externa para calcular o CAC máximo; segue só com a lista e a Alfa |
 
 Minha recomendação: **B**. Mede o que falta (custo por inscrito e ativação) com o menor gasto, sem fingir que existe um CAC máximo.
+
+**Outros pontos da R3:** a conformidade com as políticas de anúncio da Meta não pôde ser conferida no texto oficial (o site recusa robô); o CEO confere no Gerenciador ao criar a conta, e reprovação volta para Operações. Com o pago, a lista pode passar das 50 vagas: Operações vai propor à política um prazo de guarda (por exemplo, 12 meses sem convite, com aviso antes de apagar).
 
 **O limite do teste:** com o cadastro fechado e a Alfa em até 50 pessoas, o teste mede bem o custo por inscrito e só uma amostra pequena de ativação. É o melhor que dá para medir sem abrir o cadastro.
 
