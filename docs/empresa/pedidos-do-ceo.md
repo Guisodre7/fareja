@@ -56,8 +56,8 @@ Atualizado em 05/12/2026.
 - [ ] LATAM: pergunta ao suporte da Travelpayouts (CEO).
 - [ ] Prompts de aplicações no ChatGPT (Instagram, posts, site) — CEO roda; trazer o resultado da etapa 8.
 - [x] 05/12 · Instagram **@raero.app** criado pelo CEO (bio e link do kit).
-- [ ] 05/12 · **Estratégia:** os clientes vêm do tráfego pago; sem inbound/orgânico e sem parcerias. Perfil = vitrine. Marketing ajusta o plano. Dono: Head de Marketing. Situação: a fazer.
-- [ ] 05/12 · **Imagens de mais publicações** (posts 4–9, mesmo padrão, `docs/marketing/pecas/semana-2/`); o CEO publica à mão. Dono: Head de Marketing. Situação: fazendo.
+- [ ] 05/12 · **Estratégia:** os clientes vêm do tráfego pago; sem inbound/orgânico e sem parcerias. Perfil = vitrine. Marketing ajusta o plano. Dono: Head de Marketing. Situação: fazendo — plano v2 com o foco no pago (seção 0, ecc09f8) e `aquisicao.md` ajustados; pedido de verba do Teste 1 de Meta Ads (R$ 1.500, 11/01–07/02/2027, seção 0.1, a2fc0f4) em revisão de Operações (R3), depois vai à Sala; CAC máximo pedido ao Head de Receita até 05/01.
+- [ ] 05/12 · **Imagens de mais publicações** (posts 4–9, mesmo padrão, `docs/marketing/pecas/semana-2/`); o CEO publica à mão. Dono: Head de Marketing. Situação: aguarda CEO — 6 peças prontas (ecc09f8, ajustes R2 em 056b7a8), aprovação #12 na Sala.
 - [ ] 05/12 · **Automação de criar/publicar posts:** PENDÊNCIA FUTURA, não fazer agora (CEO).
 - [x] 05/12 · Lista de perfis de viagem e companhias aéreas para seguir, entregue ao CEO no chat.
 - [ ] Teste de Meta Ads: preparado antes do São João, só com o "sim" do CEO para a verba.
