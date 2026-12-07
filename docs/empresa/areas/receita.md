@@ -123,3 +123,17 @@ Correções pedidas:
 O gatilho fica fora da régua da Fase 0. Se vem ligado por padrão, decide o CEO.
 
 **Atualização 06/12/2026: números da ADR 0021 validados** (3ee87dd). De 30/11 12h a 05/12 12h UTC: 16 de 1.518 instantes (1,05%), 7 de 318 janelas, 5 datas-promoção distintas, todas de SAO, cada uma durando 30 h ou mais. Conferi 2 casos na medição: SAO-JPA 11/01 (745 → 509, cerca de 66 h, depois subiu para 1.035) e SAO-SSA 15/01 (562 → 340, ainda 339–343 dois dias depois). Pode implementar desligado até a decisão do CEO.
+
+## Regra de desligar da promoção fora da janela (ADR 0021), fechada em 07/12/2026
+
+Registrada antes de ligar. Vale do primeiro aviso real (`trip_alerts.tipo = 'promo'`, conta externa, fora o `user_id` 1) até 14 dias depois.
+
+**Medida principal (decide):** confirmação no Google Flights.
+- Numerador: avisos de promoção com `price_proofs.conferencia = 'confirmado'` (Google até 10% acima do preço avisado, `TOLERANCIA` em `src/confirm.ts`).
+- Denominador: avisos de promoção conferidos (`confirmado` + `diferente`). `sem_cota`, `sem_dado`, `erro` e `desligado` ficam fora da conta e são reportados à parte. Se forem mais da metade dos avisos, a medida não vale e isso é dito.
+- **Menos de 50% confirmados: o gatilho desliga (`PROMO_FORA_JANELA` volta para "0") e volta para a Receita.**
+- Amostra mínima: 5 avisos conferidos. Com menos de 5 em 14 dias, a janela se estende até chegar a 5, no máximo 28 dias. Com menos de 5 em 28 dias, desliga por falta de prova e volta para a Receita. Nenhuma decisão é tomada com 1 ou 2 avisos.
+
+**Medida secundária (só informa, não decide):** preço ainda lá no clique. O clique não guarda a data do voo nem o aviso (`offer_clicks` tem `sub_id` da viagem, `via` e hora). Por enquanto conta um clique na mesma viagem até 48 h depois do aviso de promoção; "ainda lá" quer dizer que o último preço de `target_price_history` daquela data antes do clique está até 10% acima do preço avisado. Se a viagem também teve aviso de queda nessas 48 h, o clique é ambíguo e sai da conta. Pedido ao Engenheiro, sem urgência: gravar no clique a data do voo e o id do aviso, para essa medida ser exata.
+
+**Relatório:** no dia 14 (ou quando chegar a 5 conferidos), nos números do dia: avisos, conferidos, confirmados (n e %), sem conferência por motivo, cliques, preço ainda lá (n/n) e economia mediana por pessoa contra o menor preço da janela. A decisão de desligar é automática pela regra; religar depende de nova validação da Receita.
