@@ -8,6 +8,7 @@ Para pedir revisão, mande: o texto final, a imagem, onde vai sair (canal), e a 
 |---|---|---|---|---|
 | 04/12/2026 | Head de Marketing | Plano de lançamento (`marketing-plano-lancamento.md`, seções 1, 2 e 5) + kit da semana 1 (bio, posts 1–3), commit 091a102 | **APROVADO COM AJUSTES** | Ver abaixo (R1) |
 | 05/12/2026 | Head de Marketing | Kit da semana 2: posts 4 a 9 (`docs/marketing/pecas/semana-2/`), commit ecc09f8 | **APROVADO COM AJUSTES** | Ver abaixo (R2) |
+| 07/12/2026 | Head de Marketing | Proposta de verba do Teste 1 de Meta Ads (plano, seção 0.1), commit a2fc0f4 | **APROVADO COM AJUSTES** | Ver abaixo (R3) |
 
 ### R1 — Plano de lançamento + kit da semana 1 (04/12/2026)
 
@@ -48,3 +49,21 @@ Para pedir revisão, mande: o texto final, a imagem, onde vai sair (canal), e a 
 **Conferência dos ajustes (05/12/2026, commit 056b7a8):** ajuste 1 e recomendados 2, 3 e 4 feitos e conferidos (legendas, .md e o PNG do post 9). **R2 encerrada: liberada para o CEO** (aprovação #12).
 
 Com o ajuste 1 feito, segue para o CEO sem nova revisão, desde que nada mais mude. **Mudança de estratégia (canal pago):** todo criativo de anúncio vem para Operações antes de rodar (Meta: não afirmar atributo pessoal; destino com conteúdo próprio; sem urgência).
+
+
+### R3 — Proposta de verba do Teste 1 de Meta Ads (07/12/2026)
+
+Esta revisão cobre a proposta e as regras do teste. Os criativos terão revisão própria até 06/01/2027. Valor e prazo são decisão do CEO; não entram na conformidade.
+
+**(a) LGPD: ok.** A política (`public/privacidade.html`, "De onde você veio") já cobre a campanha do link e o gclid/fbclid por até 90 dias, sem envio a terceiros, e diz que o site não usa pixel. Sem pixel e sem CAPI, nada a mudar na política.
+
+**Ajustes obrigatórios:**
+1. **Destino só no site (raero.com.br); nunca formulário instantâneo da Meta nem Messenger/WhatsApp.** O objetivo "Cadastros" oferece formulário dentro do Facebook/Instagram como local de conversão. Com ele, o e-mail seria coletado e guardado pela Meta, fora do nosso aceite versionado (LGPD art. 8º §2º): seria uma coleta nova, com fornecedor novo, que exige mudar a política e o "sim" do CEO. Sem pixel, a Meta também não otimiza "Cadastros" no site. Quem escolhe o objetivo é o Marketing (por exemplo, "Tráfego"), mas a regra de conformidade é: **destino = site, sem pixel, sem formulário instantâneo.**
+2. **(b) O anúncio diz que é lista.** Texto principal ou título com "abrindo aos poucos" ou "entre na lista", e botão "Inscrever-se" ou "Saiba mais". Nunca "Usar agora", "Baixar" ou "Comece já". Sem isso, quem clica espera acesso imediato e não recebe (CDC art. 37 §1º; Google/Meta proíbem destino que não entrega o que o anúncio promete). O site sozinho não basta, porque o anúncio é a oferta.
+
+**Recomendados:**
+3. **(c) Políticas da Meta:** não conferi o texto (transparency.meta.com recusa acesso automático). Não conheço regra que impeça anúncio para lista de espera de serviço gratuito. Pontos de atenção: atributos pessoais, afirmações enganosas, página de destino funcional e com conteúdo próprio (o site tem). O CEO confere no próprio Gerenciador de Anúncios ao criar a conta, e qualquer reprovação volta para mim.
+4. **Prazo de guarda da lista de espera:** hoje a política diz "até você receber o convite ou pedir para sair". Com tráfego pago, a lista pode crescer muito além das 50 vagas da Alfa. Proponho definir um prazo, por exemplo 12 meses sem convite, com aviso por e-mail antes de apagar. Entra no próximo pedido de mudança da política (#10 ou seguinte).
+5. Público de 25 a 55 anos: ok (sem menores).
+
+Com os ajustes 1 e 2 escritos na seção 0.1, segue para o CEO sem nova revisão.
