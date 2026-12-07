@@ -673,14 +673,18 @@ function cartaoViagem(v) {
     const b = v.melhor;
     const voo = [b.companhia, b.horario ? `saída ${b.horario}` : null, b.paradas === 0 ? 'direto' : b.paradas ? plural(b.paradas, 'parada', 'paradas') : null].filter(Boolean).join(', ');
     const queda = v.inicioPorPessoa && b.porPessoa < v.inicioPorPessoa ? Math.round((1 - b.porPessoa / v.inicioPorPessoa) * 100) : 0;
+    // estilo B (protótipo de 05/12): comprar logo depois do preço; a prova junta, embaixo; depois o histórico
     preco = `
       ${queda >= 1 ? `<p class="caiu"><span aria-hidden="true">↓</span> Caiu ${queda}% desde que você começou a acompanhar</p>` : ''}
-      ${voo ? `<p class="small muted">${esc(voo)}</p>` : ''}
-      <p class="small muted">Visto ${b.vistoEm ? `em ${fmtDataHora(b.vistoEm)} ` : ''}na fonte: ${esc(v.fonte)}. Pode mudar: confira no site antes de pagar.</p>
-      ${historicoViagem(v)}
-      ${desdeOAviso(v)}
-      ${blocoConferencia(v, b)}
-      ${botoesCompra(v, b)}`;
+      ${botoesCompra(v, b)}
+      <section class="prova" aria-labelledby="tprova-${v.id}">
+        <h4 id="tprova-${v.id}">De onde vem este preço</h4>
+        ${blocoConferencia(v, b)}
+        <p class="small muted">Visto ${b.vistoEm ? `em ${fmtDataHora(b.vistoEm)} ` : ''}na fonte: ${esc(v.fonte)}. Pode mudar: confira no site antes de pagar.</p>
+        ${voo ? `<p class="small muted">${esc(voo)}</p>` : ''}
+        ${desdeOAviso(v)}
+      </section>
+      ${historicoViagem(v)}`;
   }
   // Direção B (escolhida pelo CEO em 03/12/2026): a viagem é um bilhete. Cidade em destaque, código como detalhe.
   const cidade = (p) => esc(p.cidade ?? p.nome);
@@ -819,13 +823,13 @@ async function carregarViagens(silencioso = false) {
     ? `<a class="btn ${d.viagens.length ? 'secundario' : 'primario'} largo nova" href="/nova-viagem" data-nav>+ Acompanhar uma viagem</a>`
     : `<p class="small muted">No teste, cada pessoa acompanha até ${d.limite} viagens ao mesmo tempo. Pause ou apague uma para incluir outra.</p>`;
   alvo.innerHTML = d.viagens.length
-    ? `${d.viagens.map(cartaoViagem).join('')}${botaoNova}${PORQUE}`
+    ? `${d.viagens.map(cartaoViagem).join('')}${botaoNova}`
     : `<div class="estado-vazio">
         <img src="/brand/raero-symbol.svg" alt="" width="64" height="64">
         <h3>Diga para onde vai, e o Raero fica de olho.</h3>
         <p class="muted">Escolha a rota e o mês. O Raero acompanha o preço e avisa quando cair.</p>
         ${botaoNova}
-      </div>`;
+      </div>${PORQUE}`;
   const avisos = d.avisos ?? [];
   $('#avisos-bloco').hidden = avisos.length === 0;
   $('#avisos').innerHTML = avisos.map((a) => `<li><strong>${esc(a.title)}</strong><span>${esc(a.body)}</span><span class="small muted">${fmtDataHora(a.created_at)}</span></li>`).join('');
