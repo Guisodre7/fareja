@@ -6,6 +6,10 @@ Situações: **a fazer** · **fazendo** · **aguarda CEO** · **feito** (com dat
 
 Atualizado em 05/12/2026.
 
+## ⏸ PAUSA DOS AGENTES (07/12/2026, pedido do CEO)
+O CEO pausou todos os agentes para economizar uso. As 10 tarefas agendadas estão **desligadas** (não apagadas): caixas de entrada e boletim do Chefe de Gabinete, Receita (números e caixa), Marketing (caixa e lembrete 11/12), Operações (caixa), arquitetura (ADR 0016 passo 2 em 10/12 e medição da Fase 0 em 17/12) e o lembrete de 09/12 da sessão principal. O produto continua no ar (cron da Cloudflare, avisos, deploy pelo GitHub). O CEO segue aprovando e comentando na Sala; tudo acumula lá.
+**Ao retomar (quando o CEO disser):** religar as 10 tarefas; a medição de 17/12 e o passo 2 do ADR 0016 rodam na hora se a data já passou; ler a Sala e repassar a cada dono o que o CEO aprovou ou comentou (#10 a #14, mensagens 18 a 20); a sessão de arquitetura terminou com erro em 07/12 13h51 UTC (provável limite de uso): conferir se ficou trabalho sem commit.
+
 ## Regras permanentes que o CEO deu (valem para todos)
 1. **Resultado primeiro:** se não entregar o que promete (avisar queda de preço real e levar à compra), interface nenhuma salva. Toda decisão passa por isso.
 2. **Nunca esquecer pedido:** tudo entra neste arquivo.
